@@ -12,6 +12,10 @@ updates:
         patterns: ["Microsoft.WindowsAppSDK*", "Microsoft.Windows.SDK.BuildTools*"]
       test:
         patterns: ["xunit*", "Microsoft.NET.Test.Sdk"]
+    ignore:
+      # Its major version follows .NET; it moves to the next one together with the target framework.
+      - dependency-name: "System.Drawing.Common"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: "/"
