@@ -250,36 +250,55 @@ public sealed partial class EwsClient : IDisposable
             (string?)item.Element(TNs + "ItemClass"));
     }
 
-    /// <summary>Marks items read or unread and returns their new ids (change keys change on every update).</summary>
+    /// <summary>
+    /// Marks items read or unread and returns their new ids in request order (change keys change on every update).
+    /// An item that no longer exists here (deleted or moved in another client) is skipped and keeps its old id.
+    /// </summary>
     public async Task<IReadOnlyList<EwsItemId>> SetReadStateAsync(IEnumerable<EwsItemId> ids, bool isRead, CancellationToken ct = default)
     {
+        var list = ids.ToList();
         // Exchange requires a change key unless ConflictResolution is AlwaysOverwrite; the read flag never conflicts.
         var request = M("UpdateItem",
             new XAttribute("MessageDisposition", "SaveOnly"),
             new XAttribute("ConflictResolution", "AlwaysOverwrite"),
             new XAttribute("SuppressReadReceipts", "true"),
-            M("ItemChanges", ids.Select(id => T("ItemChange",
+            M("ItemChanges", list.Select(id => T("ItemChange",
                 ItemIdElement(id with { ChangeKey = null }),
                 T("Updates", T("SetItemField", Field("message:IsRead"), T("Message", T("IsRead", isRead ? "true" : "false"))))))));
 
         return ResponseMessages(await ExecuteAsync(request, ct))
-            .Select(m => ParseItemId(Ok(m).Element(MNs + "Items")?.Elements().FirstOrDefault()?.Element(TNs + "ItemId")))
+            .Select((m, i) => IsGone(m) && i < list.Count
+                ? list[i]
+                : ParseItemId(Ok(m).Element(MNs + "Items")?.Elements().FirstOrDefault()?.Element(TNs + "ItemId")))
             .ToList();
     }
 
+    /// <summary>Deletes items; ones that are already gone (deleted or moved in another client) are not an error.</summary>
     public async Task DeleteItemsAsync(IEnumerable<EwsItemId> ids, DeleteMode mode = DeleteMode.MoveToDeletedItems, CancellationToken ct = default)
     {
         var request = M("DeleteItem", new XAttribute("DeleteType", mode.ToString()),
             M("ItemIds", ids.Select(id => ItemIdElement(id with { ChangeKey = null }))));
-        foreach (var m in ResponseMessages(await ExecuteAsync(request, ct))) Ok(m);
+        foreach (var m in ResponseMessages(await ExecuteAsync(request, ct))) OkUnlessGone(m);
     }
 
+    /// <summary>Moves items; ones that already left their folder in another client are not an error.</summary>
     public async Task MoveItemsAsync(IEnumerable<EwsItemId> ids, string targetFolderId, CancellationToken ct = default)
     {
         var request = M("MoveItem",
             M("ToFolderId", FolderIdElement(targetFolderId)),
             M("ItemIds", ids.Select(id => ItemIdElement(id with { ChangeKey = null }))));
-        foreach (var m in ResponseMessages(await ExecuteAsync(request, ct))) Ok(m);
+        foreach (var m in ResponseMessages(await ExecuteAsync(request, ct))) OkUnlessGone(m);
+    }
+
+    /// <summary>
+    /// The item no longer exists under this id: deleted or moved (which gives it a new id) in another client while
+    /// the list still showed it.
+    /// </summary>
+    private static bool IsGone(XElement message) => (string?)message.Element(MNs + "ResponseCode") == "ErrorItemNotFound";
+
+    private static void OkUnlessGone(XElement message)
+    {
+        if (!IsGone(message)) Ok(message);
     }
 
     #endregion

@@ -274,6 +274,37 @@ public class StreamingConversationTests
     }
 
     [Fact]
+    public async Task A_poll_takes_out_conversations_deleted_elsewhere()
+    {
+        const string counts = """
+            <m:GetFolderResponse><m:ResponseMessages>
+              <m:GetFolderResponseMessage ResponseClass="Success"><m:ResponseCode>NoError</m:ResponseCode><m:Folders><t:Folder><t:FolderId Id="INBOX" /><t:TotalCount>1</t:TotalCount><t:UnreadCount>0</t:UnreadCount></t:Folder></m:Folders></m:GetFolderResponseMessage>
+            </m:ResponseMessages></m:GetFolderResponse>
+            """;
+        // The "Bütçe" conversation was deleted on another device.
+        var withoutC1 = System.Text.RegularExpressions.Regex.Replace(Conversations, @"<t:Conversation>\s*<t:ConversationId Id=""C1"" />.*?</t:Conversation>", "",
+            System.Text.RegularExpressions.RegexOptions.Singleline);
+        var server = new FakeEwsServer()
+            .On("GetFolder", WellKnownFolders)
+            .On("FindFolder", InboxOnly)
+            .On("FindConversation", Conversations)
+            .On("GetItem", Summaries)
+            .On("GetConversationItems", Thread)
+            .On("GetFolder", counts)
+            .On("FindConversation", withoutC1)
+            .On("FindItem", NoItems);
+        var session = new MailSession(server.CreateClient(), new AccountSettings { Email = "ben@sirket.com" });
+        session.Preferences.ConversationView = true;
+        var vm = new MainViewModel(session);
+        await vm.InitializeAsync();
+        await WaitUntil(() => vm.Messages.Count == 2 && !vm.IsLoadingList);
+
+        await vm.BackgroundRefreshAsync();
+
+        Assert.Equal(["C2"], vm.Messages.Select(m => m.Conversation?.ConversationId));
+    }
+
+    [Fact]
     public async Task New_conversations_appear_on_top_while_another_is_open()
     {
         const string counts = """

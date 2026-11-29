@@ -906,6 +906,10 @@ public sealed partial class MainViewModel : ObservableObject
     private int MergeConversations(
         FolderViewModel folder, ConversationPage page, Dictionary<string, MailSummary> newest, IReadOnlyDictionary<string, int> counts)
     {
+        RemoveVanishedRows(page.Items.Select(c => c.ConversationId).ToHashSet(), page.IsLastPage,
+            page.Items.Count > 0 ? page.Items[^1].LastDelivery : DateTimeOffset.MaxValue,
+            m => (m.Conversation?.ConversationId, m.Conversation?.LastDelivery ?? DateTimeOffset.MinValue));
+
         var added = 0;
         for (var i = 0; i < page.Items.Count && i <= Messages.Count; i++)
         {
@@ -956,8 +960,28 @@ public sealed partial class MainViewModel : ObservableObject
             || (e.FolderId is { } f && ids.Contains(f)));
     }
 
+    /// <summary>
+    /// Takes out rows of messages that left the folder in another client (deleted, moved) while the list stayed
+    /// open. The fresh first page tells: a row it doesn't list is gone if the page covers the whole folder or the
+    /// row is newer than the page's oldest; older rows may just be on the next page. The open and selected rows
+    /// stay, so nothing disappears under the user; acting on them is harmless as Exchange reports them as gone.
+    /// </summary>
+    private void RemoveVanishedRows(IReadOnlySet<string> listed, bool wholeFolder, DateTimeOffset oldest,
+        Func<MessageItemViewModel, (string? Key, DateTimeOffset When)> keyOf)
+    {
+        var gone = Messages.Where(m => m.Parent is null && m != SelectedMessage && !_selection.Contains(m))
+            .Where(m => keyOf(m) is { Key: { } key } row && !listed.Contains(key) && (wholeFolder || row.When > oldest))
+            .ToList();
+        foreach (var row in gone) Messages.Remove(row);
+        _nextOffset = Math.Max(0, _nextOffset - gone.Count);
+    }
+
     private int MergeNewItems(FolderViewModel folder, MailPage page)
     {
+        RemoveVanishedRows(page.Items.Select(i => i.ItemId.Id).ToHashSet(), page.IsLastPage,
+            page.Items.Count > 0 ? page.Items[^1].Received : DateTimeOffset.MaxValue,
+            m => (m.Conversation is null ? m.Id.Id : null, m.Summary.Received));
+
         var existing = new Dictionary<string, MessageItemViewModel>();
         foreach (var m in Messages) existing.TryAdd(m.Id.Id, m);
         var fresh = page.Items.TakeWhile(i => !existing.ContainsKey(i.ItemId.Id)).ToList();

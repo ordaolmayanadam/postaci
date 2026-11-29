@@ -343,6 +343,98 @@ public class MainViewModelTests
         Assert.Equal(0, vm.SelectedFolder!.UnreadCount);
     }
 
+    // Messages received at the given hour of one day, newest first; isLast says whether the page ends the folder.
+    private static string Dated(bool isLast, params (string Id, int Hour)[] items) =>
+        $"""
+        <m:FindItemResponse><m:ResponseMessages><m:FindItemResponseMessage ResponseClass="Success"><m:ResponseCode>NoError</m:ResponseCode>
+          <m:RootFolder IndexedPagingOffset="{items.Length}" TotalItemsInView="{items.Length + (isLast ? 0 : 10)}" IncludesLastItemInRange="{(isLast ? "true" : "false")}"><t:Items>
+            {string.Concat(items.Select(i => $"<t:Message><t:ItemId Id=\"{i.Id}\" ChangeKey=\"ck\" /><t:Subject>{i.Id}</t:Subject><t:DateTimeReceived>2026-10-20T{i.Hour:00}:00:00Z</t:DateTimeReceived><t:IsRead>true</t:IsRead></t:Message>"))}
+          </t:Items></m:RootFolder>
+        </m:FindItemResponseMessage></m:ResponseMessages></m:FindItemResponse>
+        """;
+
+    private const string NotFound =
+        """<m:ResponseCode>ErrorItemNotFound</m:ResponseCode><m:MessageText>The specified object was not found in the store.</m:MessageText>""";
+
+    [Fact]
+    public async Task A_poll_takes_out_messages_that_left_the_folder_elsewhere()
+    {
+        // B was deleted on another device while the app stayed open.
+        var (_, vm) = await LoadThreeAsync(("GetFolder", Counts), ("FindItem", Items(("C", false), ("A", true))));
+
+        await vm.BackgroundRefreshAsync();
+
+        Assert.Equal(["C", "A"], vm.Messages.Select(m => m.Id.Id));
+    }
+
+    [Fact]
+    public async Task A_poll_keeps_older_rows_that_its_first_page_does_not_reach()
+    {
+        var server = new FakeEwsServer()
+            .On("GetFolder", WellKnown)
+            .On("FindFolder", Folders)
+            .On("FindItem", Dated(true, ("X", 10), ("Y", 9), ("Z", 8)))
+            .On("GetFolder", Counts)
+            // The first page now ends at Y: X is gone; Z is older than the page and may simply be on the next one.
+            .On("FindItem", Dated(false, ("W", 11), ("Y", 9)));
+        var vm = new MainViewModel(new MailSession(server.CreateClient(), new AccountSettings { Email = "ben@sirket.com" }));
+        await vm.InitializeAsync();
+        await WaitUntil(() => vm.Messages.Count == 3 && !vm.IsLoadingList);
+
+        await vm.BackgroundRefreshAsync();
+
+        Assert.Equal(["W", "Y", "Z"], vm.Messages.Select(m => m.Id.Id));
+    }
+
+    [Fact]
+    public async Task The_open_message_stays_on_screen_when_it_left_the_folder_elsewhere()
+    {
+        var (_, vm) = await LoadThreeAsync(("UpdateItem", MarkedRead), ("GetItem", Detail("B")),
+            ("GetFolder", Counts), ("FindItem", Items(("C", false), ("A", true))));
+        vm.SelectedMessage = vm.Messages[1]; // B is unread: selecting it marks it read first
+        await WaitUntil(() => vm.Current is not null);
+
+        await vm.BackgroundRefreshAsync();
+
+        Assert.Equal(["C", "B", "A"], vm.Messages.Select(m => m.Id.Id));
+        Assert.Equal("B", vm.SelectedMessage?.Id.Id);
+    }
+
+    [Fact]
+    public async Task Deleting_a_message_already_gone_elsewhere_just_takes_its_row_out()
+    {
+        var (server, vm) = await LoadThreeAsync(("DeleteItem", $"""
+            <m:DeleteItemResponse><m:ResponseMessages>
+              <m:DeleteItemResponseMessage ResponseClass="Error">{NotFound}</m:DeleteItemResponseMessage>
+              <m:DeleteItemResponseMessage ResponseClass="Success"><m:ResponseCode>NoError</m:ResponseCode></m:DeleteItemResponseMessage>
+            </m:ResponseMessages></m:DeleteItemResponse>
+            """));
+        vm.SetSelection([vm.Messages[0], vm.Messages[1]]);
+
+        await vm.DeleteCommand.ExecuteAsync(null);
+
+        Assert.Equal(["A"], vm.Messages.Select(m => m.Id.Id));
+        Assert.Null(vm.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task Marking_a_message_already_gone_elsewhere_read_is_not_an_error()
+    {
+        var (_, vm) = await LoadThreeAsync(("UpdateItem", $"""
+            <m:UpdateItemResponse><m:ResponseMessages>
+              <m:UpdateItemResponseMessage ResponseClass="Error">{NotFound}</m:UpdateItemResponseMessage>
+              <m:UpdateItemResponseMessage ResponseClass="Success"><m:ResponseCode>NoError</m:ResponseCode><m:Items><t:Message><t:ItemId Id="B" ChangeKey="b2" /></t:Message></m:Items></m:UpdateItemResponseMessage>
+            </m:ResponseMessages></m:UpdateItemResponse>
+            """));
+        vm.SetSelection([vm.Messages[0], vm.Messages[1]]);
+
+        await vm.MarkReadCommand.ExecuteAsync(null);
+
+        Assert.Null(vm.ErrorMessage);
+        Assert.Equal("b2", vm.Messages[1].Id.ChangeKey); // the change keys still match their rows
+        Assert.True(vm.Messages[1].IsRead);
+    }
+
     private static async Task WaitUntil(Func<bool> condition)
     {
         for (var i = 0; i < 100 && !condition(); i++) await Task.Delay(20);
