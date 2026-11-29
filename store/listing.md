@@ -109,21 +109,21 @@ Store başlığı ve düğmeleri sol alta bindirdiği için pencereler sağ üst
 **Bu sürümdeki yenilikler** (1500 karakter)
 
 > Yeni:
-> - Birden çok iletiyle çalışma: liste başlığındaki Seç düğmesiyle satırlarda onay kutuları açılır. Seçili iletiler
->   için okundu ya da okunmadı yapma, taşıma ve silme düğmeleri okuma bölmesinde görünür; aynı işlemler satırlara sağ
->   tıklayınca da gelir.
+> - Yeni posta bildiriminden hızlı işlem: Okundu yap ve Sil düğmeleri. Uygulama kapalıyken de pencere açılmadan
+>   çalışır.
+> - Outlook'taki klavye kısayolları: Ctrl+Q okundu, Ctrl+U okunmadı, Ctrl+D sil, Ctrl+Shift+V taşı, Ctrl+Shift+I
+>   Gelen Kutusu ve daha fazlası. Tam liste Ayarlar'da.
+> - İleti listesinde gönderenin şirket rehberindeki fotoğrafı ya da baş harfleri. Ayarlar'dan kapatılabilir.
+> - Sıkı liste görünümü: önizleme satırı olmadan daha çok ileti sığar.
 >
 > İyileştirmeler:
-> - Koyu temada iletiler daha okunaklı: iletinin kendi beyaz arka planları ve tabloları koyulaşır, siyah ya da koyu
->   renkli yazılar açılır; renklerin tonu korunur. Kendi koyu görünümü olan iletiler olduğu gibi gösterilir.
-> - Posta listesi daha derli toplu: soldaki boşluk azaldı, açılan konuşmanın iletileri başlıkla aynı hizada.
+> - Liste yüklenirken yer tutucu satırlar görünür; aramayla eşleşen ileti yoksa bu açıkça söylenir.
+> - Yeni ileti penceresi daha derli toplu: alanlar eşit aralıklı, biçim çubuğu metin alanıyla tek parça.
 >
 > Düzeltmeler:
-> - Okunan bir iletinin yeni posta bildirimi artık bildirim merkezinden kalkıyor; ileti Outlook'ta ya da telefonda
->   okunduysa da.
-> - Şirket rehberinden kişilere eklenen kişilerde e-posta adresi yerine Exchange'in iç adresi (/o=…) görünüyordu;
->   artık gerçek e-posta adresi gösteriliyor.
-> - Ayarlar'da tema değiştirilince açık iletinin renkleri hemen yeni temaya geçiyor.
+> - Uygulama uzun süre açık kalınca başka cihazda silinen ya da taşınan iletiler listede kalıyor, bunlarda okundu
+>   yapma, silme ve taşıma hata veriyordu. Artık listeden kalkıyorlar.
+> - Bazı sunucularda toplantı anımsatıcıları hiç gösterilmiyordu; artık zamanında geliyor.
 
 **Ürün özellikleri** (en fazla 20, her biri 200 karakter)
 
@@ -196,21 +196,21 @@ Exchange, e-posta, posta, takvim, EWS, Outlook alternatifi, kişiler
 **What's new in this version** (1500 characters)
 
 > New:
-> - Work with several messages: the Select button above the list puts check boxes on the rows. Buttons to mark the
->   selected messages read or unread, move or delete them appear in the reading pane; the same actions are on the
->   right-click menu of the rows.
+> - Act right from the new mail notification: Mark as read and Delete buttons. They work without opening the window,
+>   even when the app is closed.
+> - Outlook's keyboard shortcuts: Ctrl+Q read, Ctrl+U unread, Ctrl+D delete, Ctrl+Shift+V move, Ctrl+Shift+I Inbox
+>   and more. The full list is in Settings.
+> - The sender's company directory photo, or their initials, in the message list. It can be turned off in Settings.
+> - Compact list view: without the preview line, more messages fit.
 >
 > Improvements:
-> - Messages are easier to read in the dark theme: a message's own white backgrounds and tables turn dark and black or
->   dark text turns light, keeping its hue. Messages with a dark look of their own are shown as they are.
-> - A tidier mail list: less space on the left, and the messages of an opened conversation line up with its title.
+> - Placeholder rows show while the list loads, and a search that finds nothing says so.
+> - A tidier new message window: evenly spaced fields, with the formatting bar joined to the text area.
 >
 > Fixes:
-> - The new mail notification of a message that has been read now leaves the notification centre, also when the
->   message was read in Outlook or on a phone.
-> - Contacts added from the company directory showed Exchange's internal address (/o=…) instead of the e-mail address;
->   the real e-mail address is shown now.
-> - Changing the theme in Settings now updates the colors of the open message right away.
+> - When the app stayed open for a long time, messages deleted or moved on another device stayed in the list, and
+>   marking, deleting or moving them failed. They now leave the list.
+> - On some servers meeting reminders never appeared; they now arrive on time.
 
 **Product features** (up to 20, 200 characters each)
 
