@@ -28,7 +28,11 @@ public sealed partial class MainViewModel : ObservableObject
     {
         _session = session;
         _isConversationView = session.Preferences.ConversationView;
-        Messages.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsListEmpty));
+        Messages.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(IsListEmpty));
+            OnPropertyChanged(nameof(ShowListSkeleton));
+        };
     }
 
     public string AccountEmail => _session.Account.Email;
@@ -137,10 +141,19 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(LoadMoreCommand))]
-    [NotifyPropertyChangedFor(nameof(IsListEmpty))]
+    [NotifyPropertyChangedFor(nameof(IsListEmpty), nameof(ShowListSkeleton))]
     private bool _isLoadingList;
 
     public bool IsListEmpty => Messages.Count == 0 && !IsLoadingList;
+
+    /// <summary>Placeholder rows while a list loads with nothing to show yet (later loads keep the rows on screen).</summary>
+    public bool ShowListSkeleton => Messages.Count == 0 && IsLoadingList;
+
+    /// <summary>Why the list is empty: nothing in the folder, or nothing found.</summary>
+    public string EmptyListText => IsSearchActive ? Strings.Mail_NoSearchResults : Strings.Mail_Empty;
+
+    /// <summary>Segoe Fluent glyph above <see cref="EmptyListText"/>: a search or an empty tray.</summary>
+    public string EmptyListGlyph => IsSearchActive ? "" : "";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowPlaceholder))]
@@ -150,7 +163,7 @@ public sealed partial class MainViewModel : ObservableObject
     private string _searchText = "";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsSearchActive))]
+    [NotifyPropertyChangedFor(nameof(IsSearchActive), nameof(EmptyListText), nameof(EmptyListGlyph))]
     private string? _activeQuery;
 
     public bool IsSearchActive => !string.IsNullOrEmpty(ActiveQuery);
@@ -525,7 +538,13 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Directory photos by address (null when there is none), fetched once per session.</summary>
     private readonly Dictionary<string, Task<byte[]?>> _photos = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The company directory photo of <paramref name="address"/>, or null (external sender, no photo, error).</summary>
+    // The message list asks for many senders at once; a few lookups at a time keep the server unhurried.
+    private readonly SemaphoreSlim _photoLookups = new(4);
+
+    /// <summary>
+    /// The company directory photo of <paramref name="address"/>, or null (external sender, no photo, error). Each
+    /// address is looked up once per session.
+    /// </summary>
     public Task<byte[]?> GetPhotoAsync(string address)
     {
         if (string.IsNullOrWhiteSpace(address) || !address.Contains('@')) return Task.FromResult<byte[]?>(null);
@@ -534,6 +553,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         async Task<byte[]?> FetchPhotoAsync(string a)
         {
+            await _photoLookups.WaitAsync();
             try
             {
                 return (await Client.GetDirectoryPersonAsync(a))?.Photo;
@@ -541,6 +561,10 @@ public sealed partial class MainViewModel : ObservableObject
             catch (EwsException)
             {
                 return null;
+            }
+            finally
+            {
+                _photoLookups.Release();
             }
         }
     }
@@ -650,8 +674,65 @@ public sealed partial class MainViewModel : ObservableObject
         MarkUnreadCommand.NotifyCanExecuteChanged();
     }
 
-    /// <summary>Runs <paramref name="action"/> and, if it worked, takes the rows out of the list. False on failure.</summary>
-    private async Task<bool> RemoveFromListAsync(IReadOnlyList<MessageItemViewModel> items, Func<Task> action)
+    /// <summary>
+    /// Mark as read on a message's new mail notification. A row of the list showing just that message is updated
+    /// as if marked here; otherwise (a conversation row, another folder shown) Exchange is told and the next poll
+    /// brings the counts.
+    /// </summary>
+    public async Task MarkReadFromNotificationAsync(string itemId)
+    {
+        try
+        {
+            if (Messages.FirstOrDefault(m => m.Conversation is null && m.Id.Id == itemId) is { } row)
+            {
+                if (!row.IsRead) await SetReadAsync(row, true);
+                return;
+            }
+            await Client.SetReadStateAsync([new EwsItemId(itemId, null)], true);
+            MessagesRead?.Invoke(this, [itemId]);
+            await BackgroundRefreshAsync();
+        }
+        catch (EwsException ex)
+        {
+            Diagnostics.Log("Mark as read from a notification", ex);
+        }
+    }
+
+    /// <summary>
+    /// Delete on a message's new mail notification: moves it to Deleted Items. Its row leaves the list; the
+    /// selection only moves on if that row was selected.
+    /// </summary>
+    public async Task DeleteFromNotificationAsync(string itemId)
+    {
+        var row = Messages.FirstOrDefault(m => m.Conversation is null && m.Id.Id == itemId);
+        var id = row?.Id ?? new EwsItemId(itemId, null);
+        if (row is not null)
+        {
+            if (!await RemoveFromListAsync([row], () => Client.DeleteItemsAsync([id], DeleteMode.MoveToDeletedItems),
+                    reselect: _selection.Contains(row)))
+                return;
+        }
+        else
+        {
+            try
+            {
+                await Client.DeleteItemsAsync([id], DeleteMode.MoveToDeletedItems);
+            }
+            catch (EwsException ex)
+            {
+                Diagnostics.Log("Delete from a notification", ex);
+                return;
+            }
+        }
+        if (Folders.FirstOrDefault(f => f.WellKnown == WellKnownFolder.DeletedItems) is { } deleted) deleted.TotalCount++;
+        await BackgroundRefreshAsync();
+    }
+
+    /// <summary>
+    /// Runs <paramref name="action"/> and, if it worked, takes the rows out of the list. False on failure. With
+    /// <paramref name="reselect"/> the row that moves into the first removed one's place is selected.
+    /// </summary>
+    private async Task<bool> RemoveFromListAsync(IReadOnlyList<MessageItemViewModel> items, Func<Task> action, bool reselect = true)
     {
         try
         {
@@ -672,7 +753,7 @@ public sealed partial class MainViewModel : ObservableObject
             _nextOffset = Math.Max(0, _nextOffset - 1);
         }
         // Keep working down the list: select what moved into the first removed row's place.
-        if (first >= 0) SelectedMessage = Messages.Count == 0 ? null : Messages[Math.Min(first, Messages.Count - 1)];
+        if (reselect && first >= 0) SelectedMessage = Messages.Count == 0 ? null : Messages[Math.Min(first, Messages.Count - 1)];
         return true;
     }
 
@@ -910,12 +991,20 @@ public sealed partial class MainViewModel : ObservableObject
         if (read.Count > 0) MessagesRead?.Invoke(this, read);
     }
 
-    /// <summary>Shows a message of the inbox, e.g. after its notification was clicked.</summary>
-    public async Task OpenInboxMessageAsync(string itemId)
+    /// <summary>Goes to the inbox (Ctrl+Shift+I, as in Outlook), leaving a search there.</summary>
+    [RelayCommand]
+    private async Task GoToInboxAsync()
     {
         if (Inbox is not { } inbox) return;
         if (SelectedFolder != inbox) SelectedFolder = inbox;
         else if (IsSearchActive) await ClearSearchAsync();
+    }
+
+    /// <summary>Shows a message of the inbox, e.g. after its notification was clicked.</summary>
+    public async Task OpenInboxMessageAsync(string itemId)
+    {
+        if (Inbox is null) return;
+        await GoToInboxAsync();
 
         for (var i = 0; i < 100 && IsLoadingList; i++) await Task.Delay(100);
         MessageItemViewModel? Find() => Messages.FirstOrDefault(m => m.ItemIds.Any(i => i.Id == itemId));

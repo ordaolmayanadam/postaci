@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Navigation;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage.Pickers;
@@ -31,6 +32,7 @@ public sealed partial class MailPage : Page
     public MailPage()
     {
         InitializeComponent();
+        ListSkeleton.ItemsSource = Enumerable.Range(0, 8).ToList(); // rows of the placeholder shown while a list loads
         _body = new HtmlViewer(BodyView);
         _body.DarkChanged += (_, _) => UpdateLightBackgroundButton();
         Loaded += (_, _) => UpdateLightBackgroundButton();
@@ -45,7 +47,66 @@ public sealed partial class MailPage : Page
         preferences.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(UserPreferences.CompactFolderList)) ApplyFolderDensity(preferences.CompactFolderList);
+            if (e.PropertyName is nameof(UserPreferences.CompactMessageList) or nameof(UserPreferences.ShowSenderPhotos))
+                RefreshMessageRows();
         };
+    }
+
+    // Decoded sender photos by address (null: none in the directory), shared by every row showing that sender.
+    private readonly Dictionary<string, ImageSource?> _senderPhotos = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>A message row came into view or got another message: density, then the sender's photo.</summary>
+    private void OnMessageContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
+    {
+        if (args.InRecycleQueue || args.Item is not MessageItemViewModel item) return;
+        if (args.ItemContainer.ContentTemplateRoot is Grid row) _ = ShowMessageRowAsync(args.ItemContainer, row, item);
+    }
+
+    /// <summary>Applies a changed setting to the rows on screen; rows created later get it as they come into view.</summary>
+    private void RefreshMessageRows()
+    {
+        foreach (var item in MessageList.Items.OfType<MessageItemViewModel>())
+        {
+            if (MessageList.ContainerFromItem(item) is ListViewItem { ContentTemplateRoot: Grid row } container)
+                _ = ShowMessageRowAsync(container, row, item);
+        }
+    }
+
+    private async Task ShowMessageRowAsync(SelectorItem container, Grid row, MessageItemViewModel item)
+    {
+        var preferences = App.Preferences;
+        row.Padding = preferences.CompactMessageList ? new Thickness(0, 4, 0, 4) : new Thickness(0, 8, 0, 8);
+        if (row.FindName("PreviewText") is TextBlock preview)
+            preview.Visibility = !preferences.CompactMessageList && item.HasPreview ? Visibility.Visible : Visibility.Collapsed;
+        if (row.FindName("Avatar") is not PersonPicture avatar) return;
+
+        avatar.Visibility = preferences.ShowSenderPhotos ? Visibility.Visible : Visibility.Collapsed;
+        avatar.ProfilePicture = null;
+        if (!preferences.ShowSenderPhotos || item.PhotoAddress is not { } address) return;
+        if (!_senderPhotos.TryGetValue(address, out var photo))
+        {
+            photo = await DecodePhotoAsync(await ViewModel.GetPhotoAsync(address));
+            _senderPhotos[address] = photo;
+        }
+        // The container may show another message by now (scrolling recycles rows).
+        if (container.Content == item) avatar.ProfilePicture = photo;
+    }
+
+    private static async Task<ImageSource?> DecodePhotoAsync(byte[]? photo)
+    {
+        if (photo is null) return null;
+        try
+        {
+            using var stream = new MemoryStream(photo);
+            // Decoded at twice the 32 px it is shown at, for sharp edges on high DPI screens without the full size.
+            var image = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage { DecodePixelWidth = 64, DecodePixelType = Microsoft.UI.Xaml.Media.Imaging.DecodePixelType.Logical };
+            await image.SetSourceAsync(stream.AsRandomAccessStream());
+            return image;
+        }
+        catch (Exception)
+        {
+            return null; // an unreadable photo keeps the initials
+        }
     }
 
     /// <summary>
@@ -84,6 +145,7 @@ public sealed partial class MailPage : Page
         ViewModel = vm;
         ViewModel.ConfirmAsync = (title, message) => Dialogs.ConfirmAsync(XamlRoot, title, message);
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+        UpdateListSkeleton();
         Bindings.Update();
 
         try
@@ -98,8 +160,21 @@ public sealed partial class MailPage : Page
         await ViewModel.InitializeAsync();
     }
 
+    /// <summary>The placeholder rows pulse only while they are shown.</summary>
+    private void UpdateListSkeleton()
+    {
+        var pulse = (Storyboard)ListSkeleton.Resources["SkeletonPulse"];
+        if (ViewModel.ShowListSkeleton) pulse.Begin();
+        else pulse.Stop();
+    }
+
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(MainViewModel.ShowListSkeleton))
+        {
+            UpdateListSkeleton();
+            return;
+        }
         if (e.PropertyName == nameof(MainViewModel.SelectedItems))
         {
             SyncListSelection();
@@ -344,6 +419,21 @@ public sealed partial class MailPage : Page
     /// <summary>Check boxes on the rows (Multiple) or the usual click, Ctrl and Shift selection (Extended).</summary>
     private void OnSelectModeClick(object sender, RoutedEventArgs e) =>
         MessageList.SelectionMode = SelectModeButton.IsChecked == true ? ListViewSelectionMode.Multiple : ListViewSelectionMode.Extended;
+
+    private void OnGoToInboxAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        ViewModel.GoToInboxCommand.Execute(null);
+    }
+
+    /// <summary>Esc leaves the check box mode; otherwise it goes on to whatever else uses it (search suggestions, flyouts).</summary>
+    private void OnEscapeAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        if (SelectModeButton.IsChecked != true) return;
+        args.Handled = true;
+        SelectModeButton.IsChecked = false;
+        MessageList.SelectionMode = ListViewSelectionMode.Extended;
+    }
 
     /// <summary>
     /// Right click (or the menu key) on a row: what can be done with the selection. A row outside the selection is

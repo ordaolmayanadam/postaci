@@ -51,7 +51,10 @@ public partial class App : Application
     /// <summary>The single live preferences instance (the settings page edits it, everything else reads it).</summary>
     public static UserPreferences Preferences { get; private set; } = null!;
 
-    /// <summary>Started by Windows sign-in (the startup task): stay hidden in the tray unless sign-in needs the user.</summary>
+    /// <summary>
+    /// Started by Windows sign-in (the startup task) or by a button on a notification (Mark as read, Snooze…): stay
+    /// hidden in the tray unless sign-in needs the user.
+    /// </summary>
     public static bool StartedInTray { get; private set; }
 
     public static void SavePreferences()
@@ -136,7 +139,7 @@ public partial class App : Application
         var activation = AppInstance.GetCurrent().GetActivatedEventArgs();
         StartedInTray = activation.Kind == ExtendedActivationKind.StartupTask;
         if (activation.Kind == ExtendedActivationKind.AppNotification && activation.Data is AppNotificationActivatedEventArgs clicked)
-            Notifications.HandleLaunch(clicked);
+            StartedInTray = Notifications.HandleLaunch(clicked);
 
         MainWindow = new MainWindow();
         MainWindow.Closed += (_, _) => Notifications.Unregister();

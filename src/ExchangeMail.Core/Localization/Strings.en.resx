@@ -880,6 +880,9 @@
   <data name="Mail_NoRecipient" xml:space="preserve">
     <value>(no recipient)</value>
   </data>
+  <data name="Mail_NoSearchResults" xml:space="preserve">
+    <value>No messages match the search</value>
+  </data>
   <data name="Mail_NoSender" xml:space="preserve">
     <value>(no sender)</value>
   </data>
@@ -1192,6 +1195,12 @@
   <data name="Settings_MeetingHostsPlaceholder" xml:space="preserve">
     <value>jitsi.company.example, meet.company.example</value>
   </data>
+  <data name="Settings_MessageDensity" xml:space="preserve">
+    <value>Message list</value>
+  </data>
+  <data name="Settings_MessageDensityHint" xml:space="preserve">
+    <value>The compact list leaves out the preview line.</value>
+  </data>
   <data name="Settings_MinimizeToTray" xml:space="preserve">
     <value>Minimize to the system tray when closed</value>
   </data>
@@ -1273,8 +1282,20 @@
   <data name="Settings_SendAutoReplies" xml:space="preserve">
     <value>Send automatic replies</value>
   </data>
+  <data name="Settings_SenderPhotos" xml:space="preserve">
+    <value>Photos in the message list</value>
+  </data>
+  <data name="Settings_SenderPhotosHint" xml:space="preserve">
+    <value>The sender&apos;s photo from the company directory, or their initials.</value>
+  </data>
   <data name="Settings_Server" xml:space="preserve">
     <value>Server (EWS)</value>
+  </data>
+  <data name="Settings_Shortcuts" xml:space="preserve">
+    <value>Keyboard shortcuts</value>
+  </data>
+  <data name="Settings_ShortcutsHint" xml:space="preserve">
+    <value>The same shortcuts as in Outlook.</value>
   </data>
   <data name="Settings_Signature" xml:space="preserve">
     <value>Signature</value>
@@ -1347,6 +1368,36 @@
   </data>
   <data name="Settings_Zoom" xml:space="preserve">
     <value>Zoom</value>
+  </data>
+  <data name="Shortcuts_Conversation" xml:space="preserve">
+    <value>Open / close a conversation</value>
+  </data>
+  <data name="Shortcuts_GoToCalendar" xml:space="preserve">
+    <value>Go to Calendar</value>
+  </data>
+  <data name="Shortcuts_GoToContacts" xml:space="preserve">
+    <value>Go to Contacts</value>
+  </data>
+  <data name="Shortcuts_GoToInbox" xml:space="preserve">
+    <value>Go to the inbox</value>
+  </data>
+  <data name="Shortcuts_GoToMail" xml:space="preserve">
+    <value>Go to Mail</value>
+  </data>
+  <data name="Shortcuts_LeaveSelectMode" xml:space="preserve">
+    <value>Leave select mode</value>
+  </data>
+  <data name="Shortcuts_NewEvent" xml:space="preserve">
+    <value>New event (in Calendar)</value>
+  </data>
+  <data name="Shortcuts_Search" xml:space="preserve">
+    <value>Search messages</value>
+  </data>
+  <data name="Shortcuts_SelectAll" xml:space="preserve">
+    <value>Select everything in the list</value>
+  </data>
+  <data name="Shortcuts_SendDraft" xml:space="preserve">
+    <value>Send / save draft (while writing)</value>
   </data>
   <data name="Tray_CheckMail" xml:space="preserve">
     <value>Check for new mail</value>

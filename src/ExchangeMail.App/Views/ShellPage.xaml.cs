@@ -88,10 +88,25 @@ public sealed partial class ShellPage : Page
         _reminders.Gone += (_, key) => DispatcherQueue.TryEnqueue(() => App.Notifications.RemoveReminder(key));
         App.Notifications.ReminderActionRequested += OnReminderAction;
         App.Notifications.CalendarRequested += OnCalendarRequested;
+        App.Notifications.MailActionRequested += OnMailAction;
         if (App.Notifications.TryTakeLaunchReminderAction(out var launchReminder)) OnReminderAction(this, launchReminder!);
+        if (App.Notifications.TryTakeLaunchMailAction(out var launchMail)) OnMailAction(this, launchMail!);
         _ = _reminders.RunAsync(_watchCts.Token);
 
         Nav.SelectedItem = MailItem;
+    }
+
+    private async void OnMailAction(object? sender, Services.MailAction action)
+    {
+        try
+        {
+            if (action.Delete) await Mail.DeleteFromNotificationAsync(action.Id);
+            else await Mail.MarkReadFromNotificationAsync(action.Id);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException)
+        {
+            Diagnostics.Log("New mail notification action", ex);
+        }
     }
 
     private async void OnReminderAction(object? sender, Services.ReminderAction action)
@@ -119,6 +134,7 @@ public sealed partial class ShellPage : Page
         App.Notifications.MessageRequested -= OnNotificationClicked;
         App.Notifications.ReminderActionRequested -= OnReminderAction;
         App.Notifications.CalendarRequested -= OnCalendarRequested;
+        App.Notifications.MailActionRequested -= OnMailAction;
         App.Notifications.SetBadge(0);
         App.MainWindow.SetUnreadCount(0);
         if (Current == this) Current = null;

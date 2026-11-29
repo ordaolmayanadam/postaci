@@ -239,6 +239,37 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task Mark_as_read_on_a_notification_updates_the_row()
+    {
+        var (_, vm) = await LoadThreeAsync(("UpdateItem", Ok("UpdateItem", """<m:Items><t:Message><t:ItemId Id="B" ChangeKey="b2" /></t:Message></m:Items>""")));
+        IReadOnlyCollection<string>? read = null;
+        vm.MessagesRead += (_, ids) => read = ids;
+        var unread = vm.SelectedFolder!.UnreadCount;
+
+        await vm.MarkReadFromNotificationAsync("B");
+
+        Assert.True(vm.Messages[1].IsRead);
+        Assert.Equal("b2", vm.Messages[1].Id.ChangeKey);
+        Assert.Equal(unread - 1, vm.SelectedFolder.UnreadCount);
+        Assert.Equal(["B"], read!);
+    }
+
+    [Fact]
+    public async Task Delete_on_a_notification_leaves_the_selection_alone()
+    {
+        var (server, vm) = await LoadThreeAsync(
+            ("DeleteItem", Ok("DeleteItem")), ("GetFolder", Counts), ("FindItem", Items(("C", false), ("A", true))));
+        vm.SetSelection([vm.Messages[0], vm.Messages[2]]);
+
+        await vm.DeleteFromNotificationAsync("B");
+
+        Assert.Equal("B", (string?)server.Request("DeleteItem").Descendants(Tns + "ItemId").Single().Attribute("Id"));
+        Assert.Equal(["C", "A"], vm.Messages.Select(m => m.Id.Id));
+        Assert.Equal(["C", "A"], vm.SelectedItems.Select(m => m.Id.Id));
+        Assert.Null(vm.ErrorMessage);
+    }
+
+    [Fact]
     public async Task Several_selected_messages_are_deleted_with_one_request()
     {
         var (server, vm) = await LoadThreeAsync(("DeleteItem", Ok("DeleteItem")));

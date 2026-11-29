@@ -13,6 +13,9 @@ namespace ExchangeMail.App.Services;
 /// <summary>Dismiss or snooze, chosen on a reminder notification.</summary>
 public sealed record ReminderAction(EwsItemId Id, TimeSpan? SnoozeFor);
 
+/// <summary>Mark as read or Delete, chosen on a new mail notification; <see cref="Id"/> is the message's item id.</summary>
+public sealed record MailAction(string Id, bool Delete);
+
 /// <summary>Windows toast notifications for new mail and event reminders, and the unread badge on the taskbar icon.</summary>
 public sealed class NotificationService
 {
@@ -27,6 +30,7 @@ public sealed class NotificationService
     private bool _launchRequested;
     private string? _launchMessageId;
     private ReminderAction? _launchReminderAction;
+    private MailAction? _launchMailAction;
 
     /// <summary>A notification was clicked; the argument is the message's item id (null for "several new messages").</summary>
     public event EventHandler<string?>? MessageRequested;
@@ -36,6 +40,9 @@ public sealed class NotificationService
 
     /// <summary>A reminder itself was clicked.</summary>
     public event EventHandler? CalendarRequested;
+
+    /// <summary>Mark as read or Delete was chosen on a new mail notification.</summary>
+    public event EventHandler<MailAction>? MailActionRequested;
 
     /// <summary>
     /// Registers for clicks on this app's notifications. The name and icon shown on them come from the package
@@ -84,6 +91,11 @@ public sealed class NotificationService
                 .AddText(string.IsNullOrWhiteSpace(mail.Subject) ? Strings.Common_NoSubject : mail.Subject);
             if (mail.Preview.Length > 0)
                 builder.AddText(mail.Preview.Length > 140 ? mail.Preview[..140] + "…" : mail.Preview);
+            // Done without opening the window; the notification goes away with the click.
+            builder.AddButton(new AppNotificationButton(Strings.Mail_MarkRead)
+                .AddArgument("action", "mail-read").AddArgument("id", mail.ItemId.Id));
+            builder.AddButton(new AppNotificationButton(Strings.Common_Delete)
+                .AddArgument("action", "mail-delete").AddArgument("id", mail.ItemId.Id));
         }
         else
         {
@@ -232,21 +244,44 @@ public sealed class NotificationService
         }
     }
 
-    /// <summary>The app was started by a click on one of its notifications; the shell opens it once signed in.</summary>
-    public void HandleLaunch(AppNotificationActivatedEventArgs args)
+    /// <summary>
+    /// The app was started by a click on one of its notifications; the shell acts on it once signed in. True for a
+    /// button that needs no window (Snooze, Dismiss, Mark as read, Delete): the app then starts in the tray.
+    /// </summary>
+    public bool HandleLaunch(AppNotificationActivatedEventArgs args)
     {
-        // Snooze or Dismiss on a reminder shown before Postacı was closed: done once signed in.
+        // A button on a notification shown before Postacı was closed: done once signed in.
         if (ReminderActionOf(args) is { } reminder)
         {
             _launchReminderAction = reminder;
-            return;
+            return true;
+        }
+        if (MailActionOf(args) is { } mail)
+        {
+            _launchMailAction = mail;
+            return true;
         }
         args.Arguments.TryGetValue("action", out var action);
-        if (action == "calendar") return;
+        if (action == "calendar") return false;
         args.Arguments.TryGetValue("id", out var id);
         _launchRequested = true;
         _launchMessageId = id;
+        return false;
     }
+
+    /// <summary>The mail action the app was started with, once.</summary>
+    public bool TryTakeLaunchMailAction(out MailAction? action)
+    {
+        action = _launchMailAction;
+        _launchMailAction = null;
+        return action is not null;
+    }
+
+    private static MailAction? MailActionOf(AppNotificationActivatedEventArgs args) =>
+        args.Arguments.TryGetValue("action", out var action) && action is "mail-read" or "mail-delete"
+        && args.Arguments.TryGetValue("id", out var id) && !string.IsNullOrEmpty(id)
+            ? new MailAction(id, action == "mail-delete")
+            : null;
 
     /// <summary>The reminder action the app was started with, once.</summary>
     public bool TryTakeLaunchReminderAction(out ReminderAction? action)
@@ -290,6 +325,12 @@ public sealed class NotificationService
         {
             ViewModels.Diagnostics.Log($"Reminder notification: {(reminder.SnoozeFor is null ? "dismiss" : "snooze")}");
             App.MainWindow.DispatcherQueue.TryEnqueue(() => ReminderActionRequested?.Invoke(this, reminder));
+            return;
+        }
+        if (MailActionOf(args) is { } mail)
+        {
+            ViewModels.Diagnostics.Log($"New mail notification: {(mail.Delete ? "delete" : "mark as read")}");
+            App.MainWindow.DispatcherQueue.TryEnqueue(() => MailActionRequested?.Invoke(this, mail));
             return;
         }
         args.Arguments.TryGetValue("action", out var action);

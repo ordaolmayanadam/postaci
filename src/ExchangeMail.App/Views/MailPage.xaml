@@ -8,6 +8,12 @@
     xmlns:vm="using:ExchangeMail.ViewModels"
     NavigationCacheMode="Required">
 
+    <!--  Shortcuts without a button of their own (the others sit on their toolbar buttons).  -->
+    <Page.KeyboardAccelerators>
+        <KeyboardAccelerator Key="I" Modifiers="Control,Shift" Invoked="OnGoToInboxAccelerator" />
+        <KeyboardAccelerator Key="Escape" Invoked="OnEscapeAccelerator" />
+    </Page.KeyboardAccelerators>
+
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition x:Name="FolderColumn" Width="260" MinWidth="180" MaxWidth="480" />
@@ -166,13 +172,64 @@
                 CloseButtonClick="OnErrorClosed"
                 Visibility="{x:Bind ErrorInfo.IsOpen, Mode=OneWay}" />
 
-            <TextBlock
+            <StackPanel
                 Grid.Row="2"
-                Margin="0,48,0,0"
+                Margin="24,64,24,0"
                 HorizontalAlignment="Center"
-                Text="{h:L Key=Mail_Empty}"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                Visibility="{x:Bind ViewModel.IsListEmpty, Mode=OneWay}" />
+                Spacing="8"
+                Visibility="{x:Bind ViewModel.IsListEmpty, Mode=OneWay}">
+                <FontIcon Glyph="{x:Bind ViewModel.EmptyListGlyph, Mode=OneWay}" FontSize="40" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    Text="{x:Bind ViewModel.EmptyListText, Mode=OneWay}"
+                    TextAlignment="Center"
+                    TextWrapping="Wrap"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+
+            <!--  Placeholder rows, shaped like message rows, while the first page of a list loads; they pulse gently.  -->
+            <ItemsControl
+                x:Name="ListSkeleton"
+                Grid.Row="2"
+                AutomationProperties.AccessibilityView="Raw"
+                IsHitTestVisible="False"
+                IsTabStop="False"
+                Visibility="{x:Bind ViewModel.ShowListSkeleton, Mode=OneWay}">
+                <ItemsControl.Resources>
+                    <Storyboard x:Key="SkeletonPulse" AutoReverse="True" RepeatBehavior="Forever">
+                        <DoubleAnimation
+                            Storyboard.TargetName="ListSkeleton"
+                            Storyboard.TargetProperty="Opacity"
+                            From="1"
+                            To="0.45"
+                            Duration="0:0:0.9">
+                            <DoubleAnimation.EasingFunction>
+                                <SineEase EasingMode="EaseInOut" />
+                            </DoubleAnimation.EasingFunction>
+                        </DoubleAnimation>
+                    </Storyboard>
+                </ItemsControl.Resources>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Padding="21,10,12,10" ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Ellipse
+                                Width="32"
+                                Height="32"
+                                VerticalAlignment="Top"
+                                Fill="{ThemeResource ControlAltFillColorTertiaryBrush}" />
+                            <StackPanel Grid.Column="1" Spacing="8">
+                                <Rectangle Width="140" Height="12" HorizontalAlignment="Left" Fill="{ThemeResource ControlAltFillColorTertiaryBrush}" RadiusX="4" RadiusY="4" />
+                                <Rectangle Width="220" Height="12" HorizontalAlignment="Left" Fill="{ThemeResource ControlAltFillColorTertiaryBrush}" RadiusX="4" RadiusY="4" />
+                                <Rectangle Width="180" Height="10" HorizontalAlignment="Left" Fill="{ThemeResource ControlAltFillColorSecondaryBrush}" RadiusX="4" RadiusY="4" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
 
             <!--
                 Extended selection: Ctrl/Shift-click and Ctrl+A. The selection is synced with the view model in code-behind
@@ -188,6 +245,7 @@
                 DoubleTapped="OnMessageDoubleTapped"
                 DragItemsCompleted="OnMessagesDragCompleted"
                 DragItemsStarting="OnMessagesDragStarting"
+                ContainerContentChanging="OnMessageContainerContentChanging"
                 ContextRequested="OnMessageListContextRequested"
                 KeyDown="OnMessageListKeyDown"
                 SelectionChanged="OnMessageSelectionChanged">
@@ -207,6 +265,7 @@
                         <Grid Margin="{x:Bind h:Ui.LeftMargin(IndentWidth)}" Padding="0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="9" />
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
@@ -234,7 +293,17 @@
                                     <FontIcon Glyph="{x:Bind ExpandGlyph, Mode=OneWay}" FontSize="10" />
                                 </Button>
                             </Grid>
-                            <StackPanel Grid.Column="2" Spacing="2">
+                            <!--  The photo, and whether it shows at all, are set in OnMessageContainerContentChanging.  -->
+                            <PersonPicture
+                                x:Name="Avatar"
+                                Grid.Column="2"
+                                Width="32"
+                                Height="32"
+                                Margin="0,2,10,0"
+                                VerticalAlignment="Top"
+                                AutomationProperties.AccessibilityView="Raw"
+                                DisplayName="{x:Bind Sender}" />
+                            <StackPanel Grid.Column="3" Spacing="2">
                                 <Grid ColumnSpacing="6">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -289,9 +358,10 @@
                                     FontWeight="{x:Bind h:Ui.BoldIf(IsUnread), Mode=OneWay}"
                                     TextTrimming="CharacterEllipsis"
                                     Visibility="{x:Bind ShowSubject}" />
+                                <!--  Shown in OnMessageContainerContentChanging: not in the compact list.  -->
                                 <TextBlock
+                                    x:Name="PreviewText"
                                     Text="{x:Bind Preview}"
-                                    Visibility="{x:Bind HasPreview}"
                                     MaxLines="1"
                                     Style="{StaticResource CaptionTextBlockStyle}"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
@@ -352,22 +422,44 @@
                     </AppBarButton.KeyboardAccelerators>
                 </AppBarButton>
                 <AppBarSeparator />
-                <AppBarButton Icon="Delete" Label="{h:L Key=Common_Delete}" Command="{x:Bind ViewModel.DeleteCommand}" />
-                <AppBarButton Icon="MoveToFolder" Label="{h:L Key=Mail_Move}" IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
-                    <AppBarButton.Flyout>
-                        <MenuFlyout x:Name="MoveFlyout" Opening="OnMoveFlyoutOpening" />
-                    </AppBarButton.Flyout>
-                </AppBarButton>
-                <AppBarButton Icon="Read" Label="{h:L Key=Mail_ToggleRead}" Command="{x:Bind ViewModel.ToggleReadCommand}">
+                <!--  Shortcuts as in Outlook; Delete also works in the list (OnMessageListKeyDown).  -->
+                <AppBarButton Icon="Delete" Label="{h:L Key=Common_Delete}" Command="{x:Bind ViewModel.DeleteCommand}">
                     <AppBarButton.KeyboardAccelerators>
-                        <KeyboardAccelerator Key="Q" Modifiers="Control" />
+                        <KeyboardAccelerator Key="D" Modifiers="Control" />
                     </AppBarButton.KeyboardAccelerators>
                 </AppBarButton>
+                <AppBarButton Icon="MoveToFolder" Label="{h:L Key=Mail_Move}" IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
+                    <AppBarButton.Flyout>
+                        <MenuFlyout Opening="OnMoveFlyoutOpening" />
+                    </AppBarButton.Flyout>
+                    <AppBarButton.KeyboardAccelerators>
+                        <KeyboardAccelerator Key="V" Modifiers="Control,Shift" />
+                    </AppBarButton.KeyboardAccelerators>
+                </AppBarButton>
+                <AppBarButton Icon="Read" Label="{h:L Key=Mail_ToggleRead}" Command="{x:Bind ViewModel.ToggleReadCommand}" />
                 <AppBarButton Icon="Refresh" Label="{h:L Key=Common_Refresh}" Command="{x:Bind ViewModel.RefreshCommand}">
                     <AppBarButton.KeyboardAccelerators>
                         <KeyboardAccelerator Key="F5" />
                     </AppBarButton.KeyboardAccelerators>
                 </AppBarButton>
+                <CommandBar.SecondaryCommands>
+                    <AppBarButton Label="{h:L Key=Mail_MarkRead}" Command="{x:Bind ViewModel.MarkReadCommand}">
+                        <AppBarButton.Icon>
+                            <FontIcon Glyph="&#xE8C3;" />
+                        </AppBarButton.Icon>
+                        <AppBarButton.KeyboardAccelerators>
+                            <KeyboardAccelerator Key="Q" Modifiers="Control" />
+                        </AppBarButton.KeyboardAccelerators>
+                    </AppBarButton>
+                    <AppBarButton Label="{h:L Key=Mail_MarkUnread}" Command="{x:Bind ViewModel.MarkUnreadCommand}">
+                        <AppBarButton.Icon>
+                            <FontIcon Glyph="&#xE715;" />
+                        </AppBarButton.Icon>
+                        <AppBarButton.KeyboardAccelerators>
+                            <KeyboardAccelerator Key="U" Modifiers="Control" />
+                        </AppBarButton.KeyboardAccelerators>
+                    </AppBarButton>
+                </CommandBar.SecondaryCommands>
             </CommandBar>
 
             <StackPanel

@@ -66,6 +66,12 @@ public sealed partial class UserPreferences : ObservableObject
     /// <summary>Folder rows with less spacing.</summary>
     [ObservableProperty] private bool _compactFolderList = true;
 
+    /// <summary>Message rows with less spacing and without the preview line.</summary>
+    [ObservableProperty] private bool _compactMessageList;
+
+    /// <summary>Message rows show the sender's directory photo (or initials).</summary>
+    [ObservableProperty] private bool _showSenderPhotos = true;
+
     /// <summary>The message list groups mail by conversation.</summary>
     [ObservableProperty] private bool _conversationView;
 

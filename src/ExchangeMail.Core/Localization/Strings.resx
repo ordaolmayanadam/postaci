@@ -880,6 +880,9 @@
   <data name="Mail_NoRecipient" xml:space="preserve">
     <value>(alıcı yok)</value>
   </data>
+  <data name="Mail_NoSearchResults" xml:space="preserve">
+    <value>Aramayla eşleşen ileti yok</value>
+  </data>
   <data name="Mail_NoSender" xml:space="preserve">
     <value>(gönderen yok)</value>
   </data>
@@ -1192,6 +1195,12 @@
   <data name="Settings_MeetingHostsPlaceholder" xml:space="preserve">
     <value>jitsi.kurum.example, toplanti.kurum.example</value>
   </data>
+  <data name="Settings_MessageDensity" xml:space="preserve">
+    <value>İleti listesi</value>
+  </data>
+  <data name="Settings_MessageDensityHint" xml:space="preserve">
+    <value>Sıkı görünümde önizleme satırı gösterilmez.</value>
+  </data>
   <data name="Settings_MinimizeToTray" xml:space="preserve">
     <value>Kapatınca sistem tepsisine küçült</value>
   </data>
@@ -1273,8 +1282,20 @@
   <data name="Settings_SendAutoReplies" xml:space="preserve">
     <value>Otomatik yanıt gönder</value>
   </data>
+  <data name="Settings_SenderPhotos" xml:space="preserve">
+    <value>Listede kişi fotoğrafları</value>
+  </data>
+  <data name="Settings_SenderPhotosHint" xml:space="preserve">
+    <value>Gönderenin şirket rehberindeki fotoğrafı, yoksa baş harfleri.</value>
+  </data>
   <data name="Settings_Server" xml:space="preserve">
     <value>Sunucu (EWS)</value>
+  </data>
+  <data name="Settings_Shortcuts" xml:space="preserve">
+    <value>Klavye kısayolları</value>
+  </data>
+  <data name="Settings_ShortcutsHint" xml:space="preserve">
+    <value>Outlook&apos;takilerle aynı kısayollar.</value>
   </data>
   <data name="Settings_Signature" xml:space="preserve">
     <value>İmza</value>
@@ -1347,6 +1368,36 @@
   </data>
   <data name="Settings_Zoom" xml:space="preserve">
     <value>Yakınlaştırma</value>
+  </data>
+  <data name="Shortcuts_Conversation" xml:space="preserve">
+    <value>Konuşmayı aç / kapat</value>
+  </data>
+  <data name="Shortcuts_GoToCalendar" xml:space="preserve">
+    <value>Takvim&apos;e git</value>
+  </data>
+  <data name="Shortcuts_GoToContacts" xml:space="preserve">
+    <value>Kişiler&apos;e git</value>
+  </data>
+  <data name="Shortcuts_GoToInbox" xml:space="preserve">
+    <value>Gelen Kutusu&apos;na git</value>
+  </data>
+  <data name="Shortcuts_GoToMail" xml:space="preserve">
+    <value>Posta&apos;ya git</value>
+  </data>
+  <data name="Shortcuts_LeaveSelectMode" xml:space="preserve">
+    <value>Seç modundan çık</value>
+  </data>
+  <data name="Shortcuts_NewEvent" xml:space="preserve">
+    <value>Yeni etkinlik (Takvim&apos;de)</value>
+  </data>
+  <data name="Shortcuts_Search" xml:space="preserve">
+    <value>İletilerde ara</value>
+  </data>
+  <data name="Shortcuts_SelectAll" xml:space="preserve">
+    <value>Listede tümünü seç</value>
+  </data>
+  <data name="Shortcuts_SendDraft" xml:space="preserve">
+    <value>Gönder / taslak kaydet (yazarken)</value>
   </data>
   <data name="Tray_CheckMail" xml:space="preserve">
     <value>Yeni postaları denetle</value>

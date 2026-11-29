@@ -267,6 +267,13 @@
                         OnContent="{h:L Key=Common_On}" />
                 </toolkit:SettingsCard>
 
+                <!--  Filled from Helpers/Shortcuts.cs.  -->
+                <toolkit:SettingsExpander x:Name="ShortcutsExpander" Header="{h:L Key=Settings_Shortcuts}" Description="{h:L Key=Settings_ShortcutsHint}">
+                    <toolkit:SettingsExpander.HeaderIcon>
+                        <FontIcon Glyph="&#xE765;" />
+                    </toolkit:SettingsExpander.HeaderIcon>
+                </toolkit:SettingsExpander>
+
                 <!--  Appearance  -->
                 <TextBlock Text="{h:L Key=Settings_Appearance}" Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" />
 
@@ -287,6 +294,26 @@
                     </toolkit:SettingsCard.HeaderIcon>
                     <ToggleSwitch
                         IsOn="{x:Bind ViewModel.DarkMessageBodies, Mode=TwoWay}"
+                        OffContent="{h:L Key=Common_Off}"
+                        OnContent="{h:L Key=Common_On}" />
+                </toolkit:SettingsCard>
+
+                <toolkit:SettingsCard Header="{h:L Key=Settings_MessageDensity}" Description="{h:L Key=Settings_MessageDensityHint}">
+                    <toolkit:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE8A4;" />
+                    </toolkit:SettingsCard.HeaderIcon>
+                    <ComboBox MinWidth="200" SelectedIndex="{x:Bind ViewModel.MessageDensityIndex, Mode=TwoWay}">
+                        <ComboBoxItem Content="{h:L Key=Settings_DensityCompact}" />
+                        <ComboBoxItem Content="{h:L Key=Settings_DensityComfortable}" />
+                    </ComboBox>
+                </toolkit:SettingsCard>
+
+                <toolkit:SettingsCard Header="{h:L Key=Settings_SenderPhotos}" Description="{h:L Key=Settings_SenderPhotosHint}">
+                    <toolkit:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE77B;" />
+                    </toolkit:SettingsCard.HeaderIcon>
+                    <ToggleSwitch
+                        IsOn="{x:Bind ViewModel.ShowSenderPhotos, Mode=TwoWay}"
                         OffContent="{h:L Key=Common_Off}"
                         OnContent="{h:L Key=Common_On}" />
                 </toolkit:SettingsCard>

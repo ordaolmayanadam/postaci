@@ -192,6 +192,19 @@ public sealed partial class SettingsViewModel : ObservableObject
         set => Preferences.Theme = (AppTheme)Math.Clamp(value, 0, 2);
     }
 
+    /// <summary>0 = compact, 1 = comfortable message list.</summary>
+    public int MessageDensityIndex
+    {
+        get => Preferences.CompactMessageList ? 0 : 1;
+        set => Preferences.CompactMessageList = value == 0;
+    }
+
+    public bool ShowSenderPhotos
+    {
+        get => Preferences.ShowSenderPhotos;
+        set => Preferences.ShowSenderPhotos = value;
+    }
+
     /// <summary>0 = compact, 1 = comfortable folder list.</summary>
     public int FolderDensityIndex
     {
@@ -327,6 +340,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             case nameof(UserPreferences.ComposeFontSize): OnPropertyChanged(nameof(ComposeFontSizeIndex)); break;
             case nameof(UserPreferences.Theme): OnPropertyChanged(nameof(ThemeIndex)); break;
             case nameof(UserPreferences.CompactFolderList): OnPropertyChanged(nameof(FolderDensityIndex)); break;
+            case nameof(UserPreferences.CompactMessageList): OnPropertyChanged(nameof(MessageDensityIndex)); break;
+            case nameof(UserPreferences.ShowSenderPhotos): OnPropertyChanged(nameof(ShowSenderPhotos)); break;
             case nameof(UserPreferences.Language):
                 OnPropertyChanged(nameof(LanguageIndex));
                 OnPropertyChanged(nameof(IsLanguageRestartNeeded));

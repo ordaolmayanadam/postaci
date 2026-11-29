@@ -170,6 +170,12 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
         ? (Summary.DisplayTo.Length > 0 ? Summary.DisplayTo : Strings.Mail_NoRecipient)
         : Summary.From?.Display ?? Strings.Mail_NoSender;
 
+    /// <summary>
+    /// The address whose photo the row shows: the sender's. None in folders that list recipients, and none for a
+    /// conversation of several people (its row shows their names joined).
+    /// </summary>
+    public string? PhotoAddress => showRecipients || string.IsNullOrEmpty(Summary.From?.Address) ? null : Summary.From.Address;
+
     public string Subject => string.IsNullOrWhiteSpace(Summary.Subject) ? Strings.Common_NoSubject : Summary.Subject;
     public string Preview => Summary.Preview.ReplaceLineEndings(" ");
     public string DateText => MailFormat.ListDate(Summary.Received);
