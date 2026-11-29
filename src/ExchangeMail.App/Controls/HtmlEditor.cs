@@ -39,7 +39,7 @@ public sealed partial class HtmlEditor : UserControl
 
     public HtmlEditor()
     {
-        var toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(0, 0, 0, 6) };
+        var toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
         toolbar.Children.Add(ToolButton("", Strings.Editor_Bold, () => ExecAsync("bold")));
         toolbar.Children.Add(ToolButton("", Strings.Editor_Italic, () => ExecAsync("italic")));
         toolbar.Children.Add(ToolButton("", Strings.Editor_Underline, () => ExecAsync("underline")));
@@ -57,13 +57,13 @@ public sealed partial class HtmlEditor : UserControl
         toolbar.Children.Add(Separator());
         toolbar.Children.Add(ToolButton("", Strings.Editor_ClearFormatting, () => ExecAsync("removeFormat")));
 
-        var frame = new Border { Child = _web, Style = Helpers.Ui.AppStyle("MessageBodyFrameStyle") };
-
-        var root = new Grid { RowDefinitions = { new RowDefinition { Height = GridLength.Auto }, new RowDefinition() } };
-        root.Children.Add(toolbar);
-        root.Children.Add(frame);
-        Grid.SetRow(frame, 1);
-        Content = root;
+        // Toolbar and writing area are one framed card, so the toolbar reads as part of the editor.
+        var bar = new Border { Child = toolbar, Style = Helpers.Ui.AppStyle("EditorToolbarStyle") };
+        var card = new Grid { RowDefinitions = { new RowDefinition { Height = GridLength.Auto }, new RowDefinition() } };
+        card.Children.Add(bar);
+        card.Children.Add(_web);
+        Grid.SetRow(_web, 1);
+        Content = new Border { Child = card, Style = Helpers.Ui.AppStyle("MessageBodyFrameStyle") };
 
         Loaded += async (_, _) =>
         {

@@ -60,6 +60,14 @@
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
             </Style>
+            <!--  The formatting toolbar heads the editor's card; a hairline divides it from the writing area.  -->
+            <Style x:Key="EditorToolbarStyle" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="0,0,0,1" />
+                <Setter Property="CornerRadius" Value="3,3,0,0" />
+                <Setter Property="Padding" Value="4,2" />
+            </Style>
             <Style x:Key="SelectedEventChipStyle" TargetType="Border">
                 <Setter Property="BorderBrush" Value="{ThemeResource TextFillColorPrimaryBrush}" />
                 <Setter Property="BorderThickness" Value="2" />

@@ -74,11 +74,11 @@
                 Visibility="{x:Bind SavedInfo.IsOpen, Mode=OneWay}" />
         </StackPanel>
 
+        <!--  Fields space themselves with margins, not RowSpacing: a hidden Bcc row would still take its spacing.  -->
         <Grid
             Grid.Row="3"
-            Padding="16,8"
-            ColumnSpacing="12"
-            RowSpacing="8">
+            Padding="16,4"
+            ColumnSpacing="12">
             <Grid.ColumnDefinitions>
                 <!--  As wide as the longest label, in either language and at any text size.  -->
                 <ColumnDefinition Width="Auto" />
@@ -95,6 +95,7 @@
             <AutoSuggestBox
                 x:Name="ToBox"
                 Grid.Column="1"
+                Margin="0,4"
                 PlaceholderText="{h:L Key=Compose_RecipientsPlaceholder}"
                 Text="{x:Bind ViewModel.To, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                 UpdateTextOnSelect="False"
@@ -106,6 +107,7 @@
                 x:Name="CcBox"
                 Grid.Row="1"
                 Grid.Column="1"
+                Margin="0,4"
                 Text="{x:Bind ViewModel.Cc, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                 UpdateTextOnSelect="False"
                 TextChanged="OnRecipientTextChanged"
@@ -120,6 +122,7 @@
                 x:Name="BccBox"
                 Grid.Row="2"
                 Grid.Column="1"
+                Margin="0,4"
                 Text="{x:Bind ViewModel.Bcc, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                 UpdateTextOnSelect="False"
                 TextChanged="OnRecipientTextChanged"
@@ -130,10 +133,11 @@
             <TextBox
                 Grid.Row="3"
                 Grid.Column="1"
+                Margin="0,4"
                 Text="{x:Bind ViewModel.Subject, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
         </Grid>
 
-        <Grid Grid.Row="4" Padding="16,0,16,8" RowSpacing="8">
+        <Grid Grid.Row="4" Padding="16,12,16,8" RowSpacing="8">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
