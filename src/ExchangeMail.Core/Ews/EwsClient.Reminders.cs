@@ -7,16 +7,18 @@ namespace ExchangeMail.Core.Ews;
 public sealed partial class EwsClient
 {
     /// <summary>
-    /// The mailbox's reminders that are due now and not dismissed (CurrentReminders, what Outlook pops up), for
-    /// items between <paramref name="begin"/> and <paramref name="end"/>; snoozed ones come back at their new time.
+    /// The mailbox's reminders that are not dismissed and whose time falls between <paramref name="begin"/> and
+    /// <paramref name="end"/>; snoozed ones come back at their new time.
     /// </summary>
     public async Task<IReadOnlyList<EventReminder>> GetRemindersAsync(DateTimeOffset begin, DateTimeOffset end, CancellationToken ct = default)
     {
+        // ReminderType is All, Current or Old; Exchange rejects anything else as an invalid request. All with a
+        // window is what Microsoft recommends; Current would add every appointment's reminder, however old.
         var request = M("GetReminders",
             M("BeginTime", EwsDate(begin)),
             M("EndTime", EwsDate(end)),
             M("MaxItems", 100),
-            M("ReminderType", "CurrentReminders"));
+            M("ReminderType", "All"));
 
         var response = Ok(await ExecuteAsync(request, ct));
         return response.Element(MNs + "Reminders")?.Elements(TNs + "Reminder").Select(r => new EventReminder(

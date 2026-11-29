@@ -84,8 +84,12 @@ public class RemindersTests
         Assert.Equal(("Planlama", "Oda 3", true), (first.Subject, first.Location, first.IsCalendar));
         Assert.Equal(Now.AddMinutes(-15), first.ReminderTime);
         Assert.False(reminders[1].IsCalendar);
-        // Only the reminders that are due and not dismissed, as Outlook's reminder window shows them.
-        Assert.Equal("CurrentReminders", server.Request("GetReminders").Element(XName.Get("ReminderType", FakeEwsServer.M))?.Value);
+        // The schema allows All, Current or Old (any other value is rejected as an invalid request); All with a
+        // window gives the reminders whose time falls in it, as Microsoft recommends.
+        var request = server.Request("GetReminders");
+        Assert.Equal("All", request.Element(XName.Get("ReminderType", FakeEwsServer.M))?.Value);
+        Assert.Equal(["BeginTime", "EndTime", "MaxItems", "ReminderType"], request.Elements().Select(e => e.Name.LocalName));
+        Assert.Equal("2026-10-27T07:00:00Z", request.Element(XName.Get("BeginTime", FakeEwsServer.M))?.Value);
         var action = server.Request("PerformReminderAction").Descendants(T + "ReminderItemAction").Single();
         Assert.Equal("Snooze", action.Element(T + "ActionType")?.Value);
         Assert.Equal("2026-10-28T07:10:00Z", action.Element(T + "NewReminderTime")?.Value);
