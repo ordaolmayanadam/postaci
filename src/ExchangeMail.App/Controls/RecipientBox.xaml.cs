@@ -21,6 +21,7 @@ public sealed partial class RecipientBox : UserControl
     public RecipientBox()
     {
         InitializeComponent();
+        Header = null; // no label until one is set (see Header)
         Box.ItemsSource = _pills;
         _pills.CollectionChanged += (_, e) =>
         {
@@ -82,12 +83,23 @@ public sealed partial class RecipientBox : UserControl
         }
     }
 
-    /// <summary>A label above the field, laid out as a text box's header (the toolkit's template has the same part).</summary>
+    /// <summary>
+    /// A label above the field, laid out as a text box's header (the toolkit's template has the same part). That part
+    /// keeps its 8 px bottom margin even when empty, which pushes the field below a label beside it (a new message's
+    /// "Kime"); without a header the margin is set to zero through the template's own resource (lightweight styling).
+    /// </summary>
     public object? Header
     {
         get => Box.Header;
-        set => Box.Header = value;
+        set
+        {
+            Box.Header = value;
+            if (value is null) Box.Resources[HeaderMarginKey] = new Thickness(0);
+            else Box.Resources.Remove(HeaderMarginKey);
+        }
     }
+
+    private const string HeaderMarginKey = "TextBoxTopHeaderMargin";
 
     public string PlaceholderText
     {
