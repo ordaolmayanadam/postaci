@@ -459,6 +459,12 @@ public sealed partial class MailPage : Page
         ViewModel.GoToInboxCommand.Execute(null);
     }
 
+    private void OnRefreshAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        if (ViewModel.RefreshCommand.CanExecute(null)) ViewModel.RefreshCommand.Execute(null);
+    }
+
     /// <summary>Esc leaves the check box mode; otherwise it goes on to whatever else uses it (search suggestions, flyouts).</summary>
     private void OnEscapeAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {

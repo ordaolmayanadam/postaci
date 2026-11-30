@@ -12,6 +12,8 @@
     <Page.KeyboardAccelerators>
         <KeyboardAccelerator Key="I" Modifiers="Control,Shift" Invoked="OnGoToInboxAccelerator" />
         <KeyboardAccelerator Key="Escape" Invoked="OnEscapeAccelerator" />
+        <!--  F5 reloads the folders and the list from scratch; the button for new mail is Send/Receive (F9).  -->
+        <KeyboardAccelerator Key="F5" Invoked="OnRefreshAccelerator" />
     </Page.KeyboardAccelerators>
 
     <Grid>
@@ -459,11 +461,6 @@
                     </AppBarButton.KeyboardAccelerators>
                 </AppBarButton>
                 <AppBarButton Icon="Read" Label="{h:L Key=Mail_ToggleRead}" Command="{x:Bind ViewModel.ToggleReadCommand}" Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}" />
-                <AppBarButton Icon="Refresh" Label="{h:L Key=Common_Refresh}" Command="{x:Bind ViewModel.RefreshCommand}">
-                    <AppBarButton.KeyboardAccelerators>
-                        <KeyboardAccelerator Key="F5" />
-                    </AppBarButton.KeyboardAccelerators>
-                </AppBarButton>
                 <CommandBar.SecondaryCommands>
                     <AppBarButton Label="{h:L Key=Mail_MarkRead}" Command="{x:Bind ViewModel.MarkReadCommand}">
                         <AppBarButton.Icon>

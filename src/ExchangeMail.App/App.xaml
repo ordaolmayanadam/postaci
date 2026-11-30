@@ -90,13 +90,16 @@
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
             </Style>
 
-            <!--  A card that groups details in a pane: a contact's ways to reach them, a meeting's attendance and files.  -->
+            <!--
+                A card that groups details in a pane: a contact's ways to reach them, a meeting's attendance and files.
+                Corners as the other cards in a page (settings cards, the message body's frame); 8 is for windows and flyouts.
+            -->
             <Style x:Key="DetailCardStyle" TargetType="Border">
                 <Setter Property="Padding" Value="20" />
                 <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="CornerRadius" Value="{StaticResource OverlayCornerRadius}" />
+                <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
             </Style>
             <!--  The line between the parts of a detail card.  -->
             <Style x:Key="CardDividerStyle" TargetType="Border">
