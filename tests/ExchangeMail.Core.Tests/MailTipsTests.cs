@@ -45,7 +45,7 @@ public class MailTipsTests
     public async Task Reads_every_tip_for_every_recipient()
     {
         var server = new FakeEwsServer().On("GetMailTips", Response);
-        var tips = await server.CreateClient().GetMailTipsAsync("ben@sirket.com", ["elif@sirket.com", "satis-tum@sirket.com", "yok@sirket.com"]);
+        var tips = await server.CreateClient().GetMailTipsAsync("ben@sirket.com", ["elif@sirket.com", "satis-tum@sirket.com", "yok@sirket.com"], TestContext.Current.CancellationToken);
 
         var request = server.Request("GetMailTips");
         Assert.Equal(3, request.Descendants(XName.Get("Mailbox", FakeEwsServer.T)).Count());
@@ -146,7 +146,8 @@ public class MailTipsComposeTests
         """;
 
     private static ComposeViewModel Compose(FakeEwsServer server) =>
-        new(new MailSession(server.CreateClient(), new AccountSettings { Email = "ben@sirket.com" }), ComposeMode.New, null) { CheckRecipients = true };
+        // Refreshed by hand: the typing delay would race with the test on a slow machine.
+        new(new MailSession(server.CreateClient(), new AccountSettings { Email = "ben@sirket.com" }), ComposeMode.New, null);
 
     [Fact]
     public async Task Shows_the_warnings_for_the_recipients()
@@ -155,7 +156,7 @@ public class MailTipsComposeTests
         var vm = Compose(server);
         vm.To = "Elif Kaya <elif@sirket.com>; ali@";
 
-        await vm.RefreshMailTipsAsync();
+        await vm.RefreshMailTipsAsync(TestContext.Current.CancellationToken);
 
         Assert.True(vm.HasMailTips);
         Assert.StartsWith("Elif Kaya otomatik yanıt veriyor", vm.MailTipsText);
@@ -169,9 +170,9 @@ public class MailTipsComposeTests
         var server = new FakeEwsServer().On("GetMailTips", OneAway);
         var vm = Compose(server);
         vm.To = "elif@sirket.com";
-        await vm.RefreshMailTipsAsync();
+        await vm.RefreshMailTipsAsync(TestContext.Current.CancellationToken);
         vm.To = "ELIF@sirket.com; ";
-        await vm.RefreshMailTipsAsync();
+        await vm.RefreshMailTipsAsync(TestContext.Current.CancellationToken);
         Assert.Single(server.Operations, "GetMailTips");
     }
 
@@ -181,14 +182,14 @@ public class MailTipsComposeTests
         var server = new FakeEwsServer().On("GetMailTips", OneAway);
         var vm = Compose(server);
         vm.To = "elif@sirket.com";
-        await vm.RefreshMailTipsAsync();
+        await vm.RefreshMailTipsAsync(TestContext.Current.CancellationToken);
         vm.To = "";
-        await vm.RefreshMailTipsAsync();
+        await vm.RefreshMailTipsAsync(TestContext.Current.CancellationToken);
         Assert.False(vm.HasMailTips);
 
         var failing = Compose(new FakeEwsServer()); // no answer for GetMailTips
         failing.To = "elif@sirket.com";
-        await failing.RefreshMailTipsAsync();
+        await failing.RefreshMailTipsAsync(TestContext.Current.CancellationToken);
         Assert.False(failing.HasMailTips);
         Assert.Null(failing.ErrorMessage);
     }

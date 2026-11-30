@@ -92,7 +92,7 @@ public class QuietHoursBusyTests
     private static readonly DateTimeOffset Now = new(2026, 12, 2, 11, 0, 0, TimeSpan.FromHours(3));
 
     private static CalendarEvent Event(int startHour, int endHour, FreeBusyStatus status, bool cancelled = false) =>
-        new(new EwsItemId("e", null), "s", Now.Date.AddHours(startHour), Now.Date.AddHours(endHour), false, "", null,
+        new(new EwsItemId("e", null), "s", new DateTimeOffset(Now.Date.AddHours(startHour), Now.Offset), new DateTimeOffset(Now.Date.AddHours(endHour), Now.Offset), false, "", null,
             ResponseType.Accept, true, cancelled, false, status);
 
     [Fact]
