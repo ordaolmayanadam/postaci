@@ -43,7 +43,11 @@
                     </Button>
                     <ProgressRing Width="16" Height="16" IsActive="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
                 </StackPanel>
-                <RadioButtons MaxColumns="2" SelectedIndex="{x:Bind ViewModel.SourceIndex, Mode=TwoWay}">
+                <!--
+                    The view model is told in SelectionChanged, not through a TwoWay binding: switching lists from the
+                    binding's write-back left the old list's count in the status line.
+                -->
+                <RadioButtons MaxColumns="2" SelectedIndex="{x:Bind ViewModel.SourceIndex, Mode=OneWay}" SelectionChanged="OnSourceChanged">
                     <RadioButton Content="{h:L Key=Contacts_Mine}" />
                     <RadioButton Content="{h:L Key=Contacts_Directory}" />
                 </RadioButtons>
@@ -252,6 +256,9 @@
                                         <TextBlock Text="{x:Bind ViewModel.Selected.MobilePhone, Mode=OneWay}" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
                                     </StackPanel>
                                 </Grid>
+
+                                <!--  From the company directory, as on a person card (see ContactsPage.ShowDirectoryInfo).  -->
+                                <ContentControl x:Name="DirectoryInfo" HorizontalContentAlignment="Stretch" IsTabStop="False" />
                             </StackPanel>
                         </Border>
                     </StackPanel>

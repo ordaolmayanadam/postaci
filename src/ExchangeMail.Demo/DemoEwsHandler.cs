@@ -64,6 +64,8 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
         "GetAttachment" => Response(op, op.Element(MNs + "AttachmentIds")!.Elements().Select(a => GetAttachment(op, Id(a)))),
         "ResolveNames" => Response(op, [ResolveNames(op)]),
         "GetUserAvailabilityRequest" => Availability(op),
+        "GetMailTips" => MailTips(op),
+        "ExpandDL" => ExpandDL(op),
         "GetUserOofSettingsRequest" => M("GetUserOofSettingsResponse", ResponseMessage("ResponseMessage"),
             T("OofSettings", T("OofState", "Disabled"), T("ExternalAudience", "Known"),
                 T("Duration", T("StartTime", Utc(Mailbox.Now)), T("EndTime", Utc(Mailbox.Now.AddDays(1)))),
@@ -447,12 +449,49 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
 
     #region Directory
 
+    /// <summary>
+    /// MailTips: each recipient's automatic reply (empty when none is on), the member counts of the demo's lists, and
+    /// addresses outside the demo company as outside members.
+    /// </summary>
+    private XElement MailTips(XElement op)
+    {
+        var domain = Mailbox.Me.Address[(Mailbox.Me.Address.IndexOf('@') + 1)..];
+        var tips = op.Element(MNs + "Recipients")!.Descendants(TNs + "EmailAddress").Select(e =>
+        {
+            var address = (string)e;
+            var group = Mailbox.Groups.FirstOrDefault(g => g.Key.Address.Equals(address, StringComparison.OrdinalIgnoreCase));
+            var outside = !address.EndsWith("@" + domain, StringComparison.OrdinalIgnoreCase);
+            var counts = new[]
+            {
+                T("TotalMemberCount", group.Key is null ? 1 : group.Value.Count),
+                T("ExternalMemberCount", outside ? 1 : 0),
+            };
+            var reply = Mailbox.AutoReplies.FirstOrDefault(r => r.Key.Address.Equals((string)e, StringComparison.OrdinalIgnoreCase));
+            var outOfOffice = reply.Key is null
+                ? T("OutOfOffice", T("ReplyBody", T("Message")))
+                : T("OutOfOffice", T("ReplyBody", T("Message", reply.Value.Html)),
+                    T("Duration", T("StartTime", Utc(Mailbox.Now.AddDays(-1))), T("EndTime", Utc(reply.Value.End))));
+            return new XElement(MNs + "MailTipsResponseMessageType", new XAttribute("ResponseClass", "Success"), M("ResponseCode", "NoError"),
+                M("MailTips", T("RecipientAddress", T("EmailAddress", (string)e), T("RoutingType", "SMTP")), outOfOffice, counts));
+        });
+        return M("GetMailTipsResponse", new XAttribute("ResponseClass", "Success"), M("ResponseCode", "NoError"), M("ResponseMessages", tips));
+    }
+
+    private XElement ExpandDL(XElement op)
+    {
+        var address = (string)op.Descendants(TNs + "EmailAddress").First();
+        var group = Mailbox.Groups.FirstOrDefault(g => g.Key.Address.Equals(address, StringComparison.OrdinalIgnoreCase));
+        if (group.Key is null) return Response(op, [Error(op, "ErrorNameResolutionNoResults", "No results were found.")]);
+        return Response(op, [Success(op, M("DLExpansion", new XAttribute("TotalItemsInView", group.Value.Count),
+            new XAttribute("IncludesLastItemInRange", true), group.Value.Select(MailboxElement)))]);
+    }
+
     private XElement ResolveNames(XElement op)
     {
         var entry = ((string)op.Element(MNs + "UnresolvedEntry")!).Trim();
         if (entry.StartsWith("smtp:", StringComparison.OrdinalIgnoreCase)) entry = entry[5..];
         var exact = entry.Contains('@');
-        var matches = Mailbox.People
+        var matches = Mailbox.People.Concat(Mailbox.Groups.Keys)
             .Where(p => exact ? p.Address.Equals(entry, StringComparison.OrdinalIgnoreCase) : Matches(entry, p.Name, p.Address))
             .ToList();
         if (matches.Count == 0) return Error(op, "ErrorNameResolutionNoResults", "No results were found.");
@@ -492,8 +531,9 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
 
     private static XElement ItemId(string id) => T("ItemId", new XAttribute("Id", id), new XAttribute("ChangeKey", "demo"));
 
-    private static XElement MailboxElement(DemoPerson p) =>
-        T("Mailbox", T("Name", p.Name), T("EmailAddress", p.Address), T("RoutingType", "SMTP"), T("MailboxType", "Mailbox"));
+    private XElement MailboxElement(DemoPerson p) =>
+        T("Mailbox", T("Name", p.Name), T("EmailAddress", p.Address), T("RoutingType", "SMTP"),
+            T("MailboxType", Mailbox.Groups.ContainsKey(p) ? "PublicDL" : "Mailbox"));
 
     private static string Id(XElement element) => (string)element.Attribute("Id")!;
 

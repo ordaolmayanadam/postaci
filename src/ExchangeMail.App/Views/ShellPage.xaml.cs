@@ -81,13 +81,14 @@ public sealed partial class ShellPage : Page
 
         // Event reminders; Snooze and Dismiss on their notifications come back here.
         _reminders = new ReminderWatcher(session.Client, () => MeetingLink.ParseHosts(session.Preferences.MeetingHosts));
-        _reminders.Due += (_, due) => DispatcherQueue.TryEnqueue(() =>
+        _reminders.Due += (_, due) => DispatcherQueue.TryEnqueue(async () =>
         {
-            if (session.Preferences.ShowReminders) App.Notifications.ShowReminder(due);
+            if (session.Preferences.ShowReminders) App.Notifications.ShowReminder(due, await AttendanceOfAsync(session, due));
         });
         _reminders.Gone += (_, key) => DispatcherQueue.TryEnqueue(() => App.Notifications.RemoveReminder(key));
         App.Notifications.ReminderActionRequested += OnReminderAction;
         App.Notifications.CalendarRequested += OnCalendarRequested;
+        App.Notifications.PrepareRequested += OnPrepareRequested;
         App.Notifications.MailActionRequested += OnMailAction;
         if (App.Notifications.TryTakeLaunchReminderAction(out var launchReminder)) OnReminderAction(this, launchReminder!);
         if (App.Notifications.TryTakeLaunchMailAction(out var launchMail)) OnMailAction(this, launchMail!);
@@ -126,6 +127,31 @@ public sealed partial class ShellPage : Page
 
     private void OnCalendarRequested(object? sender, EventArgs e) => Nav.SelectedItem = CalendarItem;
 
+    private async void OnPrepareRequested(object? sender, Services.MeetingRequest meeting)
+    {
+        Nav.SelectedItem = CalendarItem;
+        await Calendar.ShowEventAsync(meeting.ItemId, meeting.Start);
+    }
+
+    /// <summary>
+    /// How a meeting's attendees answered ("5 kabul, 1 reddetti") for its reminder, if Exchange tells within two
+    /// seconds; the reminder never waits longer.
+    /// </summary>
+    private static async Task<string?> AttendanceOfAsync(MailSession session, DueReminder due)
+    {
+        if (!due.Reminder.IsCalendar) return null;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        try
+        {
+            var detail = await session.Client.GetAppointmentAsync(due.Reminder.ItemId, timeout.Token);
+            return MeetingPrep.AttendanceText(detail.RequiredAttendees.Concat(detail.OptionalAttendees));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            return null;
+        }
+    }
+
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
@@ -134,6 +160,7 @@ public sealed partial class ShellPage : Page
         App.Notifications.MessageRequested -= OnNotificationClicked;
         App.Notifications.ReminderActionRequested -= OnReminderAction;
         App.Notifications.CalendarRequested -= OnCalendarRequested;
+        App.Notifications.PrepareRequested -= OnPrepareRequested;
         App.Notifications.MailActionRequested -= OnMailAction;
         App.Notifications.SetBadge(0);
         App.MainWindow.SetUnreadCount(0);
@@ -141,11 +168,41 @@ public sealed partial class ShellPage : Page
         if (_session is not null) _session.Preferences.PropertyChanged -= OnPreferenceChanged;
     }
 
-    private void OnNewMailArrived(object? sender, IReadOnlyList<ExchangeMail.Core.Models.MailSummary> items)
+    private async void OnNewMailArrived(object? sender, IReadOnlyList<ExchangeMail.Core.Models.MailSummary> items)
     {
-        var show = _session?.Preferences.ShowNotifications == true;
-        Diagnostics.Log($"New mail in the inbox: {items.Count}, notification {(show ? "shown" : "off in Settings")}");
-        if (show) App.Notifications.ShowNewMail(items);
+        if (_session?.Preferences is not { } preferences) return;
+        if (!preferences.ShowNotifications)
+        {
+            Diagnostics.Log($"New mail in the inbox: {items.Count}, notification off in Settings");
+            return;
+        }
+        var now = DateTime.Now;
+        var busy = QuietHours.NeedsCalendar(preferences, now) ? await IsBusyNowAsync() : null;
+        var quiet = QuietHours.IsQuiet(preferences, now, busy);
+        var shown = QuietHours.ToNotify(items, quiet, preferences.NotifyHighImportance);
+        Diagnostics.Log($"New mail in the inbox: {items.Count}, notification for {shown.Count}{(quiet ? " (quiet hours)" : "")}");
+        if (shown.Count > 0) App.Notifications.ShowNewMail(shown);
+    }
+
+    // Whether the calendar shows the user busy now, asked at most every 5 minutes; null when it could not be asked.
+    private (DateTimeOffset At, bool Busy)? _busyNow;
+
+    private async Task<bool?> IsBusyNowAsync()
+    {
+        var now = DateTimeOffset.Now;
+        if (_busyNow is { } known && now - known.At < TimeSpan.FromMinutes(5)) return known.Busy;
+        try
+        {
+            var events = await _session!.Client.FindAppointmentsAsync(now, now.AddMinutes(1));
+            var busy = QuietHours.IsBusy(events, now);
+            _busyNow = (now, busy);
+            return busy;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Diagnostics.Log("Quiet hours: calendar", ex);
+            return null;
+        }
     }
 
     private void OnMailPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -160,6 +217,13 @@ public sealed partial class ShellPage : Page
     {
         try { await Mail.BackgroundRefreshAsync(); }
         catch (Exception ex) { Diagnostics.Log("Refresh", ex); }
+    }
+
+    /// <summary>Shows a meeting's related message in Mail (from the calendar's details).</summary>
+    public async Task OpenMessageAsync(RelatedMessage message)
+    {
+        Nav.SelectedItem = MailItem;
+        await Mail.OpenMessageAsync(message.Mail.ItemId.Id, message.Folder);
     }
 
     private async void OnNotificationClicked(object? sender, string? itemId)

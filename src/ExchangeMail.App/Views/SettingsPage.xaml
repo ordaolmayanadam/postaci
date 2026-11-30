@@ -9,36 +9,131 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:ExchangeMail.App.Controls"
     xmlns:h="using:ExchangeMail.App.Helpers"
+    xmlns:theming="using:ExchangeMail.ViewModels.Theming"
     xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
     NavigationCacheMode="Required">
 
     <Page.Resources>
         <x:Double x:Key="SettingsCardSpacing">4</x:Double>
-        <Style x:Key="SettingsSectionHeaderTextBlockStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
-            <Setter Property="Margin" Value="1,30,0,6" />
-        </Style>
     </Page.Resources>
 
+    <!--
+        Like Windows Settings: the sections on the left (beside the app's compact navigation, as the folder pane on the
+        Mail page), the chosen one on the right. SettingsPage.Sections.cs switches them and searches the settings.
+    -->
     <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="230" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
-        <!--  Same width and side padding as the cards below, so the title lines up with them.  -->
-        <TextBlock
-            MaxWidth="1000"
-            Padding="36,16,36,0"
-            HorizontalAlignment="Stretch"
-            Text="{h:L Key=Nav_Settings}"
-            Style="{StaticResource TitleTextBlockStyle}" />
+        <Grid Padding="8,16,8,8" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,1,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <TextBlock Margin="8,0,0,12" Text="{h:L Key=Nav_Settings}" Style="{StaticResource TitleTextBlockStyle}" />
+            <AutoSuggestBox
+                x:Name="SettingsSearchBox"
+                Grid.Row="1"
+                Margin="4,0,4,12"
+                AutomationProperties.Name="{h:L Key=Settings_Search}"
+                PlaceholderText="{h:L Key=Settings_Search}"
+                QueryIcon="Find"
+                QuerySubmitted="OnSearchQuerySubmitted"
+                SuggestionChosen="OnSearchSuggestionChosen"
+                TextChanged="OnSearchTextChanged" />
+            <ListView
+                x:Name="SectionList"
+                Grid.Row="2"
+                AutomationProperties.Name="{h:L Key=Nav_Settings}"
+                SelectionChanged="OnSectionChanged"
+                SelectionMode="Single">
+                <ListViewItem AutomationProperties.Name="{h:L Key=Nav_Mail}" Tag="MailSection">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <FontIcon FontSize="16" Glyph="&#xE715;" />
+                        <TextBlock Text="{h:L Key=Nav_Mail}" />
+                    </StackPanel>
+                </ListViewItem>
+                <ListViewItem AutomationProperties.Name="{h:L Key=Nav_Calendar}" Tag="CalendarSection">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <FontIcon FontSize="16" Glyph="&#xE787;" />
+                        <TextBlock Text="{h:L Key=Nav_Calendar}" />
+                    </StackPanel>
+                </ListViewItem>
+                <ListViewItem AutomationProperties.Name="{h:L Key=Settings_AutoReplies}" Tag="AutoRepliesSection">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <FontIcon FontSize="16" Glyph="&#xE97A;" />
+                        <TextBlock Text="{h:L Key=Settings_AutoReplies}" />
+                    </StackPanel>
+                </ListViewItem>
+                <ListViewItem AutomationProperties.Name="{h:L Key=Settings_Appearance}" Tag="AppearanceSection">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <FontIcon FontSize="16" Glyph="&#xE771;" />
+                        <TextBlock Text="{h:L Key=Settings_Appearance}" />
+                    </StackPanel>
+                </ListViewItem>
+                <ListViewItem AutomationProperties.Name="{h:L Key=Settings_Fonts}" Tag="FontsSection">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <FontIcon FontSize="16" Glyph="&#xE8D2;" />
+                        <TextBlock Text="{h:L Key=Settings_Fonts}" />
+                    </StackPanel>
+                </ListViewItem>
+                <ListViewItem AutomationProperties.Name="{h:L Key=Settings_Application}" Tag="ApplicationSection">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <FontIcon FontSize="16" Glyph="&#xE71D;" />
+                        <TextBlock Text="{h:L Key=Settings_Application}" />
+                    </StackPanel>
+                </ListViewItem>
+                <ListViewItem AutomationProperties.Name="{h:L Key=Settings_Account}" Tag="AccountSection">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <FontIcon FontSize="16" Glyph="&#xE77B;" />
+                        <TextBlock Text="{h:L Key=Settings_Account}" />
+                    </StackPanel>
+                </ListViewItem>
+                <ListViewItem AutomationProperties.Name="{h:L Key=Settings_About}" Tag="AboutSection">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <FontIcon FontSize="16" Glyph="&#xE946;" />
+                        <TextBlock Text="{h:L Key=Settings_About}" />
+                    </StackPanel>
+                </ListViewItem>
+            </ListView>
+        </Grid>
 
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-            <StackPanel
-                MaxWidth="1000"
-                Padding="36,0,36,36"
-                HorizontalAlignment="Stretch"
-                Spacing="{StaticResource SettingsCardSpacing}">
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!--
+                Title and cards: the pane's width up to 1000, from the left, with the same side padding so they line up.
+                A star column with a maximum width sizes them by the pane, never by their content (a long description
+                would otherwise widen a section and shift it).
+            -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MaxWidth="1000" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    x:Name="SectionTitle"
+                    Padding="36,16,36,8"
+                    AutomationProperties.LiveSetting="Polite"
+                    Style="{StaticResource TitleTextBlockStyle}" />
+            </Grid>
+
+            <ScrollViewer
+                x:Name="SectionScroller"
+                Grid.Row="1"
+                HorizontalScrollBarVisibility="Disabled"
+                HorizontalScrollMode="Disabled"
+                VerticalScrollBarVisibility="Auto">
+                <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MaxWidth="1000" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Padding="36,0,36,36" Spacing="{StaticResource SettingsCardSpacing}">
 
                 <InfoBar
                     x:Name="ErrorInfo"
@@ -57,8 +152,7 @@
                     Message="{x:Bind ViewModel.InfoMessage, Mode=OneWay}"
                     Visibility="{x:Bind SavedInfo.IsOpen, Mode=OneWay}" />
 
-                <!--  Mail  -->
-                <TextBlock Text="{h:L Key=Nav_Mail}" Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" />
+                <StackPanel x:Name="MailSection" Spacing="{StaticResource SettingsCardSpacing}" Visibility="Collapsed">
 
                 <toolkit:SettingsCard Header="{h:L Key=Settings_MarkRead}" Description="{h:L Key=Settings_MarkReadHint}">
                     <toolkit:SettingsCard.HeaderIcon>
@@ -70,10 +164,13 @@
                             <ComboBoxItem Content="{h:L Key=Settings_MarkReadAfterDelay}" />
                             <ComboBoxItem Content="{h:L Key=Settings_MarkReadNever}" />
                         </ComboBox>
-                        <!--  Compact spin buttons keep the box as tall as the ComboBox next to it.  -->
+                        <!--
+                            Compact spin buttons keep the box as tall as the ComboBox next to it. Shown only for "After a
+                            delay": a disabled box beside the other choices only added clutter.
+                        -->
                         <NumberBox
                             Width="100"
-                            IsEnabled="{x:Bind ViewModel.IsDelayEnabled, Mode=OneWay}"
+                            Visibility="{x:Bind ViewModel.IsDelayEnabled, Mode=OneWay}"
                             Maximum="120"
                             Minimum="1"
                             PlaceholderText="{h:L Key=Settings_SecondsShort}"
@@ -116,6 +213,67 @@
                         OnContent="{h:L Key=Common_On}" />
                 </toolkit:SettingsCard>
 
+                <!--  Quiet hours: only new mail notifications; mail still arrives and reminders still show.  -->
+                <toolkit:SettingsExpander
+                    Header="{h:L Key=Settings_QuietHours}"
+                    Description="{h:L Key=Settings_QuietHoursHint}"
+                    IsEnabled="{x:Bind ViewModel.ShowNotifications, Mode=OneWay}">
+                    <toolkit:SettingsExpander.HeaderIcon>
+                        <FontIcon Glyph="&#xE708;" />
+                    </toolkit:SettingsExpander.HeaderIcon>
+                    <toolkit:SettingsExpander.Items>
+                        <toolkit:SettingsCard Header="{h:L Key=Settings_QuietRange}" Description="{h:L Key=Settings_QuietRangeHint}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TimePicker
+                                    AutomationProperties.Name="{h:L Key=Settings_QuietFrom}"
+                                    ClockIdentifier="24HourClock"
+                                    IsEnabled="{x:Bind ViewModel.QuietHoursEnabled, Mode=OneWay}"
+                                    MinuteIncrement="15"
+                                    Time="{x:Bind ViewModel.QuietStartTime, Mode=TwoWay}" />
+                                <TimePicker
+                                    AutomationProperties.Name="{h:L Key=Settings_QuietTo}"
+                                    ClockIdentifier="24HourClock"
+                                    IsEnabled="{x:Bind ViewModel.QuietHoursEnabled, Mode=OneWay}"
+                                    MinuteIncrement="15"
+                                    Time="{x:Bind ViewModel.QuietEndTime, Mode=TwoWay}" />
+                                <ToggleSwitch
+                                    AutomationProperties.Name="{h:L Key=Settings_QuietRange}"
+                                    IsOn="{x:Bind ViewModel.QuietHoursEnabled, Mode=TwoWay}"
+                                    OffContent="{h:L Key=Common_Off}"
+                                    OnContent="{h:L Key=Common_On}" />
+                            </StackPanel>
+                        </toolkit:SettingsCard>
+                        <toolkit:SettingsCard Header="{h:L Key=Settings_QuietWeekends}">
+                            <ToggleSwitch
+                                IsOn="{x:Bind ViewModel.QuietWeekends, Mode=TwoWay}"
+                                OffContent="{h:L Key=Common_Off}"
+                                OnContent="{h:L Key=Common_On}" />
+                        </toolkit:SettingsCard>
+                        <toolkit:SettingsCard Header="{h:L Key=Settings_QuietInMeetings}" Description="{h:L Key=Settings_QuietInMeetingsHint}">
+                            <ToggleSwitch
+                                IsOn="{x:Bind ViewModel.QuietInMeetings, Mode=TwoWay}"
+                                OffContent="{h:L Key=Common_Off}"
+                                OnContent="{h:L Key=Common_On}" />
+                        </toolkit:SettingsCard>
+                        <toolkit:SettingsCard Header="{h:L Key=Settings_NotifyHighImportance}">
+                            <ToggleSwitch
+                                IsOn="{x:Bind ViewModel.NotifyHighImportance, Mode=TwoWay}"
+                                OffContent="{h:L Key=Common_Off}"
+                                OnContent="{h:L Key=Common_On}" />
+                        </toolkit:SettingsCard>
+                    </toolkit:SettingsExpander.Items>
+                </toolkit:SettingsExpander>
+
+                <toolkit:SettingsCard Header="{h:L Key=Settings_AttachmentReminder}" Description="{h:L Key=Settings_AttachmentReminderHint}">
+                    <toolkit:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE723;" />
+                    </toolkit:SettingsCard.HeaderIcon>
+                    <ToggleSwitch
+                        IsOn="{x:Bind ViewModel.AttachmentReminder, Mode=TwoWay}"
+                        OffContent="{h:L Key=Common_Off}"
+                        OnContent="{h:L Key=Common_On}" />
+                </toolkit:SettingsCard>
+
                 <!--  A card, not an expander: the editor is a WebView, which only loads once it is on screen.  -->
                 <toolkit:SettingsCard
                     HorizontalContentAlignment="Stretch"
@@ -131,7 +289,9 @@
                     </StackPanel>
                 </toolkit:SettingsCard>
 
-                <TextBlock Text="{h:L Key=Nav_Calendar}" Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" />
+                </StackPanel>
+
+                <StackPanel x:Name="CalendarSection" Spacing="{StaticResource SettingsCardSpacing}" Visibility="Collapsed">
 
                 <toolkit:SettingsCard Header="{h:L Key=Settings_Reminders}" Description="{h:L Key=Settings_RemindersHint}">
                     <toolkit:SettingsCard.HeaderIcon>
@@ -158,8 +318,9 @@
                         Text="{x:Bind ViewModel.MeetingHosts, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
                 </toolkit:SettingsCard>
 
-                <!--  Automatic replies: turning them on opens the details.  -->
-                <TextBlock Text="{h:L Key=Settings_AutoReplies}" Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" />
+                </StackPanel>
+
+                <StackPanel x:Name="AutoRepliesSection" Spacing="{StaticResource SettingsCardSpacing}" Visibility="Collapsed">
 
                 <toolkit:SettingsExpander Header="{h:L Key=Settings_SendAutoReplies}" IsExpanded="{x:Bind ViewModel.AutoReply.IsEnabled, Mode=OneWay}">
                     <toolkit:SettingsExpander.HeaderIcon>
@@ -241,8 +402,9 @@
                     Message="{x:Bind ViewModel.AutoReply.InfoMessage, Mode=OneWay}"
                     Visibility="{x:Bind AutoReplySavedInfo.IsOpen, Mode=OneWay}" />
 
-                <!--  Application  -->
-                <TextBlock Text="{h:L Key=Settings_Application}" Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" />
+                </StackPanel>
+
+                <StackPanel x:Name="ApplicationSection" Spacing="{StaticResource SettingsCardSpacing}" Visibility="Collapsed">
 
                 <toolkit:SettingsCard Header="{h:L Key=Settings_MinimizeToTray}" Description="{h:L Key=Settings_MinimizeToTrayHint}">
                     <toolkit:SettingsCard.HeaderIcon>
@@ -274,8 +436,9 @@
                     </toolkit:SettingsExpander.HeaderIcon>
                 </toolkit:SettingsExpander>
 
-                <!--  Appearance  -->
-                <TextBlock Text="{h:L Key=Settings_Appearance}" Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" />
+                </StackPanel>
+
+                <StackPanel x:Name="AppearanceSection" Spacing="{StaticResource SettingsCardSpacing}" Visibility="Collapsed">
 
                 <toolkit:SettingsCard Header="{h:L Key=Settings_Theme}">
                     <toolkit:SettingsCard.HeaderIcon>
@@ -287,6 +450,30 @@
                         <ComboBoxItem Content="{h:L Key=Settings_ThemeDark}" />
                     </ComboBox>
                 </toolkit:SettingsCard>
+
+                <!--  Color set: the sets in the header; the sample, colors and buttons are built in SettingsPage.ColorSet.cs.  -->
+                <toolkit:SettingsExpander Header="{h:L Key=Settings_ColorSet}" Description="{h:L Key=Settings_ColorSetHint}">
+                    <toolkit:SettingsExpander.HeaderIcon>
+                        <FontIcon Glyph="&#xE771;" />
+                    </toolkit:SettingsExpander.HeaderIcon>
+                    <ComboBox
+                        x:Name="ColorSetBox"
+                        MinWidth="200"
+                        AutomationProperties.Name="{h:L Key=Settings_ColorSet}"
+                        ItemsSource="{x:Bind ViewModel.Colors.Sets, Mode=OneWay}"
+                        SelectedItem="{x:Bind ViewModel.Colors.Selected, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="theming:ColorSet">
+                                <TextBlock Text="{x:Bind Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <toolkit:SettingsExpander.Items>
+                        <toolkit:SettingsCard ContentAlignment="Left">
+                            <StackPanel x:Name="ColorSetPanel" Spacing="8" />
+                        </toolkit:SettingsCard>
+                    </toolkit:SettingsExpander.Items>
+                </toolkit:SettingsExpander>
 
                 <toolkit:SettingsCard Header="{h:L Key=Settings_DarkBodies}" Description="{h:L Key=Settings_DarkBodiesHint}">
                     <toolkit:SettingsCard.HeaderIcon>
@@ -351,8 +538,9 @@
                     </InfoBar.ActionButton>
                 </InfoBar>
 
-                <!--  Fonts: each area is an expander with its choices and a sample.  -->
-                <TextBlock Text="{h:L Key=Settings_Fonts}" Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" />
+                </StackPanel>
+
+                <StackPanel x:Name="FontsSection" Spacing="{StaticResource SettingsCardSpacing}" Visibility="Collapsed">
 
                 <toolkit:SettingsExpander Header="{h:L Key=Settings_Interface}" Description="{h:L Key=Settings_InterfaceHint}">
                     <toolkit:SettingsExpander.HeaderIcon>
@@ -456,8 +644,9 @@
                     </toolkit:SettingsExpander.Items>
                 </toolkit:SettingsExpander>
 
-                <!--  Account  -->
-                <TextBlock Text="{h:L Key=Settings_Account}" Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" />
+                </StackPanel>
+
+                <StackPanel x:Name="AccountSection" Spacing="{StaticResource SettingsCardSpacing}" Visibility="Collapsed">
 
                 <toolkit:SettingsCard Header="{x:Bind ViewModel.AccountEmail}" Description="{x:Bind ViewModel.SignInText}">
                     <toolkit:SettingsCard.HeaderIcon>
@@ -490,8 +679,9 @@
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     TextWrapping="Wrap" />
 
-                <!--  About  -->
-                <TextBlock Text="{h:L Key=Settings_About}" Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" />
+                </StackPanel>
+
+                <StackPanel x:Name="AboutSection" Spacing="{StaticResource SettingsCardSpacing}" Visibility="Collapsed">
 
                 <toolkit:SettingsExpander Header="Postacı" Description="{x:Bind ViewModel.AppVersion}">
                     <toolkit:SettingsExpander.HeaderIcon>
@@ -516,7 +706,10 @@
                         </toolkit:SettingsCard>
                     </toolkit:SettingsExpander.Items>
                 </toolkit:SettingsExpander>
-            </StackPanel>
-        </ScrollViewer>
+                </StackPanel>
+                </StackPanel>
+                </Grid>
+            </ScrollViewer>
+        </Grid>
     </Grid>
 </Page>

@@ -10,6 +10,7 @@ public sealed partial class SettingsPage : Page
     public SettingsPage()
     {
         InitializeComponent();
+        SetUpSections();
         foreach (var (keys, action) in Helpers.Shortcuts.All)
         {
             ShortcutsExpander.Items.Add(new CommunityToolkit.WinUI.Controls.SettingsCard
@@ -32,6 +33,15 @@ public sealed partial class SettingsPage : Page
         ViewModel = vm;
         ViewModel.RestartRequested += (_, _) => App.Restart();
         Bindings.Update();
+        try
+        {
+            SetUpColorSet();
+        }
+        catch (Exception ex)
+        {
+            // Settings stay usable without the color set section.
+            Diagnostics.Log("Color set section", ex);
+        }
         await SignatureEditor.SetHtmlAsync(ViewModel.SignatureHtml);
     }
 

@@ -32,8 +32,26 @@ public sealed partial class ContactsPage : Page
             if (await dialog.ShowAsync() == ContentDialogResult.Primary && dialog.Result is { } changes)
                 await ViewModel.UpdateAsync(contact, changes);
         };
+        ViewModel.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(ContactsViewModel.Selected)) ShowDirectoryInfo();
+        };
         Bindings.Update();
         await ViewModel.InitializeAsync();
+    }
+
+    /// <summary>
+    /// What the company directory adds to the selected contact, as on a person card: today's status, the automatic
+    /// reply, the manager chain and direct reports, or a list's members. A name there opens that person here.
+    /// </summary>
+    private void ShowDirectoryInfo()
+    {
+        DirectoryInfo.Content = null;
+        if (ViewModel.Selected is not { HasEmail: true } selected) return;
+        var card = new PersonCardViewModel(ViewModel.Client, ViewModel.AccountEmail);
+        DirectoryInfo.Content = new Controls.PersonCard(card, ElementTheme.Default, compose: null, embedded: true,
+            open: person => _ = ViewModel.ShowPersonAsync(person));
+        _ = card.LoadAsync(new ExchangeMail.Core.Models.MailboxAddress(selected.DisplayName, selected.Email!));
     }
 
     private async void OnSearchSubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
@@ -50,6 +68,12 @@ public sealed partial class ContactsPage : Page
             ViewModel.SourceIndex = 0;
             await ViewModel.CreateAsync(contact);
         }
+    }
+
+    private void OnSourceChanged(object sender, SelectionChangedEventArgs e)
+    {
+        // Also raised while the page is built, before it has a view model.
+        if (ViewModel is { } vm && sender is RadioButtons { SelectedIndex: >= 0 and var index }) vm.SourceIndex = index;
     }
 
     private void OnErrorClosed(InfoBar sender, object args) => ViewModel.ErrorMessage = null;

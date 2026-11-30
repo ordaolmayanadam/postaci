@@ -75,8 +75,28 @@ public sealed partial class UserPreferences : ObservableObject
     /// <summary>The message list groups mail by conversation.</summary>
     [ObservableProperty] private bool _conversationView;
 
+    /// <summary>Quiet hours: no new mail notification between <see cref="QuietStart"/> and <see cref="QuietEnd"/> ("HH:mm").</summary>
+    [ObservableProperty] private bool _quietHoursEnabled;
+    [ObservableProperty] private string _quietStart = "18:00";
+    [ObservableProperty] private string _quietEnd = "09:00";
+
+    /// <summary>No new mail notification on Saturday and Sunday.</summary>
+    [ObservableProperty] private bool _quietWeekends;
+
+    /// <summary>No new mail notification while the calendar shows the user busy or away.</summary>
+    [ObservableProperty] private bool _quietInMeetings;
+
+    /// <summary>High importance mail is notified also during quiet times.</summary>
+    [ObservableProperty] private bool _notifyHighImportance = true;
+
+    /// <summary>Before sending, ask when the message promises an attachment ("ekte", "attached") but has none.</summary>
+    [ObservableProperty] private bool _attachmentReminder = true;
+
     /// <summary>Interface language: "tr", "en", or empty to follow Windows. Applied at startup.</summary>
     [ObservableProperty] private string _language = "";
+
+    /// <summary>Name of the color set in use (see Theming/ColorSetLibrary); empty or unknown = "Windows".</summary>
+    [ObservableProperty] private string _colorSet = "";
 
     /// <summary>The signature as HTML, converting a legacy plain-text signature if needed. Empty when none.</summary>
     public string GetSignatureHtml() =>

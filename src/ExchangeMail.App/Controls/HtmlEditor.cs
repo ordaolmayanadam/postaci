@@ -82,6 +82,13 @@ public sealed partial class HtmlEditor : UserControl
             }
             catch (Exception) { /* editor closed */ }
         };
+        // Another color set may have another dark page background.
+        ViewModels.Theming.ColorSetLibrary.Shared.CurrentChanged += async (_, _) =>
+        {
+            if (!_ready.Task.IsCompletedSuccessfully) return;
+            try { await ApplyColorSchemeAsync(); }
+            catch (Exception) { /* editor closed */ }
+        };
         _web.ActualThemeChanged += async (_, _) =>
         {
             if (!_ready.Task.IsCompletedSuccessfully) return;
@@ -305,7 +312,7 @@ public sealed partial class HtmlEditor : UserControl
     {
         Width = 1,
         Margin = new Thickness(6, 6, 6, 6),
-        Background = new SolidColorBrush(ColorHelper.FromArgb(0x40, 0x80, 0x80, 0x80)),
+        Style = Helpers.Ui.AppStyle("EditorSeparatorStyle"),
     };
 
     private static string Json(string value) => JsonSerializer.Serialize(value);

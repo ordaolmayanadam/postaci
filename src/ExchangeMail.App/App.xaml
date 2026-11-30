@@ -11,6 +11,47 @@
             </ResourceDictionary.MergedDictionaries>
 
             <!--
+                Calendar colors. The accent marks today and the proposed meeting time; in high contrast themes the
+                accent fill turns into the window color, so these use the highlight color there instead. High contrast
+                themes take no translucent tints, and the timeline track is the window color so text on it stays
+                readable. Status colors come from the color set (ViewModels/Theming), see Helpers/Palette. The
+                importance and now line brushes start with the "Windows" set's colors; Helpers/ColorSetApplier sets
+                them from the set in use (Default is the dark theme).
+            -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Default">
+                    <SolidColorBrush x:Key="AttendancePillBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="ImportanceBrush" Color="#FF99A4" />
+                    <SolidColorBrush x:Key="NowLineBrush" Color="#FF99A4" />
+                    <SolidColorBrush x:Key="CalendarAccentBrush" Color="{ThemeResource SystemAccentColorLight2}" />
+                    <SolidColorBrush x:Key="CalendarOnAccentBrush" Color="{ThemeResource TextOnAccentFillColorPrimary}" />
+                    <SolidColorBrush x:Key="AvailabilityTrackBrush" Color="{ThemeResource DividerStrokeColorDefault}" />
+                    <x:Double x:Key="TodayColumnWashOpacity">0.08</x:Double>
+                    <x:Double x:Key="ProposalFillOpacity">0.2</x:Double>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="AttendancePillBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="ImportanceBrush" Color="#C42B1C" />
+                    <SolidColorBrush x:Key="NowLineBrush" Color="#C42B1C" />
+                    <SolidColorBrush x:Key="CalendarAccentBrush" Color="{ThemeResource SystemAccentColorDark1}" />
+                    <SolidColorBrush x:Key="CalendarOnAccentBrush" Color="{ThemeResource TextOnAccentFillColorPrimary}" />
+                    <SolidColorBrush x:Key="AvailabilityTrackBrush" Color="{ThemeResource DividerStrokeColorDefault}" />
+                    <x:Double x:Key="TodayColumnWashOpacity">0.08</x:Double>
+                    <x:Double x:Key="ProposalFillOpacity">0.2</x:Double>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="AttendancePillBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="ImportanceBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="NowLineBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="CalendarAccentBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="CalendarOnAccentBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                    <SolidColorBrush x:Key="AvailabilityTrackBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <x:Double x:Key="TodayColumnWashOpacity">0</x:Double>
+                    <x:Double x:Key="ProposalFillOpacity">0</x:Double>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <!--
                 Resize handle on the left edge of a pane's column: resizes the column to its left, or, when that one
                 is the star (*) column, the pane's own column.
             -->
@@ -53,7 +94,6 @@
                 <Setter Property="Padding" Value="8,0,0,0" />
             </Style>
 
-            <!--  The selected event in the week grid; the chip's own color is its free/busy status.  -->
             <!--  Frame of a message body or editor (WebView2), which paints its own background (see WebViewTheme).  -->
             <Style x:Key="MessageBodyFrameStyle" TargetType="Border">
                 <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
@@ -68,9 +108,104 @@
                 <Setter Property="CornerRadius" Value="3,3,0,0" />
                 <Setter Property="Padding" Value="4,2" />
             </Style>
+            <!--  The selected event in the week grid; the chip's own color is its free/busy status.  -->
             <Style x:Key="SelectedEventChipStyle" TargetType="Border">
                 <Setter Property="BorderBrush" Value="{ThemeResource TextFillColorPrimaryBrush}" />
                 <Setter Property="BorderThickness" Value="2" />
+            </Style>
+
+            <!--  Week grid: today's day name on an accent label, a faint accent wash on its column, the weekend shaded.  -->
+            <Style x:Key="TodayHeaderStyle" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource CalendarAccentBrush}" />
+                <Setter Property="CornerRadius" Value="4" />
+                <Setter Property="Padding" Value="6,1" />
+                <Setter Property="HorizontalAlignment" Value="Center" />
+            </Style>
+            <Style x:Key="TodayHeaderTextStyle" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{ThemeResource CalendarOnAccentBrush}" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+            </Style>
+            <Style x:Key="TodayColumnWashStyle" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource CalendarAccentBrush}" />
+                <Setter Property="Opacity" Value="{ThemeResource TodayColumnWashOpacity}" />
+                <Setter Property="IsHitTestVisible" Value="False" />
+            </Style>
+            <Style x:Key="WeekendColumnStyle" TargetType="Grid">
+                <Setter Property="Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}" />
+            </Style>
+            <Style x:Key="CalendarHourLineStyle" TargetType="Border">
+                <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1,0,0,1" />
+            </Style>
+            <Style x:Key="NowLineStyle" TargetType="Rectangle">
+                <Setter Property="Fill" Value="{ThemeResource NowLineBrush}" />
+                <Setter Property="Height" Value="2" />
+            </Style>
+
+            <!--  Scheduling timeline: each attendee's track, and the proposed time as an accent band.  -->
+            <Style x:Key="AvailabilityTrackStyle" TargetType="Canvas">
+                <Setter Property="Background" Value="{ThemeResource AvailabilityTrackBrush}" />
+            </Style>
+            <Style x:Key="ProposalEdgeStyle" TargetType="Rectangle">
+                <Setter Property="Stroke" Value="{ThemeResource CalendarAccentBrush}" />
+                <Setter Property="StrokeThickness" Value="1.5" />
+            </Style>
+            <Style x:Key="ProposalFillStyle" TargetType="Rectangle">
+                <Setter Property="Fill" Value="{ThemeResource CalendarAccentBrush}" />
+                <Setter Property="Opacity" Value="{ThemeResource ProposalFillOpacity}" />
+            </Style>
+
+            <!--
+                A meeting's attendance as pills: accepted, tentative, no response, declined, in Windows' status fills.
+                High contrast themes map those to system colors; the pills there get a frame (AttendancePillBorderBrush).
+            -->
+            <Style x:Key="AttendancePillStyle" TargetType="Border">
+                <Setter Property="CornerRadius" Value="11" />
+                <Setter Property="Padding" Value="8,2,9,3" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="BorderBrush" Value="{ThemeResource AttendancePillBorderBrush}" />
+            </Style>
+            <Style x:Key="AttendanceAcceptedPillStyle" TargetType="Border" BasedOn="{StaticResource AttendancePillStyle}">
+                <Setter Property="Background" Value="{ThemeResource SystemFillColorSuccessBackgroundBrush}" />
+            </Style>
+            <Style x:Key="AttendanceTentativePillStyle" TargetType="Border" BasedOn="{StaticResource AttendancePillStyle}">
+                <Setter Property="Background" Value="{ThemeResource SystemFillColorCautionBackgroundBrush}" />
+            </Style>
+            <Style x:Key="AttendanceNoResponsePillStyle" TargetType="Border" BasedOn="{StaticResource AttendancePillStyle}">
+                <Setter Property="Background" Value="{ThemeResource SystemFillColorNeutralBackgroundBrush}" />
+            </Style>
+            <Style x:Key="AttendanceDeclinedPillStyle" TargetType="Border" BasedOn="{StaticResource AttendancePillStyle}">
+                <Setter Property="Background" Value="{ThemeResource SystemFillColorCriticalBackgroundBrush}" />
+            </Style>
+            <Style x:Key="AttendanceDotStyle" TargetType="Ellipse">
+                <Setter Property="Width" Value="7" />
+                <Setter Property="Height" Value="7" />
+            </Style>
+            <Style x:Key="AttendanceAcceptedDotStyle" TargetType="Ellipse" BasedOn="{StaticResource AttendanceDotStyle}">
+                <Setter Property="Fill" Value="{ThemeResource SystemFillColorSuccessBrush}" />
+            </Style>
+            <Style x:Key="AttendanceTentativeDotStyle" TargetType="Ellipse" BasedOn="{StaticResource AttendanceDotStyle}">
+                <Setter Property="Fill" Value="{ThemeResource SystemFillColorCautionBrush}" />
+            </Style>
+            <Style x:Key="AttendanceNoResponseDotStyle" TargetType="Ellipse" BasedOn="{StaticResource AttendanceDotStyle}">
+                <Setter Property="Fill" Value="{ThemeResource SystemFillColorNeutralBrush}" />
+            </Style>
+            <Style x:Key="AttendanceDeclinedDotStyle" TargetType="Ellipse" BasedOn="{StaticResource AttendanceDotStyle}">
+                <Setter Property="Fill" Value="{ThemeResource SystemFillColorCriticalBrush}" />
+            </Style>
+
+            <!--
+                A recipient pill with a MailTips warning, in the same caution fill as the warnings bar. Controls/RecipientBox
+                copies these brushes onto the pill (the toolkit's pill has no style to extend).
+            -->
+            <Style x:Key="RecipientWarningPillStyle" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource SystemFillColorCautionBackgroundBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource SystemFillColorCautionBrush}" />
+            </Style>
+
+            <!--  Divider between groups of the editor's formatting buttons.  -->
+            <Style x:Key="EditorSeparatorStyle" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
             </Style>
         </ResourceDictionary>
     </Application.Resources>

@@ -224,14 +224,7 @@ public sealed partial class EwsClient : IDisposable
                    ?? throw new EwsException(Strings.Ews_MessageNotFound, "ErrorItemNotFound");
 
         var body = item.Element(TNs + "Body");
-        var attachments = item.Element(TNs + "Attachments")?.Elements().Select(a => new AttachmentInfo(
-            Id: (string)a.Element(TNs + "AttachmentId")!.Attribute("Id")!,
-            Name: (string?)a.Element(TNs + "Name") ?? "ek",
-            ContentType: (string?)a.Element(TNs + "ContentType"),
-            ContentId: (string?)a.Element(TNs + "ContentId"),
-            Size: (long?)a.Element(TNs + "Size") ?? 0,
-            IsInline: (bool?)a.Element(TNs + "IsInline") ?? false,
-            IsItemAttachment: a.Name == TNs + "ItemAttachment")).ToList() ?? [];
+        var attachments = ParseAttachments(item);
 
         return new MailDetail(
             ParseItemId(item.Element(TNs + "ItemId")),
@@ -636,6 +629,17 @@ public sealed partial class EwsClient : IDisposable
 
     private static IEnumerable<XElement> ResponseMessages(XElement response) =>
         response.Element(MNs + "ResponseMessages")?.Elements() ?? [];
+
+    /// <summary>The attachments of a message or calendar item (GetItem with item:Attachments).</summary>
+    private static List<AttachmentInfo> ParseAttachments(XElement item) =>
+        item.Element(TNs + "Attachments")?.Elements().Select(a => new AttachmentInfo(
+            Id: (string)a.Element(TNs + "AttachmentId")!.Attribute("Id")!,
+            Name: (string?)a.Element(TNs + "Name") ?? "ek",
+            ContentType: (string?)a.Element(TNs + "ContentType"),
+            ContentId: (string?)a.Element(TNs + "ContentId"),
+            Size: (long?)a.Element(TNs + "Size") ?? 0,
+            IsInline: (bool?)a.Element(TNs + "IsInline") ?? false,
+            IsItemAttachment: a.Name == TNs + "ItemAttachment")).ToList() ?? [];
 
     private static XElement Single(XElement response) =>
         Ok(ResponseMessages(response).FirstOrDefault() ?? throw new EwsException(Strings.Ews_NoResponseMessage));

@@ -129,6 +129,89 @@ public sealed partial class ComposeViewModel : ObservableObject
     [ObservableProperty] private string _bcc = "";
     [ObservableProperty] private bool _showBcc;
 
+    /// <summary>Ask Exchange about the recipients as they are typed (MailTips); the window turns it on.</summary>
+    public bool CheckRecipients { get; set; }
+
+    /// <summary>The recipient warnings, one line each (see <see cref="MailTipsText"/>).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMailTips), nameof(MailTipsText))]
+    private IReadOnlyList<string> _mailTips = [];
+
+    public bool HasMailTips => MailTips.Count > 0;
+
+    /// <summary>How each recipient's pill is drawn (by address), from the same MailTips as the warnings.</summary>
+    [ObservableProperty] private IReadOnlyDictionary<string, RecipientMark> _recipientMarks = new Dictionary<string, RecipientMark>();
+
+    /// <summary>For the person card a recipient pill opens.</summary>
+    public EwsClient Client => _session.Client;
+    public string AccountEmail => _session.Account.Email;
+
+    public string MailTipsText => string.Join(Environment.NewLine, MailTips);
+
+    private static readonly TimeSpan MailTipsDelay = TimeSpan.FromMilliseconds(800);
+    private IReadOnlyList<RecipientMailTips> _tips = [];
+    private IReadOnlyList<MailboxAddress> _tipRecipients = [];
+    private string? _tipsKey;
+    private CancellationTokenSource? _tipsWait;
+
+    partial void OnToChanged(string value) => ScheduleMailTips();
+    partial void OnCcChanged(string value) => ScheduleMailTips();
+    partial void OnBccChanged(string value) => ScheduleMailTips();
+
+    // Asks once typing has paused, so a half-typed address is not sent.
+    private async void ScheduleMailTips()
+    {
+        if (!CheckRecipients) return;
+        _tipsWait?.Cancel();
+        var wait = _tipsWait = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(MailTipsDelay, wait.Token);
+            await RefreshMailTipsAsync(wait.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // more typing
+        }
+    }
+
+    /// <summary>
+    /// Asks Exchange about the complete addresses in To, Cc and Bcc (not again for the same ones) and shows the
+    /// warnings. A failure shows none: the warnings only inform, sending does not depend on them.
+    /// </summary>
+    public async Task RefreshMailTipsAsync(CancellationToken ct = default)
+    {
+        var recipients = RecipientParser.ParseNamed(To).Concat(RecipientParser.ParseNamed(Cc)).Concat(RecipientParser.ParseNamed(Bcc))
+            .DistinctBy(r => r.Address.ToLowerInvariant()).ToList();
+        var key = string.Join(";", recipients.Select(r => r.Address.ToLowerInvariant()).Order(StringComparer.Ordinal));
+        if (key != _tipsKey)
+        {
+            IReadOnlyList<RecipientMailTips> tips = [];
+            if (recipients.Count > 0)
+            {
+                try
+                {
+                    tips = await _session.Client.GetMailTipsAsync(_session.Account.Email, recipients.Select(r => r.Address).ToList(), ct);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    Diagnostics.Log("MailTips", ex);
+                }
+            }
+            ct.ThrowIfCancellationRequested();
+            (_tips, _tipRecipients, _tipsKey) = (tips, recipients, key);
+        }
+        UpdateMailTips();
+    }
+
+    // Size limits depend on the attachments, which change without asking Exchange again.
+    private void UpdateMailTips()
+    {
+        var bytes = Attachments.Sum(a => (long)a.Content.Length) + ExistingAttachments.Sum(a => a.Size);
+        MailTips = global::ExchangeMail.ViewModels.MailTipsText.Lines(_tips, _tipRecipients, bytes);
+        RecipientMarks = RecipientTokens.Marks(_tips, bytes);
+    }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(WindowTitle))]
     private string _subject = "";
@@ -150,6 +233,12 @@ public sealed partial class ComposeViewModel : ObservableObject
 
     /// <summary>True when attachments were added or removed since the last save.</summary>
     public bool HasAttachmentChanges => Attachments.Count > 0 || _removedAttachmentIds.Count > 0;
+
+    /// <summary>Asks whether to add the attachment the message mentions (the word found); supplied by the view.</summary>
+    public Func<string, Task<AttachmentChoice>>? AskAttachmentAsync { get; set; }
+
+    /// <summary>Raised when the user chose to add an attachment instead of sending; the view opens the file picker.</summary>
+    public event EventHandler? AttachRequested;
 
     /// <summary>Asks the user a yes/no question; supplied by the view.</summary>
     public Func<string, string, Task<bool>>? ConfirmAsync { get; set; }
@@ -193,6 +282,7 @@ public sealed partial class ComposeViewModel : ObservableObject
 
     private void OnAttachmentsChanged()
     {
+        UpdateMailTips();
         OnPropertyChanged(nameof(AttachmentsSizeText));
         OnPropertyChanged(nameof(HasAnyAttachments));
         OnPropertyChanged(nameof(HasExistingAttachments));
@@ -347,6 +437,19 @@ public sealed partial class ComposeViewModel : ObservableObject
             if (string.IsNullOrWhiteSpace(Subject) && ConfirmAsync is not null
                 && !await ConfirmAsync(Strings.Compose_NoSubjectTitle, Strings.Compose_NoSubjectQuestion))
                 return;
+
+            if (_session.Preferences.AttachmentReminder && !HasAnyAttachments && AskAttachmentAsync is not null
+                && AttachmentReminder.Find(message.Subject, message.HtmlBody, _session.Preferences.GetSignatureHtml()) is { } word)
+            {
+                switch (await AskAttachmentAsync(word))
+                {
+                    case AttachmentChoice.AddAttachment:
+                        AttachRequested?.Invoke(this, EventArgs.Empty);
+                        return;
+                    case AttachmentChoice.Cancel:
+                        return;
+                }
+            }
 
             await RunAsync(async () =>
             {

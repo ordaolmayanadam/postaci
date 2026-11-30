@@ -51,7 +51,7 @@ public sealed partial class EwsClient
                 T("AdditionalProperties",
                     CalendarSummaryFields
                         .Concat(["item:Body", "calendar:RequiredAttendees", "calendar:OptionalAttendees", "item:ReminderIsSet", "item:ReminderMinutesBeforeStart",
-                            "calendar:JoinOnlineMeetingUrl"])
+                            "calendar:JoinOnlineMeetingUrl", "item:Attachments"])
                         .Select(Field))),
             M("ItemIds", itemId));
 
@@ -66,7 +66,8 @@ public sealed partial class EwsClient
             ParseAttendees(item.Element(TNs + "RequiredAttendees")),
             ParseAttendees(item.Element(TNs + "OptionalAttendees")),
             (bool?)item.Element(TNs + "ReminderIsSet") == true ? (int?)item.Element(TNs + "ReminderMinutesBeforeStart") ?? 15 : null,
-            (string?)item.Element(TNs + "JoinOnlineMeetingUrl") is { Length: > 0 } join ? join : null);
+            (string?)item.Element(TNs + "JoinOnlineMeetingUrl") is { Length: > 0 } join ? join : null,
+            ParseAttachments(item).Where(a => !a.IsInline).ToList());
     }
 
     /// <summary>

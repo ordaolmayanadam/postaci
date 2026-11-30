@@ -57,10 +57,29 @@
                 </Button>
             </StackPanel>
 
-            <StackPanel Grid.Row="1" Margin="12,0,0,8">
-                <TextBlock Text="{x:Bind ViewModel.AccountEmail}" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
-                <TextBlock Text="{x:Bind ViewModel.ServerHost}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-            </StackPanel>
+            <!--  The picture shows initials until the directory gives the name and photo (ShowAccountPictureAsync).  -->
+            <Grid Grid.Row="1" Margin="12,0,0,8" ColumnSpacing="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <PersonPicture
+                    x:Name="AccountPicture"
+                    Width="32"
+                    Height="32"
+                    VerticalAlignment="Center"
+                    AutomationProperties.AccessibilityView="Raw"
+                    DisplayName="{x:Bind ViewModel.AccountEmail}" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock
+                        Text="{x:Bind ViewModel.AccountEmail}"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="NoWrap"
+                        ToolTipService.ToolTip="{x:Bind ViewModel.AccountEmail}" />
+                    <TextBlock Text="{x:Bind ViewModel.ServerHost}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </Grid>
 
             <!--  Right padding keeps the counts clear of the scroll bar.  -->
             <ListView
@@ -260,21 +279,23 @@
                         <!--
                             Conversation view: a chevron opens the conversation, and its messages follow indented (IndentWidth)
                             so their text lines up with the conversation's, without repeating the subject. Fixed column widths
-                            instead of ColumnSpacing: a hidden chevron column then leaves no gap, and the unread bar no shift.
+                            instead of ColumnSpacing: a hidden chevron column then leaves no gap, and the unread dot no shift.
+                            Unread is a dot by the sender's line, not a bar at the edge, which the selection indicator already uses.
                         -->
                         <Grid Margin="{x:Bind h:Ui.LeftMargin(IndentWidth)}" Padding="0,8">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="9" />
+                                <ColumnDefinition Width="13" />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <Rectangle
-                                Width="3"
+                            <Ellipse
+                                Width="8"
+                                Height="8"
+                                Margin="0,7,0,0"
                                 HorizontalAlignment="Left"
+                                VerticalAlignment="Top"
                                 Fill="{ThemeResource AccentFillColorDefaultBrush}"
-                                RadiusX="1.5"
-                                RadiusY="1.5"
                                 Visibility="{x:Bind IsUnread, Mode=OneWay}" />
                             <Grid Grid.Column="1" Width="24" Visibility="{x:Bind HasExpanderColumn}">
                                 <Button
@@ -327,7 +348,7 @@
                                         Grid.Column="2"
                                         Glyph="&#xE8C9;"
                                         FontSize="12"
-                                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                        Foreground="{ThemeResource ImportanceBrush}"
                                         ToolTipService.ToolTip="{h:L Key=Mail_HighImportance}"
                                         Visibility="{x:Bind IsHighImportance}" />
                                     <FontIcon
@@ -406,29 +427,30 @@
                     Label="{h:L Key=Mail_EditDraft}"
                     Command="{x:Bind ViewModel.EditDraftCommand}"
                     Visibility="{x:Bind ViewModel.IsDraftsFolder, Mode=OneWay}" />
-                <AppBarButton Icon="MailReply" Label="{h:L Key=Mail_Reply}" Command="{x:Bind ViewModel.ReplyCommand}">
+                <!--  Message buttons appear with a message (or a selection); a bar of disabled buttons over an empty pane is clutter.  -->
+                <AppBarButton Icon="MailReply" Label="{h:L Key=Mail_Reply}" Command="{x:Bind ViewModel.ReplyCommand}" Visibility="{x:Bind ViewModel.HasCurrent, Mode=OneWay}">
                     <AppBarButton.KeyboardAccelerators>
                         <KeyboardAccelerator Key="R" Modifiers="Control" />
                     </AppBarButton.KeyboardAccelerators>
                 </AppBarButton>
-                <AppBarButton Icon="MailReplyAll" Label="{h:L Key=Mail_ReplyAll}" Command="{x:Bind ViewModel.ReplyAllCommand}">
+                <AppBarButton Icon="MailReplyAll" Label="{h:L Key=Mail_ReplyAll}" Command="{x:Bind ViewModel.ReplyAllCommand}" Visibility="{x:Bind ViewModel.HasCurrent, Mode=OneWay}">
                     <AppBarButton.KeyboardAccelerators>
                         <KeyboardAccelerator Key="R" Modifiers="Control,Shift" />
                     </AppBarButton.KeyboardAccelerators>
                 </AppBarButton>
-                <AppBarButton Icon="MailForward" Label="{h:L Key=Mail_Forward}" Command="{x:Bind ViewModel.ForwardCommand}">
+                <AppBarButton Icon="MailForward" Label="{h:L Key=Mail_Forward}" Command="{x:Bind ViewModel.ForwardCommand}" Visibility="{x:Bind ViewModel.HasCurrent, Mode=OneWay}">
                     <AppBarButton.KeyboardAccelerators>
                         <KeyboardAccelerator Key="F" Modifiers="Control" />
                     </AppBarButton.KeyboardAccelerators>
                 </AppBarButton>
-                <AppBarSeparator />
+                <AppBarSeparator Visibility="{x:Bind ViewModel.HasCurrent, Mode=OneWay}" />
                 <!--  Shortcuts as in Outlook; Delete also works in the list (OnMessageListKeyDown).  -->
-                <AppBarButton Icon="Delete" Label="{h:L Key=Common_Delete}" Command="{x:Bind ViewModel.DeleteCommand}">
+                <AppBarButton Icon="Delete" Label="{h:L Key=Common_Delete}" Command="{x:Bind ViewModel.DeleteCommand}" Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
                     <AppBarButton.KeyboardAccelerators>
                         <KeyboardAccelerator Key="D" Modifiers="Control" />
                     </AppBarButton.KeyboardAccelerators>
                 </AppBarButton>
-                <AppBarButton Icon="MoveToFolder" Label="{h:L Key=Mail_Move}" IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
+                <AppBarButton Icon="MoveToFolder" Label="{h:L Key=Mail_Move}" Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
                     <AppBarButton.Flyout>
                         <MenuFlyout Opening="OnMoveFlyoutOpening" />
                     </AppBarButton.Flyout>
@@ -436,7 +458,7 @@
                         <KeyboardAccelerator Key="V" Modifiers="Control,Shift" />
                     </AppBarButton.KeyboardAccelerators>
                 </AppBarButton>
-                <AppBarButton Icon="Read" Label="{h:L Key=Mail_ToggleRead}" Command="{x:Bind ViewModel.ToggleReadCommand}" />
+                <AppBarButton Icon="Read" Label="{h:L Key=Mail_ToggleRead}" Command="{x:Bind ViewModel.ToggleReadCommand}" Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}" />
                 <AppBarButton Icon="Refresh" Label="{h:L Key=Common_Refresh}" Command="{x:Bind ViewModel.RefreshCommand}">
                     <AppBarButton.KeyboardAccelerators>
                         <KeyboardAccelerator Key="F5" />
@@ -535,7 +557,7 @@
                             <FontIcon
                                 Glyph="&#xE8C9;"
                                 FontSize="16"
-                                Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                Foreground="{ThemeResource ImportanceBrush}"
                                 Visibility="{x:Bind ViewModel.Current.IsHighImportance, Mode=OneWay, FallbackValue=Collapsed}" />
                             <TextBlock
                                 Text="{x:Bind ViewModel.Current.Subject, Mode=OneWay}"

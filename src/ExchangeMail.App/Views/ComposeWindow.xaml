@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Window
     x:Class="ExchangeMail.App.Views.ComposeWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -89,49 +89,54 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
             <TextBlock VerticalAlignment="Center" Text="{h:L Key=Compose_To}" />
-            <AutoSuggestBox
+            <controls:RecipientBox
                 x:Name="ToBox"
                 Grid.Column="1"
                 Margin="0,4"
-                PlaceholderText="{h:L Key=Compose_RecipientsPlaceholder}"
-                Text="{x:Bind ViewModel.To, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                UpdateTextOnSelect="False"
-                TextChanged="OnRecipientTextChanged"
-                QuerySubmitted="OnRecipientQuerySubmitted" />
+                FieldName="{h:L Key=Compose_To}"
+                PlaceholderText="{h:L Key=Compose_RecipientsPlaceholder}" />
 
             <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="{h:L Key=Compose_Cc}" />
-            <AutoSuggestBox
+            <controls:RecipientBox
                 x:Name="CcBox"
                 Grid.Row="1"
                 Grid.Column="1"
                 Margin="0,4"
-                Text="{x:Bind ViewModel.Cc, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                UpdateTextOnSelect="False"
-                TextChanged="OnRecipientTextChanged"
-                QuerySubmitted="OnRecipientQuerySubmitted" />
+                FieldName="{h:L Key=Compose_Cc}" />
 
             <TextBlock
                 Grid.Row="2"
                 VerticalAlignment="Center"
                 Text="{h:L Key=Compose_Bcc}"
                 Visibility="{x:Bind ViewModel.ShowBcc, Mode=OneWay}" />
-            <AutoSuggestBox
+            <controls:RecipientBox
                 x:Name="BccBox"
                 Grid.Row="2"
                 Grid.Column="1"
                 Margin="0,4"
-                Text="{x:Bind ViewModel.Bcc, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                UpdateTextOnSelect="False"
-                TextChanged="OnRecipientTextChanged"
-                QuerySubmitted="OnRecipientQuerySubmitted"
+                FieldName="{h:L Key=Compose_Bcc}"
                 Visibility="{x:Bind ViewModel.ShowBcc, Mode=OneWay}" />
 
-            <TextBlock Grid.Row="3" VerticalAlignment="Center" Text="{h:L Key=Common_Subject}" />
-            <TextBox
+            <!--  What Exchange says about the recipients (MailTips): information only, sending is not blocked.  -->
+            <InfoBar
+                x:Name="MailTipsInfo"
                 Grid.Row="3"
+                Grid.ColumnSpan="2"
+                Margin="0,4"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.HasMailTips, Mode=OneWay}"
+                Message="{x:Bind ViewModel.MailTipsText, Mode=OneWay}"
+                Severity="Warning"
+                Title="{h:L Key=MailTips_Title}"
+                Visibility="{x:Bind MailTipsInfo.IsOpen, Mode=OneWay}" />
+
+            <TextBlock Grid.Row="4" VerticalAlignment="Center" Text="{h:L Key=Common_Subject}" />
+            <TextBox
+                Grid.Row="4"
                 Grid.Column="1"
                 Margin="0,4"
                 Text="{x:Bind ViewModel.Subject, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />

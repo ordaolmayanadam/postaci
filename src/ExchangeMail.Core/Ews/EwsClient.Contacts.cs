@@ -197,7 +197,80 @@ public sealed partial class EwsClient
             manager?.Name ?? NullIfEmpty((string?)contact?.Element(TNs + "Manager")),
             manager?.Address,
             ParseMailboxList(contact?.Element(TNs + "DirectReports")),
-            string.IsNullOrEmpty(photo) ? null : TryBase64(photo));
+            string.IsNullOrEmpty(photo) ? null : TryBase64(photo),
+            IsGroup(resolution.Element(TNs + "Mailbox")));
+    }
+
+    private static bool IsGroup(XElement? mailbox) => (string?)mailbox?.Element(TNs + "MailboxType") is "PublicDL" or "PrivateDL";
+
+    /// <summary>
+    /// The automatic reply (out of office) that a message from <paramref name="sendingAs"/> to <paramref name="address"/>
+    /// would get now (Exchange's MailTips, as Outlook shows them), or null when none is on.
+    /// </summary>
+    public async Task<AutomaticReply?> GetAutomaticReplyAsync(string sendingAs, string address, CancellationToken ct = default)
+    {
+        var request = M("GetMailTips",
+            M("SendingAs", T("EmailAddress", sendingAs)),
+            M("Recipients", T("Mailbox", T("EmailAddress", address))),
+            M("MailTipsRequested", "OutOfOfficeMessage"));
+
+        var message = Single(await ExecuteAsync(request, ct));
+        // MailTips' children are in the types namespace; match by local name so either prefix parses.
+        var oof = message.Descendants().FirstOrDefault(e => e.Name.LocalName == "OutOfOffice");
+        var text = (string?)oof?.Descendants().FirstOrDefault(e => e.Name.LocalName == "Message");
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        var duration = oof!.Descendants().FirstOrDefault(e => e.Name.LocalName == "Duration");
+        return new AutomaticReply(text,
+            (DateTimeOffset?)duration?.Elements().FirstOrDefault(e => e.Name.LocalName == "StartTime"),
+            (DateTimeOffset?)duration?.Elements().FirstOrDefault(e => e.Name.LocalName == "EndTime"));
+    }
+
+    /// <summary>
+    /// What Exchange tells <paramref name="sendingAs"/> about each recipient before sending (MailTips): automatic
+    /// replies, full mailboxes, list sizes, outside members, size limits, restrictions and unknown addresses.
+    /// </summary>
+    public async Task<IReadOnlyList<RecipientMailTips>> GetMailTipsAsync(string sendingAs, IReadOnlyList<string> recipients, CancellationToken ct = default)
+    {
+        if (recipients.Count == 0) return [];
+        var request = M("GetMailTips",
+            M("SendingAs", T("EmailAddress", sendingAs)),
+            M("Recipients", recipients.Select(r => T("Mailbox", T("EmailAddress", r)))),
+            M("MailTipsRequested", "OutOfOfficeMessage MailboxFullStatus CustomMailTip ExternalMemberCount TotalMemberCount MaxMessageSize DeliveryRestriction ModerationStatus InvalidRecipient"));
+
+        var response = await ExecuteAsync(request, ct);
+        var tips = new List<RecipientMailTips>();
+        foreach (var message in ResponseMessages(response))
+        {
+            // MailTips' children are in the types namespace; match by local name so either prefix parses.
+            if ((string?)message.Attribute("ResponseClass") == "Error" || message.Elements().FirstOrDefault(e => e.Name.LocalName == "MailTips") is not { } mailTips) continue;
+            XElement? Child(XElement parent, string name) => parent.Elements().FirstOrDefault(e => e.Name.LocalName == name);
+            var address = (string?)Child(mailTips, "RecipientAddress")?.Elements().FirstOrDefault(e => e.Name.LocalName == "EmailAddress");
+            if (string.IsNullOrEmpty(address)) continue;
+            bool Flag(string name) => (bool?)Child(mailTips, name) ?? false;
+            int? Count(string name) => (int?)Child(mailTips, name);
+            var oof = Child(mailTips, "OutOfOffice");
+            var text = (string?)oof?.Descendants().FirstOrDefault(e => e.Name.LocalName == "Message");
+            var duration = oof?.Descendants().FirstOrDefault(e => e.Name.LocalName == "Duration");
+            var reply = string.IsNullOrWhiteSpace(text) ? null : new AutomaticReply(text,
+                (DateTimeOffset?)duration?.Elements().FirstOrDefault(e => e.Name.LocalName == "StartTime"),
+                (DateTimeOffset?)duration?.Elements().FirstOrDefault(e => e.Name.LocalName == "EndTime"));
+            var custom = (string?)Child(mailTips, "CustomMailTip");
+            tips.Add(new RecipientMailTips(address, reply, Flag("MailboxFull"), string.IsNullOrWhiteSpace(custom) ? null : custom.Trim(),
+                Count("TotalMemberCount"), Count("ExternalMemberCount"), (long?)Child(mailTips, "MaxMessageSize"),
+                Flag("DeliveryRestricted"), Flag("IsModerated"), Flag("InvalidRecipient")));
+        }
+        return tips;
+    }
+
+    /// <summary>The members of a distribution list from the company directory; nested lists are not expanded.</summary>
+    public async Task<DistributionListMembers> ExpandDistributionListAsync(string address, CancellationToken ct = default)
+    {
+        var request = M("ExpandDL", M("Mailbox", T("EmailAddress", address)));
+        var expansion = Single(await ExecuteAsync(request, ct)).Element(MNs + "DLExpansion");
+        var members = expansion?.Elements(TNs + "Mailbox")
+            .Select(m => ParseMailbox(m) is { } a ? new DistributionListMember(a, IsGroup(m)) : null)
+            .OfType<DistributionListMember>().ToList() ?? [];
+        return new DistributionListMembers(members, (int?)expansion?.Attribute("TotalItemsInView") ?? members.Count);
     }
 
     // Exchange-internal address → SMTP address (null when the directory no longer knows it), for the session.

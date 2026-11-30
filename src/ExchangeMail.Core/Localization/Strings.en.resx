@@ -997,11 +997,32 @@
   <data name="Notification_NewMessages_One" xml:space="preserve">
     <value>{0} new message</value>
   </data>
+  <data name="Person_AutomaticReply" xml:space="preserve">
+    <value>Automatic reply</value>
+  </data>
+  <data name="Person_AutomaticReplyUntil" xml:space="preserve">
+    <value>Automatic reply · until {0}</value>
+  </data>
+  <data name="Person_BusyRestOfDay" xml:space="preserve">
+    <value>Busy for the rest of the day</value>
+  </data>
+  <data name="Person_BusyUntil" xml:space="preserve">
+    <value>Busy now · free after {0}</value>
+  </data>
   <data name="Person_CopyAddress" xml:space="preserve">
     <value>Copy address</value>
   </data>
   <data name="Person_DirectReports" xml:space="preserve">
     <value>Direct reports ({0})</value>
+  </data>
+  <data name="Person_FreeRestOfDay" xml:space="preserve">
+    <value>Free for the rest of the day</value>
+  </data>
+  <data name="Person_FreeThenMeeting" xml:space="preserve">
+    <value>Free now · next meeting at {0}</value>
+  </data>
+  <data name="Person_FreeThenOof" xml:space="preserve">
+    <value>Free now · out of office from {0}</value>
   </data>
   <data name="Person_LoadFailed" xml:space="preserve">
     <value>Could not load the person's details: {0}</value>
@@ -1009,11 +1030,23 @@
   <data name="Person_Loading" xml:space="preserve">
     <value>Loading…</value>
   </data>
+  <data name="Person_Members" xml:space="preserve">
+    <value>Members ({0})</value>
+  </data>
+  <data name="Person_MoreMembers" xml:space="preserve">
+    <value>and {0} more</value>
+  </data>
   <data name="Person_NotInDirectory" xml:space="preserve">
     <value>This address is not in the company directory.</value>
   </data>
   <data name="Person_Office" xml:space="preserve">
     <value>Office</value>
+  </data>
+  <data name="Person_OofToday" xml:space="preserve">
+    <value>Out of office today</value>
+  </data>
+  <data name="Person_OofUntil" xml:space="preserve">
+    <value>Out of office · free after {0}</value>
   </data>
   <data name="Person_Organization" xml:space="preserve">
     <value>Organization</value>
@@ -1419,5 +1452,236 @@
   </data>
   <data name="Tray_UnreadTooltip_One" xml:space="preserve">
     <value>{0} – {1} unread message</value>
+  </data>
+  <data name="ColorSet_BadColor" xml:space="preserve">
+    <value>{0} is not a #RRGGBB color.</value>
+  </data>
+  <data name="ColorSet_NotAnObject" xml:space="preserve">
+    <value>A color set must be a JSON object.</value>
+  </data>
+  <data name="ColorSet_ThemeNotAnObject" xml:space="preserve">
+    <value>{0} must be a JSON object.</value>
+  </data>
+  <data name="ColorSet_BrokenJson" xml:space="preserve">
+    <value>The file isn&apos;t valid JSON: {0}</value>
+  </data>
+  <data name="ColorSet_TooLarge" xml:space="preserve">
+    <value>The file is too large for a color set.</value>
+  </data>
+  <data name="Settings_ColorSet" xml:space="preserve">
+    <value>Color set</value>
+  </data>
+  <data name="Settings_ColorSetHint" xml:space="preserve">
+    <value>Accent, calendar statuses and message background</value>
+  </data>
+  <data name="Settings_ColorSetUnnamed" xml:space="preserve">
+    <value>Color set</value>
+  </data>
+  <data name="Settings_ColorSetCopy" xml:space="preserve">
+    <value>{0} (custom)</value>
+  </data>
+  <data name="Settings_ColorSetCopyNumbered" xml:space="preserve">
+    <value>{0} (custom {1})</value>
+  </data>
+  <data name="Settings_ColorSetLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="Settings_ColorSetDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Settings_ColorAccent" xml:space="preserve">
+    <value>Accent</value>
+  </data>
+  <data name="Settings_ColorStatusBusy" xml:space="preserve">
+    <value>Busy</value>
+  </data>
+  <data name="Settings_ColorStatusTentative" xml:space="preserve">
+    <value>Tentative</value>
+  </data>
+  <data name="Settings_ColorStatusAway" xml:space="preserve">
+    <value>Away</value>
+  </data>
+  <data name="Settings_ColorStatusFree" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="Settings_ColorStatusCancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Settings_ColorImportance" xml:space="preserve">
+    <value>High importance</value>
+  </data>
+  <data name="Settings_ColorNowLine" xml:space="preserve">
+    <value>Now line</value>
+  </data>
+  <data name="Settings_ColorMessageBackground" xml:space="preserve">
+    <value>Message background</value>
+  </data>
+  <data name="Settings_ColorUseWindowsAccent" xml:space="preserve">
+    <value>Use the Windows accent</value>
+  </data>
+  <data name="Settings_ColorWindowsAccent" xml:space="preserve">
+    <value>Windows accent</value>
+  </data>
+  <data name="Settings_ColorReadable" xml:space="preserve">
+    <value>Readable ({0} : 1)</value>
+  </data>
+  <data name="Settings_ColorHardToRead" xml:space="preserve">
+    <value>Hard to read ({0} : 1); at least {1} : 1 is recommended.</value>
+  </data>
+  <data name="Settings_ColorSampleButton" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="Settings_ColorSampleDarkPage" xml:space="preserve">
+    <value>Dark background</value>
+  </data>
+  <data name="Settings_ColorSetImport" xml:space="preserve">
+    <value>Import…</value>
+  </data>
+  <data name="Settings_ColorSetExport" xml:space="preserve">
+    <value>Export…</value>
+  </data>
+  <data name="Settings_ColorSetDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Settings_ColorSetDeleteConfirm" xml:space="preserve">
+    <value>Delete the color set &quot;{0}&quot;?</value>
+  </data>
+  <data name="Settings_ColorSetImportFailed" xml:space="preserve">
+    <value>The color set couldn&apos;t be read: {0}</value>
+  </data>
+  <data name="Settings_ColorSetExportFailed" xml:space="preserve">
+    <value>The color set couldn&apos;t be saved: {0}</value>
+  </data>
+  <data name="Settings_ColorSetHighContrast" xml:space="preserve">
+    <value>Color sets aren&apos;t used in a high contrast theme; Windows&apos; colors apply.</value>
+  </data>
+  <data name="Settings_ColorSetDeleteFailed" xml:space="preserve">
+    <value>The color set couldn&apos;t be deleted: {0}</value>
+  </data>
+  <data name="Settings_Search" xml:space="preserve">
+    <value>Search settings</value>
+  </data>
+  <data name="Settings_SearchNoResults" xml:space="preserve">
+    <value>No results</value>
+  </data>
+  <data name="Compose_AttachmentReminderTitle" xml:space="preserve">
+    <value>Did you forget the attachment?</value>
+  </data>
+  <data name="Compose_AttachmentReminderText" xml:space="preserve">
+    <value>Your message says &quot;{0}&quot; but has no attachment.</value>
+  </data>
+  <data name="Compose_AddAttachment" xml:space="preserve">
+    <value>Add attachment…</value>
+  </data>
+  <data name="Compose_SendAnyway" xml:space="preserve">
+    <value>Send anyway</value>
+  </data>
+  <data name="Settings_AttachmentReminder" xml:space="preserve">
+    <value>Attachment reminder</value>
+  </data>
+  <data name="Settings_AttachmentReminderHint" xml:space="preserve">
+    <value>Ask before sending when a message mentions an attachment but has none</value>
+  </data>
+  <data name="Settings_QuietHours" xml:space="preserve">
+    <value>Quiet hours</value>
+  </data>
+  <data name="Settings_QuietHoursHint" xml:space="preserve">
+    <value>No new mail notifications at these times; event reminders still show</value>
+  </data>
+  <data name="Settings_QuietRange" xml:space="preserve">
+    <value>Time range</value>
+  </data>
+  <data name="Settings_QuietRangeHint" xml:space="preserve">
+    <value>An end before the start runs past midnight</value>
+  </data>
+  <data name="Settings_QuietFrom" xml:space="preserve">
+    <value>Start of quiet hours</value>
+  </data>
+  <data name="Settings_QuietTo" xml:space="preserve">
+    <value>End of quiet hours</value>
+  </data>
+  <data name="Settings_QuietWeekends" xml:space="preserve">
+    <value>Quiet on weekends</value>
+  </data>
+  <data name="Settings_QuietInMeetings" xml:space="preserve">
+    <value>Quiet during meetings</value>
+  </data>
+  <data name="Settings_QuietInMeetingsHint" xml:space="preserve">
+    <value>While the calendar shows you busy or away</value>
+  </data>
+  <data name="Settings_NotifyHighImportance" xml:space="preserve">
+    <value>Still notify about high importance mail</value>
+  </data>
+  <data name="MailTips_Invalid" xml:space="preserve">
+    <value>{0} could not be found.</value>
+  </data>
+  <data name="MailTips_Restricted" xml:space="preserve">
+    <value>You aren&apos;t allowed to send to {0}.</value>
+  </data>
+  <data name="MailTips_MailboxFull" xml:space="preserve">
+    <value>{0}&apos;s mailbox is full; the message may not be delivered.</value>
+  </data>
+  <data name="MailTips_TooLarge" xml:space="preserve">
+    <value>The message is too large for {0} (at most {1}).</value>
+  </data>
+  <data name="MailTips_AutoReply" xml:space="preserve">
+    <value>{0} is sending automatic replies: &quot;{1}&quot;</value>
+  </data>
+  <data name="MailTips_AutoReplyUntil" xml:space="preserve">
+    <value>{0} is sending automatic replies (until {1}): &quot;{2}&quot;</value>
+  </data>
+  <data name="MailTips_ExternalOne" xml:space="preserve">
+    <value>{0} is outside your organization.</value>
+  </data>
+  <data name="MailTips_ExternalInList" xml:space="preserve">
+    <value>{0} includes {1} people outside your organization.</value>
+  </data>
+  <data name="MailTips_LargeAudience" xml:space="preserve">
+    <value>{0} goes to {1} people.</value>
+  </data>
+  <data name="MailTips_Moderated" xml:space="preserve">
+    <value>Messages to {0} need a moderator&apos;s approval.</value>
+  </data>
+  <data name="MailTips_Custom" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="MailTips_More" xml:space="preserve">
+    <value>+{0} more</value>
+  </data>
+  <data name="MailTips_Title" xml:space="preserve">
+    <value>About the recipients</value>
+  </data>
+  <data name="Prep_Accepted" xml:space="preserve">
+    <value>{0} accepted</value>
+  </data>
+  <data name="Prep_Tentative" xml:space="preserve">
+    <value>{0} tentative</value>
+  </data>
+  <data name="Prep_NoResponse" xml:space="preserve">
+    <value>{0} no response</value>
+  </data>
+  <data name="Prep_Declined" xml:space="preserve">
+    <value>{0} declined</value>
+  </data>
+  <data name="Prep_DeclinedBy" xml:space="preserve">
+    <value>Declined: {0}</value>
+  </data>
+  <data name="Prep_NoResponseFrom" xml:space="preserve">
+    <value>No response: {0}</value>
+  </data>
+  <data name="Prep_Attendance" xml:space="preserve">
+    <value>Attendance</value>
+  </data>
+  <data name="Prep_Related" xml:space="preserve">
+    <value>Related messages</value>
+  </data>
+  <data name="Prep_Attachments" xml:space="preserve">
+    <value>Attachments</value>
+  </data>
+  <data name="Prep_Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="Reminder_Prepare" xml:space="preserve">
+    <value>Prepare</value>
   </data>
 </root>

@@ -40,6 +40,8 @@ public sealed class HtmlViewer
             Show(_pending);
             DarkChanged?.Invoke(this, EventArgs.Empty);
         };
+        // A changed color set (another dark page background) redraws the open message.
+        ViewModels.Theming.ColorSetLibrary.Shared.CurrentChanged += (_, _) => Show(_pending);
         // A theme changed in Settings changes it while this page waits in the navigation cache, out of the tree, where
         // ActualThemeChanged does not reach it: catch up when the page is shown again.
         _view.Loaded += (_, _) =>

@@ -13,7 +13,8 @@ namespace ExchangeMail.App.Controls;
 
 /// <summary>
 /// Card shown in a flyout for a sender or recipient: directory details, the manager chain above the person (top first,
-/// each level indented) and direct reports. Names in the chain open their own card in place.
+/// each level indented) and direct reports. Names in the chain open their own card in place. Embedded in the Contacts
+/// page it leaves out what the page shows itself (photo, name, addresses, buttons) and names open there.
 /// </summary>
 public sealed partial class PersonCard : UserControl
 {
@@ -21,15 +22,26 @@ public sealed partial class PersonCard : UserControl
 
     private readonly PersonCardViewModel _vm;
     private readonly Action<MailboxAddress>? _compose;
-    private readonly StackPanel _root = new() { Spacing = 12, Width = 340 };
+    private readonly StackPanel _root = new() { Spacing = 12 };
+    private readonly bool _embedded;
+    private readonly Action<MailboxAddress>? _open;
 
     /// <param name="theme">The theme of the page it opens from (a flyout is outside the page and doesn't inherit it).</param>
-    public PersonCard(PersonCardViewModel vm, ElementTheme theme, Action<MailboxAddress>? compose)
+    /// <param name="embedded">Part of a page (Contacts): no header or contact lines, no own scrolling.</param>
+    /// <param name="open">Where a name in the chain or the members opens; null opens it in this card.</param>
+    public PersonCard(PersonCardViewModel vm, ElementTheme theme, Action<MailboxAddress>? compose, bool embedded = false, Action<MailboxAddress>? open = null)
     {
         _vm = vm;
         RequestedTheme = theme;
         _compose = compose;
-        Content = new ScrollViewer { Content = _root, MaxHeight = 560, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 8, 0) };
+        _embedded = embedded;
+        _open = open;
+        if (embedded) Content = _root;
+        else
+        {
+            _root.Width = 340;
+            Content = new ScrollViewer { Content = _root, MaxHeight = 560, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 8, 0) };
+        }
         _vm.PropertyChanged += OnChanged;
         Unloaded += (_, _) => _vm.PropertyChanged -= OnChanged;
         Render();
@@ -43,18 +55,8 @@ public sealed partial class PersonCard : UserControl
         var person = _vm.Person;
         var address = _vm.Address;
 
-        // Header: photo, name, title.
-        var picture = new PersonPicture { Width = 56, Height = 56, DisplayName = person?.DisplayName ?? address?.Display ?? "" };
-        if (person?.Photo is { } photo) _ = SetPhotoAsync(picture, photo);
-        var names = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
-        names.Children.Add(Text(person?.DisplayName ?? address?.Display ?? "", 16 * Ui.TextScale, FontWeights.SemiBold, selectable: true));
-        if (_vm.Title.Length > 0) names.Children.Add(Secondary(_vm.Title));
-        if (person?.Company is { } company) names.Children.Add(Secondary(company));
-        var header = new Grid { ColumnSpacing = 12, ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition() } };
-        header.Children.Add(picture);
-        Grid.SetColumn(names, 1);
-        header.Children.Add(names);
-        _root.Children.Add(header);
+        // The Contacts page shows the photo, name and contact details itself.
+        if (!_embedded) AddHeader(person, address);
 
         if (_vm.IsLoading)
         {
@@ -67,38 +69,31 @@ public sealed partial class PersonCard : UserControl
             return;
         }
 
-        // Contact lines.
-        var email = person?.Email ?? address?.Address;
-        var lines = new StackPanel { Spacing = 6 };
-        AddLine(lines, "\uE715", email);
-        AddLine(lines, "\uE821", person?.Office);
-        AddLine(lines, "\uE717", person?.BusinessPhone);
-        AddLine(lines, "\uE8EA", person?.MobilePhone);
-        if (lines.Children.Count > 0) _root.Children.Add(lines);
-
-        if (!string.IsNullOrEmpty(email) && email.Contains('@'))
-        {
-            var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            if (_compose is not null)
-            {
-                var send = new Button { Content = Strings.Contacts_SendEmail, Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
-                send.Click += (_, _) => _compose(new MailboxAddress(person?.DisplayName ?? address?.Name, email));
-                actions.Children.Add(send);
-            }
-            var copy = new Button { Content = Strings.Person_CopyAddress };
-            copy.Click += (_, _) =>
-            {
-                var package = new DataPackage();
-                package.SetText(email);
-                Clipboard.SetContent(package);
-            };
-            actions.Children.Add(copy);
-            _root.Children.Add(actions);
-        }
+        if (_embedded) AddLine(_root, "\uE787", _vm.TodayStatus);
+        else AddContactLines(person, address);
 
         if (person is null)
         {
-            _root.Children.Add(Secondary(Strings.Person_NotInDirectory));
+            // Outside the company there is nothing to add to what the page shows.
+            if (!_embedded) _root.Children.Add(Secondary(Strings.Person_NotInDirectory));
+            return;
+        }
+
+        if (_vm.AutomaticReply is not null)
+        {
+            _root.Children.Add(new InfoBar
+            {
+                IsOpen = true,
+                IsClosable = false,
+                Severity = InfoBarSeverity.Informational,
+                Title = _vm.AutomaticReplyTitle,
+                Message = _vm.AutomaticReplyText,
+            });
+        }
+
+        if (person.IsDistributionList)
+        {
+            AddMembers();
             return;
         }
 
@@ -125,6 +120,70 @@ public sealed partial class PersonCard : UserControl
         }
     }
 
+    private void AddHeader(DirectoryPerson? person, MailboxAddress? address)
+    {
+        var picture = new PersonPicture { Width = 56, Height = 56, DisplayName = person?.DisplayName ?? address?.Display ?? "" };
+        if (person?.Photo is { } photo) _ = SetPhotoAsync(picture, photo);
+        var names = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
+        names.Children.Add(Text(person?.DisplayName ?? address?.Display ?? "", 16 * Ui.TextScale, FontWeights.SemiBold, selectable: true));
+        if (_vm.Title.Length > 0) names.Children.Add(Secondary(_vm.Title));
+        if (person?.Company is { } company) names.Children.Add(Secondary(company));
+        var header = new Grid { ColumnSpacing = 12, ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition() } };
+        header.Children.Add(picture);
+        Grid.SetColumn(names, 1);
+        header.Children.Add(names);
+        _root.Children.Add(header);
+    }
+
+    /// <summary>Today's status, the address, office and phones, and the Send email and Copy address buttons.</summary>
+    private void AddContactLines(DirectoryPerson? person, MailboxAddress? address)
+    {
+        var email = person?.Email ?? address?.Address;
+        var lines = new StackPanel { Spacing = 6 };
+        AddLine(lines, "\uE787", _vm.TodayStatus);
+        AddLine(lines, "\uE715", email);
+        AddLine(lines, "\uE821", person?.Office);
+        AddLine(lines, "\uE717", person?.BusinessPhone);
+        AddLine(lines, "\uE8EA", person?.MobilePhone);
+        if (lines.Children.Count > 0) _root.Children.Add(lines);
+
+        if (string.IsNullOrEmpty(email) || !email.Contains('@')) return;
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        if (_compose is not null)
+        {
+            var send = new Button { Content = Strings.Contacts_SendEmail, Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+            send.Click += (_, _) => _compose(new MailboxAddress(person?.DisplayName ?? address?.Name, email));
+            actions.Children.Add(send);
+        }
+        var copy = new Button { Content = Strings.Person_CopyAddress };
+        copy.Click += (_, _) =>
+        {
+            var package = new DataPackage();
+            package.SetText(email);
+            Clipboard.SetContent(package);
+        };
+        actions.Children.Add(copy);
+        _root.Children.Add(actions);
+    }
+    /// <summary>A distribution list's members; each opens its card in place (a nested list shows its own members).</summary>
+    private void AddMembers()
+    {
+        if (_vm.IsLoadingMembers)
+        {
+            _root.Children.Add(new ProgressRing { IsActive = true, Width = 16, Height = 16, HorizontalAlignment = HorizontalAlignment.Left });
+            return;
+        }
+        if (_vm.Members is not { } list) return;
+        const int Shown = 100;
+        _root.Children.Add(Section(Loc.Format(Strings.Person_Members, list.TotalCount)));
+        var members = new StackPanel { Spacing = 0 };
+        foreach (var member in list.Members.OrderBy(m => !m.IsGroup).ThenBy(m => m.Address.Display, StringComparer.CurrentCultureIgnoreCase).Take(Shown))
+            members.Children.Add(Link(member.Address.Display, member.Address, 0, member.IsGroup ? "" : null));
+        _root.Children.Add(members);
+        var hidden = list.TotalCount - Math.Min(Shown, list.Members.Count);
+        if (hidden > 0) _root.Children.Add(Secondary(Loc.Format(Strings.Person_MoreMembers, hidden)));
+    }
+
     private FrameworkElement PersonRow(DirectoryPerson p, int level, bool isSelf)
     {
         var indent = level * IndentStep;
@@ -138,17 +197,29 @@ public sealed partial class PersonCard : UserControl
         return Link(p.DisplayName + (p.JobTitle is { } t ? " · " + t : ""), new MailboxAddress(p.DisplayName, p.Email ?? ""), indent);
     }
 
-    /// <summary>A name that opens that person's card in place.</summary>
-    private HyperlinkButton Link(string text, MailboxAddress target, double indent)
+    /// <summary>A name that opens that person's card in place; <paramref name="glyph"/> marks it (e.g. a group).</summary>
+    private HyperlinkButton Link(string text, MailboxAddress target, double indent, string? glyph = null)
     {
+        object content = new TextBlock { Text = text, TextTrimming = TextTrimming.CharacterEllipsis };
+        if (glyph is not null)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+            row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 13 * Ui.TextScale });
+            row.Children.Add((TextBlock)content);
+            content = row;
+        }
         var link = new HyperlinkButton
         {
-            Content = new TextBlock { Text = text, TextTrimming = TextTrimming.CharacterEllipsis },
+            Content = content,
             Padding = new Thickness(4, 2, 4, 2),
             Margin = new Thickness(indent, 0, 0, 0),
             HorizontalContentAlignment = HorizontalAlignment.Left,
         };
-        link.Click += (_, _) => _ = _vm.LoadAsync(target);
+        link.Click += (_, _) =>
+        {
+            if (_open is not null) _open(target);
+            else _ = _vm.LoadAsync(target);
+        };
         return link;
     }
 

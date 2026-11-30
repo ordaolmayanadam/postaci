@@ -15,7 +15,6 @@ public sealed partial class ComposeWindow : Window
     /// <summary>Larger pictures go as attachments: in the body they would make the message too big to edit and send.</summary>
     private const long MaxPictureBytes = 10 * 1024 * 1024;
 
-    private readonly Dictionary<AutoSuggestBox, CancellationTokenSource> _suggestionRequests = [];
     private bool _canClose;
 
     /// <summary>Editor HTML at open or last save; differences count as unsaved changes.</summary>
@@ -35,6 +34,12 @@ public sealed partial class ComposeWindow : Window
         WindowHelper.Resize(this, 920, 760);
 
         ViewModel.ConfirmAsync = ConfirmAsync;
+        ViewModel.AskAttachmentAsync = AskAttachmentAsync;
+        ViewModel.AttachRequested += (_, _) => OnAttachClick(this, new RoutedEventArgs());
+        SetUpRecipients();
+        // Recipient warnings (MailTips) as recipients are typed, and right away for a reply's recipients.
+        ViewModel.CheckRecipients = true;
+        _ = ViewModel.RefreshMailTipsAsync();
         ViewModel.ReadBodyHtmlAsync = Editor.GetHtmlAsync;
         _ = Editor.SetHtmlAsync(ViewModel.InitialHtml);
         Editor.ImageRequested += async (_, _) => await InsertPictureAsync();
@@ -102,32 +107,6 @@ public sealed partial class ComposeWindow : Window
             _ = ViewModel.DiscardAsync(); // removes the draft made only to show the original
             Close();
         }
-    }
-
-    private async void OnRecipientTextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
-    {
-        if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput) return;
-
-        if (_suggestionRequests.Remove(sender, out var previous)) previous.Cancel();
-        var cts = new CancellationTokenSource();
-        _suggestionRequests[sender] = cts;
-
-        try
-        {
-            await Task.Delay(300, cts.Token); // debounce typing
-            var suggestions = await ViewModel.SuggestRecipientsAsync(sender.Text, cts.Token);
-            if (!cts.IsCancellationRequested) sender.ItemsSource = suggestions;
-        }
-        catch (OperationCanceledException)
-        {
-        }
-    }
-
-    private void OnRecipientQuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
-    {
-        if (args.ChosenSuggestion is not MailboxAddress chosen) return;
-        sender.Text = RecipientParser.ReplaceLastToken(sender.Text, chosen.ToString());
-        sender.ItemsSource = null;
     }
 
     private async void OnAttachClick(object sender, RoutedEventArgs e)
@@ -216,4 +195,58 @@ public sealed partial class ComposeWindow : Window
     private void OnErrorClosed(InfoBar sender, object args) => ViewModel.ErrorMessage = null;
 
     private Task<bool> ConfirmAsync(string title, string message) => Dialogs.ConfirmAsync(Root.XamlRoot, title, message);
+
+    /// <summary>
+    /// To, Cc and Bcc as pills over the message's recipient text: filled once from it (a reply's or draft's recipients),
+    /// then writing back every change. MailTips mark the pills; a pill opens the person's card.
+    /// </summary>
+    private void SetUpRecipients()
+    {
+        (Controls.RecipientBox Box, Func<string> Get, Action<string> Set)[] fields =
+        [
+            (ToBox, () => ViewModel.To, v => ViewModel.To = v),
+            (CcBox, () => ViewModel.Cc, v => ViewModel.Cc = v),
+            (BccBox, () => ViewModel.Bcc, v => ViewModel.Bcc = v),
+        ];
+        foreach (var (box, get, set) in fields)
+        {
+            box.SetValue(get());
+            box.SuggestAsync = ViewModel.SuggestRecipientsAsync;
+            box.CardFor = CardFor;
+            box.ValueChanged += (_, _) => set(box.Value);
+        }
+        ViewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(ComposeViewModel.RecipientMarks)) return;
+            foreach (var (box, _, _) in fields) box.ApplyMarks(ViewModel.RecipientMarks);
+        };
+    }
+
+    private FrameworkElement CardFor(MailboxAddress address)
+    {
+        var card = new PersonCardViewModel(ViewModel.Client, ViewModel.AccountEmail);
+        _ = card.LoadAsync(address);
+        return new Controls.PersonCard(card, Root.ActualTheme, compose: null);
+    }
+
+    /// <summary>"Did you forget the attachment?" Escape (no button) keeps the message open.</summary>
+    private async Task<AttachmentChoice> AskAttachmentAsync(string word)
+    {
+        var dialog = new ContentDialog
+        {
+            Title = Strings.Compose_AttachmentReminderTitle,
+            Content = new TextBlock { Text = Loc.Format(Strings.Compose_AttachmentReminderText, word), TextWrapping = TextWrapping.Wrap },
+            PrimaryButtonText = Strings.Compose_AddAttachment,
+            SecondaryButtonText = Strings.Compose_SendAnyway,
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = Root.XamlRoot,
+            RequestedTheme = Root.ActualTheme,
+        };
+        return await dialog.ShowAsync() switch
+        {
+            ContentDialogResult.Primary => AttachmentChoice.AddAttachment,
+            ContentDialogResult.Secondary => AttachmentChoice.SendAnyway,
+            _ => AttachmentChoice.Cancel,
+        };
+    }
 }

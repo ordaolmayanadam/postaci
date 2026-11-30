@@ -1,0 +1,97 @@
+using ExchangeMail.Core.Models;
+
+namespace ExchangeMail.ViewModels;
+
+/// <summary>How a recipient pill is drawn: plain, marked by a warning, or as outside the organization.</summary>
+public enum RecipientMark { None, Warning, External }
+
+/// <summary>
+/// Recipient pills in a new message and the To/Cc/Bcc text behind them ("Elif Kaya &lt;elif@x&gt;; ali@y"), which
+/// stays what the message is built from. Text that is no address yet stays text.
+/// </summary>
+public static class RecipientTokens
+{
+    /// <summary>The addresses in the text as pills, and what is not (yet) an address.</summary>
+    public static (IReadOnlyList<MailboxAddress> Pills, string Typing) Split(string? text)
+    {
+        var pills = new List<MailboxAddress>();
+        var rest = new List<string>();
+        if (string.IsNullOrWhiteSpace(text)) return (pills, "");
+        foreach (var raw in RecipientParser.SplitTokens(text))
+        {
+            var token = raw.Trim();
+            if (token.Length == 0) continue;
+            if (TryParse(token, out var address))
+            {
+                if (!pills.Any(p => string.Equals(p.Address, address.Address, StringComparison.OrdinalIgnoreCase))) pills.Add(address);
+            }
+            else rest.Add(token);
+        }
+        return (pills, string.Join("; ", rest));
+    }
+
+    /// <summary>Typed text as one address ("ali@x" or "Ali &lt;ali@x&gt;"), or false.</summary>
+    public static bool TryParse(string text, out MailboxAddress address)
+    {
+        var found = RecipientParser.ParseNamed(text);
+        address = found.Count == 1 ? found[0] : new MailboxAddress(null, "");
+        return found.Count == 1;
+    }
+
+    /// <summary>The text for the pills and the text still being typed.</summary>
+    public static string Join(IEnumerable<MailboxAddress> pills, string? rest)
+    {
+        var parts = pills.Select(Format).ToList();
+        if (!string.IsNullOrWhiteSpace(rest)) parts.Add(rest.Trim());
+        return string.Join("; ", parts);
+    }
+
+    private static string Format(MailboxAddress a)
+    {
+        if (string.IsNullOrWhiteSpace(a.Name) || a.Name == a.Address) return a.Address;
+        var name = a.Name.IndexOfAny([',', ';', '"', '<', '>']) >= 0 ? $"\"{a.Name.Replace("\"", "", StringComparison.Ordinal)}\"" : a.Name;
+        return $"{name} <{a.Address}>";
+    }
+
+    /// <summary>The pills Exchange's MailTips mark: any warning, or only being outside the organization.</summary>
+    public static IReadOnlyDictionary<string, RecipientMark> Marks(IEnumerable<RecipientMailTips> tips, long messageBytes)
+    {
+        var marks = new Dictionary<string, RecipientMark>(StringComparer.OrdinalIgnoreCase);
+        foreach (var t in tips)
+        {
+            var warning = t.InvalidRecipient || t.DeliveryRestricted || t.MailboxFull || t.OutOfOffice is not null || t.IsModerated
+                || t.CustomTip is not null || t.TotalMemberCount >= MailTipsText.LargeAudience
+                || (t.MaxMessageSize is > 0 and var max && messageBytes > max)
+                || (t.ExternalMemberCount > 0 && t.TotalMemberCount > 1);
+            if (warning) marks[t.Address] = RecipientMark.Warning;
+            else if (t.ExternalMemberCount > 0) marks[t.Address] = RecipientMark.External;
+        }
+        return marks;
+    }
+}
+
+/// <summary>
+/// One recipient pill. <see cref="IsAddress"/> is false for typed text that is no address (sending then reports it,
+/// as before pills); <see cref="Mark"/> follows the MailTips.
+/// </summary>
+public sealed partial class RecipientPillViewModel : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
+{
+    public RecipientPillViewModel(MailboxAddress address) => Address = address;
+
+    /// <summary>Typed text as a pill: an address when it is one.</summary>
+    public static RecipientPillViewModel FromText(string text) =>
+        RecipientTokens.TryParse(text, out var address) ? new(address) : new(new MailboxAddress(null, text.Trim())) { IsAddress = false };
+
+    public MailboxAddress Address { get; }
+    public bool IsAddress { get; private init; } = true;
+    public string Display => Address.Display;
+    public string Tooltip => Address.Address;
+
+    [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty]
+    [CommunityToolkit.Mvvm.ComponentModel.NotifyPropertyChangedFor(nameof(HasWarning), nameof(IsExternal))]
+    private RecipientMark _mark;
+
+    /// <summary>Marked by a warning (also a typed text that is no address).</summary>
+    public bool HasWarning => Mark == RecipientMark.Warning || !IsAddress;
+    public bool IsExternal => Mark == RecipientMark.External && IsAddress;
+}

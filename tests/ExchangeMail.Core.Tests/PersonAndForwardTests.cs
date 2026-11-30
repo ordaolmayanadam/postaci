@@ -70,7 +70,8 @@ public class PersonAndForwardTests
         var server = new FakeEwsServer()
             .On("ResolveNames", Person("Ayşe Kaya", "ayse@sirket.com", "Uzman", "Ali Veli", "ali@sirket.com"))
             .On("ResolveNames", Person("Ali Veli", "ali@sirket.com", "Müdür", "Genel Müdür", null))
-            .On("ResolveNames", Person("Genel Müdür", "gm@sirket.com", "Genel Müdür", null, null));
+            .On("ResolveNames", Person("Genel Müdür", "gm@sirket.com", "Genel Müdür", null, null))
+            .On("GetUserAvailabilityRequest", NoFreeBusy);
         var card = new PersonCardViewModel(server.CreateClient());
 
         await card.LoadAsync(new MailboxAddress("Ayşe Kaya", "ayse@sirket.com"));
@@ -78,8 +79,7 @@ public class PersonAndForwardTests
         Assert.Equal("Uzman · Bilgi Teknolojileri", card.Title);
         Assert.Equal(["Genel Müdür", "Ali Veli"], card.Managers.Select(m => m.DisplayName));
         // The manager without a mailbox in the entry is looked up by name.
-        Assert.Equal(["smtp:ayse@sirket.com", "smtp:ali@sirket.com", "Genel Müdür"],
-            server.Requests.Select(r => r.Element(M + "UnresolvedEntry")!.Value));
+        Assert.Equal(["smtp:ayse@sirket.com", "smtp:ali@sirket.com", "Genel Müdür"], DirectoryLookups(server));
         Assert.False(card.IsLoading || card.IsLoadingManagers);
     }
 
@@ -88,14 +88,21 @@ public class PersonAndForwardTests
     {
         var server = new FakeEwsServer()
             .On("ResolveNames", Person("A", "a@sirket.com", null, "B", "b@sirket.com"))
-            .On("ResolveNames", Person("B", "b@sirket.com", null, "A", "a@sirket.com"));
+            .On("ResolveNames", Person("B", "b@sirket.com", null, "A", "a@sirket.com"))
+            .On("GetUserAvailabilityRequest", NoFreeBusy);
         var card = new PersonCardViewModel(server.CreateClient());
 
         await card.LoadAsync(new MailboxAddress("A", "a@sirket.com"));
 
         Assert.Equal(["B"], card.Managers.Select(m => m.DisplayName));
-        Assert.Equal(2, server.Requests.Count);
+        Assert.Equal(2, DirectoryLookups(server).Count);
     }
+
+    // The card also asks for today's free/busy; these tests are about the directory only.
+    private const string NoFreeBusy = "<m:GetUserAvailabilityResponse />";
+
+    private static List<string> DirectoryLookups(FakeEwsServer server) =>
+        server.Requests.Where(r => r.Name.LocalName == "ResolveNames").Select(r => r.Element(M + "UnresolvedEntry")!.Value).ToList();
 
     // ---- Forward with the original in the editor ----
 

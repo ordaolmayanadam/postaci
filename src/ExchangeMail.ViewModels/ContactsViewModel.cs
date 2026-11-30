@@ -21,6 +21,10 @@ public sealed partial class ContactsViewModel : ObservableObject
         Contacts.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsEmpty));
     }
 
+    /// <summary>For the directory details of the selected contact (see PersonCardViewModel).</summary>
+    public Core.Ews.EwsClient Client => _session.Client;
+    public string AccountEmail => _session.Account.Email;
+
     public ObservableCollection<ContactItemViewModel> Contacts { get; } = [];
 
     /// <summary>0 = personal Contacts folder, 1 = company directory (GAL).</summary>
@@ -74,10 +78,39 @@ public sealed partial class ContactsViewModel : ObservableObject
         return LoadAsync(reset: true);
     }
 
+    // Set while ShowPersonAsync switches to the directory and loads it itself.
+    private bool _switchingSource;
+
     partial void OnSourceIndexChanged(int value)
     {
         Selected = null;
-        _ = LoadAsync(reset: true);
+        if (!_switchingSource) _ = LoadAsync(reset: true);
+    }
+
+    /// <summary>
+    /// Shows a person (a name in a contact's organization chain or members): selected in the list when there, else
+    /// looked up in the company directory by address.
+    /// </summary>
+    public async Task ShowPersonAsync(MailboxAddress person)
+    {
+        bool Same(ContactItemViewModel c) => string.Equals(c.Email, person.Address, StringComparison.OrdinalIgnoreCase);
+        if (Contacts.FirstOrDefault(Same) is { } listed)
+        {
+            Selected = listed;
+            return;
+        }
+        SearchText = person.Address;
+        _switchingSource = true;
+        try
+        {
+            SourceIndex = 1;
+        }
+        finally
+        {
+            _switchingSource = false;
+        }
+        await LoadAsync(reset: true);
+        Selected = Contacts.FirstOrDefault(Same) ?? Contacts.FirstOrDefault();
     }
 
     partial void OnSearchTextChanged(string value) => OnPropertyChanged(nameof(EmptyText));

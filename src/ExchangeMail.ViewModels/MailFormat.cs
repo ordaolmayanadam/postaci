@@ -27,6 +27,20 @@ public static partial class MailFormat
         value.ToString(CultureInfo.CurrentCulture.DateTimeFormat.MonthDayPattern.StartsWith('d') ? "d MMMM yyyy" : "MMMM d, yyyy",
             CultureInfo.CurrentCulture);
 
+    /// <summary>
+    /// A span of days, naming the month and year once where they are shared: "23–29 Kasım 2026" or
+    /// "November 23–29, 2026"; "30 Kasım – 6 Aralık 2026"; across years both dates in full.
+    /// </summary>
+    public static string DayRange(DateTime first, DateTime last)
+    {
+        var culture = CultureInfo.CurrentCulture;
+        var dayFirst = culture.DateTimeFormat.MonthDayPattern.StartsWith('d');
+        if (first.Year != last.Year) return $"{DayMonthYear(first)} – {DayMonthYear(last)}";
+        if (first.Month != last.Month) return $"{DayMonth(first)} – {DayMonthYear(last)}";
+        var month = last.ToString("MMMM", culture);
+        return dayFirst ? $"{first.Day}–{last.Day} {month} {last.Year}" : $"{month} {first.Day}–{last.Day}, {last.Year}";
+    }
+
     public static string FileSize(long bytes) => bytes switch
     {
         < 1024 => $"{bytes} B",
@@ -72,11 +86,11 @@ public static partial class MailFormat
     public static bool HasRemoteContent(string html) => RemoteReference().IsMatch(html);
 
     /// <summary>
-    /// Background of dark message bodies and editors: the meeting invitation's InfoBar as it appears in dark theme,
-    /// so the body reads as another card of the reading pane. An opaque color, because WebView2 cannot show the
-    /// window's Mica through itself (transparent areas show the theme's solid base color).
+    /// Background of dark message bodies and editors, from the color set in use: the tone of the reading pane's cards, so the
+    /// body reads as another card. An opaque color, because WebView2 cannot show the window's Mica through itself
+    /// (transparent areas show the theme's solid base color).
     /// </summary>
-    public const string DarkPageBackground = "#38353C";
+    public static string DarkPageBackground => Theming.ColorSetLibrary.Shared.Current.Dark.MessageBackground;
 
     /// <summary>The color scheme a message body is shown in.</summary>
     public enum PageColorScheme
@@ -319,6 +333,23 @@ public static partial class RecipientParser
         return result;
     }
 
+    /// <summary>The complete addresses with the names typed before them ("Ali Veli &lt;ali@sirket.com&gt;"); others are skipped.</summary>
+    public static List<Core.Models.MailboxAddress> ParseNamed(string? text)
+    {
+        var result = new List<Core.Models.MailboxAddress>();
+        if (string.IsNullOrWhiteSpace(text)) return result;
+        foreach (var raw in SplitTokens(text))
+        {
+            var token = raw.Trim();
+            var angle = AngleAddress().Match(token);
+            var address = angle.Success ? angle.Groups[1].Value.Trim() : token;
+            if (!SimpleAddress().IsMatch(address) || result.Any(r => string.Equals(r.Address, address, StringComparison.OrdinalIgnoreCase))) continue;
+            var name = angle.Success ? token[..angle.Index].Trim().Trim('"').Trim() : "";
+            result.Add(new Core.Models.MailboxAddress(name, address));
+        }
+        return result;
+    }
+
     /// <summary>Returns the text after the last separator: the part the user is currently typing.</summary>
     public static string LastToken(string? text)
     {
@@ -336,7 +367,7 @@ public static partial class RecipientParser
     }
 
     // Splits on ; and , but not inside quotes ("Veli, Ali" <ali@x>).
-    private static IEnumerable<string> SplitTokens(string text)
+    internal static IEnumerable<string> SplitTokens(string text)
     {
         var start = 0;
         var inQuotes = false;

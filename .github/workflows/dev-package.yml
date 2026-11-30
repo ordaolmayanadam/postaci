@@ -1,0 +1,74 @@
+# Every push to a deneme/** branch (or started by hand): tests, then the Debug build ("Postacı Dev", beside the Store
+# app) laid out for trying the branch on another Windows 11 PC. The package is unsigned, and Windows installs an
+# unsigned app only from a folder in Developer Mode (as Visual Studio deploys), so the artifact holds the unpacked
+# package (Uygulama), the Windows App Runtime packages (Bagimliliklar) and Kur.ps1, which copies the app to
+# %LOCALAPPDATA%\PostaciDev and registers it:
+#   powershell -ExecutionPolicy Bypass -File .\Kur.ps1
+# Only for testing, not distribution.
+name: Dev paketi
+
+on:
+  push:
+    branches: ['deneme/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Postacı Dev (win-x64, imzasız)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Testleri çalıştır
+        run: dotnet test --project tests/ExchangeMail.Core.Tests/ExchangeMail.Core.Tests.csproj
+
+      - name: MSIX paketi (Dev)
+        run: >
+          dotnet build src/ExchangeMail.App/ExchangeMail.App.csproj
+          -c Debug
+          -r win-x64
+          -p:Platform=x64
+          -p:GenerateAppxPackageOnBuild=true
+          -p:DevPackageVersion=1.0.${{ github.run_number }}.0
+          -p:AppxBundle=Never
+          -p:AppxPackageDir=${{ github.workspace }}/packages/
+
+      - name: Kurulum klasörünü hazırla
+        shell: pwsh
+        run: |
+          $msix = Get-ChildItem packages -Recurse -Filter *.msix | Where-Object { $_.FullName -notmatch '\\Dependencies\\' } | Select-Object -First 1
+          if (-not $msix) { throw "MSIX paketi oluşmadı" }
+          $out = New-Item -ItemType Directory dev-package
+          $app = Join-Path $out 'Uygulama'
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [IO.Compression.ZipFile]::ExtractToDirectory($msix.FullName, $app)
+          # The package's own bookkeeping; a folder registered in Developer Mode is the bare layout.
+          foreach ($f in 'AppxBlockMap.xml', '[Content_Types].xml', 'AppxSignature.p7x') {
+            $p = Join-Path $app $f
+            if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p }
+          }
+          # Zip entry names are percent-encoded for characters outside a safe set; extracted as they are, such files
+          # would carry the wrong name.
+          $encoded = Get-ChildItem $app -Recurse -File | Where-Object { $_.Name -match '%[0-9A-Fa-f]{2}' }
+          if ($encoded) { throw "Kodlanmış dosya adları: $($encoded.Name -join ', ')" }
+          $manifest = Get-Content (Join-Path $app 'AppxManifest.xml') -Raw
+          if ($manifest -notmatch 'Name="ordaolmayanadam\.Postaci\.Dev"') { throw "Dev kimliği manifestte yok" }
+          if ($manifest -notmatch 'Version="1\.0\.${{ github.run_number }}\.0"') { throw "Paket sürümü çalışma numarasını almadı" }
+          $deps = New-Item -ItemType Directory (Join-Path $out 'Bagimliliklar')
+          Get-ChildItem packages -Recurse -Filter *.msix | Where-Object { $_.FullName -match '\\Dependencies\\x64\\' } | Copy-Item -Destination $deps
+          Copy-Item .github/dev-package/Kur.ps1 $out
+          "{0}: {1} dosya; bağımlılıklar: {2}" -f $msix.Name, (Get-ChildItem $app -Recurse -File).Count, ((Get-ChildItem $deps).Name -join ', ')
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Postaci-Dev-win-x64
+          path: dev-package/
+          retention-days: 7
+          if-no-files-found: error

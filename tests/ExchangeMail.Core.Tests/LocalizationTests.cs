@@ -145,6 +145,27 @@ public partial class LocalizationTests
     }
 
     [Fact]
+    public void A_span_of_days_names_a_shared_month_and_year_once()
+    {
+        var previous = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
+            Assert.Equal("23–29 Kasım 2026", MailFormat.DayRange(new(2026, 11, 23), new(2026, 11, 29)));
+            Assert.Equal("30 Kasım – 6 Aralık 2026", MailFormat.DayRange(new(2026, 11, 30), new(2026, 12, 6)));
+            Assert.Equal("28 Aralık 2026 – 3 Ocak 2027", MailFormat.DayRange(new(2026, 12, 28), new(2027, 1, 3)));
+
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+            Assert.Equal("November 23–29, 2026", MailFormat.DayRange(new(2026, 11, 23), new(2026, 11, 29)));
+            Assert.Equal("November 30 – December 6, 2026", MailFormat.DayRange(new(2026, 11, 30), new(2026, 12, 6)));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+    }
+
+    [Fact]
     public void Changing_the_language_asks_for_a_restart()
     {
         var session = new MailSession(new FakeEwsServer().CreateClient(), new AccountSettings { Email = "ben@sirket.com" });

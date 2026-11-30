@@ -997,11 +997,32 @@
   <data name="Notification_NewMessages_One" xml:space="preserve">
     <value>{0} yeni ileti</value>
   </data>
+  <data name="Person_AutomaticReply" xml:space="preserve">
+    <value>Otomatik yanıt</value>
+  </data>
+  <data name="Person_AutomaticReplyUntil" xml:space="preserve">
+    <value>Otomatik yanıt · {0} tarihine kadar</value>
+  </data>
+  <data name="Person_BusyRestOfDay" xml:space="preserve">
+    <value>Gün sonuna kadar meşgul</value>
+  </data>
+  <data name="Person_BusyUntil" xml:space="preserve">
+    <value>Şu an meşgul · {0} sonrası müsait</value>
+  </data>
   <data name="Person_CopyAddress" xml:space="preserve">
     <value>Adresi kopyala</value>
   </data>
   <data name="Person_DirectReports" xml:space="preserve">
     <value>Doğrudan bağlı çalışanlar ({0})</value>
+  </data>
+  <data name="Person_FreeRestOfDay" xml:space="preserve">
+    <value>Gün sonuna kadar müsait</value>
+  </data>
+  <data name="Person_FreeThenMeeting" xml:space="preserve">
+    <value>Şu an müsait · sıradaki toplantı {0}</value>
+  </data>
+  <data name="Person_FreeThenOof" xml:space="preserve">
+    <value>Şu an müsait · {0} sonrası ofis dışında</value>
   </data>
   <data name="Person_LoadFailed" xml:space="preserve">
     <value>Kişi bilgileri alınamadı: {0}</value>
@@ -1009,11 +1030,23 @@
   <data name="Person_Loading" xml:space="preserve">
     <value>Yükleniyor…</value>
   </data>
+  <data name="Person_Members" xml:space="preserve">
+    <value>Üyeler ({0})</value>
+  </data>
+  <data name="Person_MoreMembers" xml:space="preserve">
+    <value>ve {0} üye daha</value>
+  </data>
   <data name="Person_NotInDirectory" xml:space="preserve">
     <value>Bu adres şirket rehberinde yok.</value>
   </data>
   <data name="Person_Office" xml:space="preserve">
     <value>Ofis</value>
+  </data>
+  <data name="Person_OofToday" xml:space="preserve">
+    <value>Bugün ofis dışında</value>
+  </data>
+  <data name="Person_OofUntil" xml:space="preserve">
+    <value>Ofis dışında · {0} sonrası müsait</value>
   </data>
   <data name="Person_Organization" xml:space="preserve">
     <value>Kuruluş</value>
@@ -1419,5 +1452,236 @@
   </data>
   <data name="Tray_UnreadTooltip_One" xml:space="preserve">
     <value>{0} – {1} okunmamış ileti</value>
+  </data>
+  <data name="ColorSet_BadColor" xml:space="preserve">
+    <value>{0} bir #RRGGBB rengi değil.</value>
+  </data>
+  <data name="ColorSet_NotAnObject" xml:space="preserve">
+    <value>Renk seti bir JSON nesnesi olmalı.</value>
+  </data>
+  <data name="ColorSet_ThemeNotAnObject" xml:space="preserve">
+    <value>{0} bir JSON nesnesi olmalı.</value>
+  </data>
+  <data name="ColorSet_BrokenJson" xml:space="preserve">
+    <value>Dosya geçerli bir JSON değil: {0}</value>
+  </data>
+  <data name="ColorSet_TooLarge" xml:space="preserve">
+    <value>Dosya bir renk seti için çok büyük.</value>
+  </data>
+  <data name="Settings_ColorSet" xml:space="preserve">
+    <value>Renk seti</value>
+  </data>
+  <data name="Settings_ColorSetHint" xml:space="preserve">
+    <value>Vurgu, takvim durumları ve ileti zemini</value>
+  </data>
+  <data name="Settings_ColorSetUnnamed" xml:space="preserve">
+    <value>Renk seti</value>
+  </data>
+  <data name="Settings_ColorSetCopy" xml:space="preserve">
+    <value>{0} (özel)</value>
+  </data>
+  <data name="Settings_ColorSetCopyNumbered" xml:space="preserve">
+    <value>{0} (özel {1})</value>
+  </data>
+  <data name="Settings_ColorSetLight" xml:space="preserve">
+    <value>Açık</value>
+  </data>
+  <data name="Settings_ColorSetDark" xml:space="preserve">
+    <value>Koyu</value>
+  </data>
+  <data name="Settings_ColorAccent" xml:space="preserve">
+    <value>Vurgu</value>
+  </data>
+  <data name="Settings_ColorStatusBusy" xml:space="preserve">
+    <value>Meşgul</value>
+  </data>
+  <data name="Settings_ColorStatusTentative" xml:space="preserve">
+    <value>Belirsiz</value>
+  </data>
+  <data name="Settings_ColorStatusAway" xml:space="preserve">
+    <value>Ofis dışı</value>
+  </data>
+  <data name="Settings_ColorStatusFree" xml:space="preserve">
+    <value>Müsait</value>
+  </data>
+  <data name="Settings_ColorStatusCancelled" xml:space="preserve">
+    <value>İptal</value>
+  </data>
+  <data name="Settings_ColorImportance" xml:space="preserve">
+    <value>Yüksek önem</value>
+  </data>
+  <data name="Settings_ColorNowLine" xml:space="preserve">
+    <value>Şimdi çizgisi</value>
+  </data>
+  <data name="Settings_ColorMessageBackground" xml:space="preserve">
+    <value>İleti zemini</value>
+  </data>
+  <data name="Settings_ColorUseWindowsAccent" xml:space="preserve">
+    <value>Windows vurgusunu kullan</value>
+  </data>
+  <data name="Settings_ColorWindowsAccent" xml:space="preserve">
+    <value>Windows vurgusu</value>
+  </data>
+  <data name="Settings_ColorReadable" xml:space="preserve">
+    <value>Okunur ({0} : 1)</value>
+  </data>
+  <data name="Settings_ColorHardToRead" xml:space="preserve">
+    <value>Zor okunur ({0} : 1); en az {1} : 1 önerilir.</value>
+  </data>
+  <data name="Settings_ColorSampleButton" xml:space="preserve">
+    <value>Gönder</value>
+  </data>
+  <data name="Settings_ColorSampleDarkPage" xml:space="preserve">
+    <value>Koyu zemin</value>
+  </data>
+  <data name="Settings_ColorSetImport" xml:space="preserve">
+    <value>İçe aktar…</value>
+  </data>
+  <data name="Settings_ColorSetExport" xml:space="preserve">
+    <value>Dışa aktar…</value>
+  </data>
+  <data name="Settings_ColorSetDelete" xml:space="preserve">
+    <value>Sil</value>
+  </data>
+  <data name="Settings_ColorSetDeleteConfirm" xml:space="preserve">
+    <value>&quot;{0}&quot; renk seti silinsin mi?</value>
+  </data>
+  <data name="Settings_ColorSetImportFailed" xml:space="preserve">
+    <value>Renk seti okunamadı: {0}</value>
+  </data>
+  <data name="Settings_ColorSetExportFailed" xml:space="preserve">
+    <value>Renk seti kaydedilemedi: {0}</value>
+  </data>
+  <data name="Settings_ColorSetHighContrast" xml:space="preserve">
+    <value>Yüksek karşıtlık temasında renk seti kullanılmaz; Windows&apos;un renkleri geçerlidir.</value>
+  </data>
+  <data name="Settings_ColorSetDeleteFailed" xml:space="preserve">
+    <value>Renk seti silinemedi: {0}</value>
+  </data>
+  <data name="Settings_Search" xml:space="preserve">
+    <value>Ayar ara</value>
+  </data>
+  <data name="Settings_SearchNoResults" xml:space="preserve">
+    <value>Sonuç yok</value>
+  </data>
+  <data name="Compose_AttachmentReminderTitle" xml:space="preserve">
+    <value>Ek eklemeyi unuttun mu?</value>
+  </data>
+  <data name="Compose_AttachmentReminderText" xml:space="preserve">
+    <value>İletinde &quot;{0}&quot; yazıyor ama ek yok.</value>
+  </data>
+  <data name="Compose_AddAttachment" xml:space="preserve">
+    <value>Ek ekle…</value>
+  </data>
+  <data name="Compose_SendAnyway" xml:space="preserve">
+    <value>Yine de gönder</value>
+  </data>
+  <data name="Settings_AttachmentReminder" xml:space="preserve">
+    <value>Ek hatırlatması</value>
+  </data>
+  <data name="Settings_AttachmentReminderHint" xml:space="preserve">
+    <value>İleti bir eke değinip dosya içermiyorsa göndermeden önce sor</value>
+  </data>
+  <data name="Settings_QuietHours" xml:space="preserve">
+    <value>Sessiz saatler</value>
+  </data>
+  <data name="Settings_QuietHoursHint" xml:space="preserve">
+    <value>Bu zamanlarda yeni posta bildirimi gösterme; etkinlik hatırlatmaları yine gelir</value>
+  </data>
+  <data name="Settings_QuietRange" xml:space="preserve">
+    <value>Saat aralığı</value>
+  </data>
+  <data name="Settings_QuietRangeHint" xml:space="preserve">
+    <value>Bitiş başlangıçtan önceyse gece yarısını aşar</value>
+  </data>
+  <data name="Settings_QuietFrom" xml:space="preserve">
+    <value>Sessiz saatlerin başlangıcı</value>
+  </data>
+  <data name="Settings_QuietTo" xml:space="preserve">
+    <value>Sessiz saatlerin bitişi</value>
+  </data>
+  <data name="Settings_QuietWeekends" xml:space="preserve">
+    <value>Hafta sonu sessiz</value>
+  </data>
+  <data name="Settings_QuietInMeetings" xml:space="preserve">
+    <value>Toplantıdayken sessiz</value>
+  </data>
+  <data name="Settings_QuietInMeetingsHint" xml:space="preserve">
+    <value>Takvimde meşgul ya da dışarıda olduğun sürece</value>
+  </data>
+  <data name="Settings_NotifyHighImportance" xml:space="preserve">
+    <value>Yüksek önemli iletiler yine bildirilsin</value>
+  </data>
+  <data name="MailTips_Invalid" xml:space="preserve">
+    <value>{0} adresi bulunamadı.</value>
+  </data>
+  <data name="MailTips_Restricted" xml:space="preserve">
+    <value>{0} adresine gönderme yetkin yok.</value>
+  </data>
+  <data name="MailTips_MailboxFull" xml:space="preserve">
+    <value>{0} posta kutusu dolu; ileti ulaşmayabilir.</value>
+  </data>
+  <data name="MailTips_TooLarge" xml:space="preserve">
+    <value>İleti {0} için çok büyük (en çok {1}).</value>
+  </data>
+  <data name="MailTips_AutoReply" xml:space="preserve">
+    <value>{0} otomatik yanıt veriyor: &quot;{1}&quot;</value>
+  </data>
+  <data name="MailTips_AutoReplyUntil" xml:space="preserve">
+    <value>{0} otomatik yanıt veriyor (bitiş {1}): &quot;{2}&quot;</value>
+  </data>
+  <data name="MailTips_ExternalOne" xml:space="preserve">
+    <value>{0} kurum dışında.</value>
+  </data>
+  <data name="MailTips_ExternalInList" xml:space="preserve">
+    <value>{0} listesinde {1} kurum dışı kişi var.</value>
+  </data>
+  <data name="MailTips_LargeAudience" xml:space="preserve">
+    <value>{0} {1} kişiye gidiyor.</value>
+  </data>
+  <data name="MailTips_Moderated" xml:space="preserve">
+    <value>{0} adresine giden iletiler bir yöneticinin onayından geçer.</value>
+  </data>
+  <data name="MailTips_Custom" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="MailTips_More" xml:space="preserve">
+    <value>+{0} uyarı daha</value>
+  </data>
+  <data name="MailTips_Title" xml:space="preserve">
+    <value>Alıcılar hakkında</value>
+  </data>
+  <data name="Prep_Accepted" xml:space="preserve">
+    <value>{0} kabul</value>
+  </data>
+  <data name="Prep_Tentative" xml:space="preserve">
+    <value>{0} belirsiz</value>
+  </data>
+  <data name="Prep_NoResponse" xml:space="preserve">
+    <value>{0} yanıt yok</value>
+  </data>
+  <data name="Prep_Declined" xml:space="preserve">
+    <value>{0} reddetti</value>
+  </data>
+  <data name="Prep_DeclinedBy" xml:space="preserve">
+    <value>Reddeden: {0}</value>
+  </data>
+  <data name="Prep_NoResponseFrom" xml:space="preserve">
+    <value>Yanıt yok: {0}</value>
+  </data>
+  <data name="Prep_Attendance" xml:space="preserve">
+    <value>Katılım</value>
+  </data>
+  <data name="Prep_Related" xml:space="preserve">
+    <value>İlgili iletiler</value>
+  </data>
+  <data name="Prep_Attachments" xml:space="preserve">
+    <value>Davetteki ekler</value>
+  </data>
+  <data name="Prep_Loading" xml:space="preserve">
+    <value>Yükleniyor…</value>
+  </data>
+  <data name="Reminder_Prepare" xml:space="preserve">
+    <value>Hazırlık</value>
   </data>
 </root>

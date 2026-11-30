@@ -569,6 +569,19 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>You, as the company directory lists you (name and photo); null when it doesn't or can't be reached.</summary>
+    public async Task<DirectoryPerson?> GetAccountPersonAsync()
+    {
+        try
+        {
+            return await Client.GetDirectoryPersonAsync(AccountEmail);
+        }
+        catch (EwsException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>A new message to <paramref name="address"/> (from a person card).</summary>
     public void NewMailTo(MailboxAddress address) =>
         RequestCompose(new ComposeViewModel(_session, ComposeMode.New, null) { To = ComposeViewModel.FormatRecipient(address) + "; " });
@@ -1025,10 +1038,14 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>Shows a message of the inbox, e.g. after its notification was clicked.</summary>
-    public async Task OpenInboxMessageAsync(string itemId)
+    public Task OpenInboxMessageAsync(string itemId) => OpenMessageAsync(itemId, WellKnownFolder.Inbox);
+
+    /// <summary>Shows a message of the inbox or another well-known folder (a meeting's related message in Sent Items).</summary>
+    public async Task OpenMessageAsync(string itemId, WellKnownFolder folderKind)
     {
-        if (Inbox is null) return;
-        await GoToInboxAsync();
+        if (Folders.FirstOrDefault(f => f.WellKnown == folderKind) is not { } folder) return;
+        if (SelectedFolder != folder) SelectedFolder = folder;
+        else if (IsSearchActive) await ClearSearchAsync();
 
         for (var i = 0; i < 100 && IsLoadingList; i++) await Task.Delay(100);
         MessageItemViewModel? Find() => Messages.FirstOrDefault(m => m.ItemIds.Any(i => i.Id == itemId));
