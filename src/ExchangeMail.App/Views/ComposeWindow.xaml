@@ -30,85 +30,71 @@
                 TextTrimming="CharacterEllipsis" />
         </Grid>
 
-        <CommandBar Grid.Row="1" HorizontalAlignment="Left" Background="Transparent" DefaultLabelPosition="Right">
-            <!--  The window's main action in the accent color (lightweight styling: only this button's brushes); high contrast keeps the system look.  -->
-            <AppBarButton Icon="Send" Label="{h:L Key=Compose_Send}" Command="{x:Bind ViewModel.SendCommand}">
-                <AppBarButton.Resources>
-                    <ResourceDictionary>
-                        <ResourceDictionary.ThemeDictionaries>
-                            <ResourceDictionary x:Key="Default">
-                                <StaticResource x:Key="AppBarButtonBackground" ResourceKey="AccentFillColorDefaultBrush" />
-                                <StaticResource x:Key="AppBarButtonBackgroundPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
-                                <StaticResource x:Key="AppBarButtonBackgroundPressed" ResourceKey="AccentFillColorTertiaryBrush" />
-                                <StaticResource x:Key="AppBarButtonBackgroundDisabled" ResourceKey="AccentFillColorDisabledBrush" />
-                                <StaticResource x:Key="AppBarButtonForeground" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
-                                <StaticResource x:Key="AppBarButtonForegroundPointerOver" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
-                                <StaticResource x:Key="AppBarButtonForegroundPressed" ResourceKey="TextOnAccentFillColorSecondaryBrush" />
-                                <StaticResource x:Key="AppBarButtonForegroundDisabled" ResourceKey="TextOnAccentFillColorDisabledBrush" />
-                            </ResourceDictionary>
-                            <ResourceDictionary x:Key="Light">
-                                <StaticResource x:Key="AppBarButtonBackground" ResourceKey="AccentFillColorDefaultBrush" />
-                                <StaticResource x:Key="AppBarButtonBackgroundPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
-                                <StaticResource x:Key="AppBarButtonBackgroundPressed" ResourceKey="AccentFillColorTertiaryBrush" />
-                                <StaticResource x:Key="AppBarButtonBackgroundDisabled" ResourceKey="AccentFillColorDisabledBrush" />
-                                <StaticResource x:Key="AppBarButtonForeground" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
-                                <StaticResource x:Key="AppBarButtonForegroundPointerOver" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
-                                <StaticResource x:Key="AppBarButtonForegroundPressed" ResourceKey="TextOnAccentFillColorSecondaryBrush" />
-                                <StaticResource x:Key="AppBarButtonForegroundDisabled" ResourceKey="TextOnAccentFillColorDisabledBrush" />
-                            </ResourceDictionary>
-                            <ResourceDictionary x:Key="HighContrast" />
-                        </ResourceDictionary.ThemeDictionaries>
-                    </ResourceDictionary>
-                </AppBarButton.Resources>
-                <AppBarButton.KeyboardAccelerators>
+        <!--
+            Send as the window's main button, an accent button like New mail and New event (32 px, the app's other
+            buttons' height); the rest stay on the toolbar, which moves them into "…" in a narrow window.
+        -->
+        <Grid Grid.Row="1" Padding="16,0,0,0" ColumnSpacing="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button VerticalAlignment="Center" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.SendCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE724;" FontSize="14" />
+                    <TextBlock Text="{h:L Key=Compose_Send}" />
+                </StackPanel>
+                <Button.KeyboardAccelerators>
                     <KeyboardAccelerator Key="Enter" Modifiers="Control" />
-                </AppBarButton.KeyboardAccelerators>
-            </AppBarButton>
-            <AppBarSeparator />
-            <AppBarButton Icon="Attach" Label="{h:L Key=Compose_Attach}" Click="OnAttachClick" />
-            <AppBarButton Icon="Save" Label="{h:L Key=Compose_SaveDraft}" Command="{x:Bind ViewModel.SaveDraftCommand}">
-                <AppBarButton.KeyboardAccelerators>
-                    <KeyboardAccelerator Key="S" Modifiers="Control" />
-                </AppBarButton.KeyboardAccelerators>
-            </AppBarButton>
-            <!--
-                On: a light fill instead of the accent, and the exclamation mark in the red of the message list's, so the
-                state reads from the mark (lightweight styling of this button only; high contrast keeps the system look).
-            -->
-            <AppBarToggleButton Label="{h:L Key=Mail_HighImportance}" IsChecked="{x:Bind ViewModel.IsHighImportance, Mode=TwoWay}">
-                <AppBarToggleButton.Resources>
-                    <ResourceDictionary>
-                        <ResourceDictionary.ThemeDictionaries>
-                            <ResourceDictionary x:Key="Default">
-                                <StaticResource x:Key="AppBarToggleButtonBackgroundChecked" ResourceKey="SubtleFillColorSecondaryBrush" />
-                                <StaticResource x:Key="AppBarToggleButtonBackgroundCheckedPointerOver" ResourceKey="SubtleFillColorTertiaryBrush" />
-                                <StaticResource x:Key="AppBarToggleButtonBackgroundCheckedPressed" ResourceKey="SubtleFillColorSecondaryBrush" />
-                                <StaticResource x:Key="AppBarToggleButtonForegroundChecked" ResourceKey="TextFillColorPrimaryBrush" />
-                                <StaticResource x:Key="AppBarToggleButtonForegroundCheckedPointerOver" ResourceKey="TextFillColorPrimaryBrush" />
-                                <StaticResource x:Key="AppBarToggleButtonForegroundCheckedPressed" ResourceKey="TextFillColorSecondaryBrush" />
-                            </ResourceDictionary>
-                            <ResourceDictionary x:Key="Light">
-                                <StaticResource x:Key="AppBarToggleButtonBackgroundChecked" ResourceKey="SubtleFillColorSecondaryBrush" />
-                                <StaticResource x:Key="AppBarToggleButtonBackgroundCheckedPointerOver" ResourceKey="SubtleFillColorTertiaryBrush" />
-                                <StaticResource x:Key="AppBarToggleButtonBackgroundCheckedPressed" ResourceKey="SubtleFillColorSecondaryBrush" />
-                                <StaticResource x:Key="AppBarToggleButtonForegroundChecked" ResourceKey="TextFillColorPrimaryBrush" />
-                                <StaticResource x:Key="AppBarToggleButtonForegroundCheckedPointerOver" ResourceKey="TextFillColorPrimaryBrush" />
-                                <StaticResource x:Key="AppBarToggleButtonForegroundCheckedPressed" ResourceKey="TextFillColorSecondaryBrush" />
-                            </ResourceDictionary>
-                            <ResourceDictionary x:Key="HighContrast" />
-                        </ResourceDictionary.ThemeDictionaries>
-                    </ResourceDictionary>
-                </AppBarToggleButton.Resources>
-                <AppBarToggleButton.Icon>
-                    <FontIcon Glyph="&#xE8C9;" Style="{x:Bind h:Ui.ImportanceIconStyle(ViewModel.IsHighImportance), Mode=OneWay}" />
-                </AppBarToggleButton.Icon>
-            </AppBarToggleButton>
-            <AppBarToggleButton Label="{h:L Key=Compose_Bcc}" IsChecked="{x:Bind ViewModel.ShowBcc, Mode=TwoWay}">
-                <AppBarToggleButton.Icon>
-                    <FontIcon Glyph="&#xE716;" />
-                </AppBarToggleButton.Icon>
-            </AppBarToggleButton>
-        </CommandBar>
+                </Button.KeyboardAccelerators>
+            </Button>
+            <CommandBar Grid.Column="1" HorizontalAlignment="Left" Background="Transparent" DefaultLabelPosition="Right">
+                <AppBarSeparator />
+                <AppBarButton Icon="Attach" Label="{h:L Key=Compose_Attach}" Click="OnAttachClick" />
+                <AppBarButton Icon="Save" Label="{h:L Key=Compose_SaveDraft}" Command="{x:Bind ViewModel.SaveDraftCommand}">
+                    <AppBarButton.KeyboardAccelerators>
+                        <KeyboardAccelerator Key="S" Modifiers="Control" />
+                    </AppBarButton.KeyboardAccelerators>
+                </AppBarButton>
+                <!--
+                    On: a light fill instead of the accent, and the exclamation mark in the red of the message list's, so the
+                    state reads from the mark (lightweight styling of this button only; high contrast keeps the system look).
+                -->
+                <AppBarToggleButton Label="{h:L Key=Mail_HighImportance}" IsChecked="{x:Bind ViewModel.IsHighImportance, Mode=TwoWay}">
+                    <AppBarToggleButton.Resources>
+                        <ResourceDictionary>
+                            <ResourceDictionary.ThemeDictionaries>
+                                <ResourceDictionary x:Key="Default">
+                                    <StaticResource x:Key="AppBarToggleButtonBackgroundChecked" ResourceKey="SubtleFillColorSecondaryBrush" />
+                                    <StaticResource x:Key="AppBarToggleButtonBackgroundCheckedPointerOver" ResourceKey="SubtleFillColorTertiaryBrush" />
+                                    <StaticResource x:Key="AppBarToggleButtonBackgroundCheckedPressed" ResourceKey="SubtleFillColorSecondaryBrush" />
+                                    <StaticResource x:Key="AppBarToggleButtonForegroundChecked" ResourceKey="TextFillColorPrimaryBrush" />
+                                    <StaticResource x:Key="AppBarToggleButtonForegroundCheckedPointerOver" ResourceKey="TextFillColorPrimaryBrush" />
+                                    <StaticResource x:Key="AppBarToggleButtonForegroundCheckedPressed" ResourceKey="TextFillColorSecondaryBrush" />
+                                </ResourceDictionary>
+                                <ResourceDictionary x:Key="Light">
+                                    <StaticResource x:Key="AppBarToggleButtonBackgroundChecked" ResourceKey="SubtleFillColorSecondaryBrush" />
+                                    <StaticResource x:Key="AppBarToggleButtonBackgroundCheckedPointerOver" ResourceKey="SubtleFillColorTertiaryBrush" />
+                                    <StaticResource x:Key="AppBarToggleButtonBackgroundCheckedPressed" ResourceKey="SubtleFillColorSecondaryBrush" />
+                                    <StaticResource x:Key="AppBarToggleButtonForegroundChecked" ResourceKey="TextFillColorPrimaryBrush" />
+                                    <StaticResource x:Key="AppBarToggleButtonForegroundCheckedPointerOver" ResourceKey="TextFillColorPrimaryBrush" />
+                                    <StaticResource x:Key="AppBarToggleButtonForegroundCheckedPressed" ResourceKey="TextFillColorSecondaryBrush" />
+                                </ResourceDictionary>
+                                <ResourceDictionary x:Key="HighContrast" />
+                            </ResourceDictionary.ThemeDictionaries>
+                        </ResourceDictionary>
+                    </AppBarToggleButton.Resources>
+                    <AppBarToggleButton.Icon>
+                        <FontIcon Glyph="&#xE8C9;" Style="{x:Bind h:Ui.ImportanceIconStyle(ViewModel.IsHighImportance), Mode=OneWay}" />
+                    </AppBarToggleButton.Icon>
+                </AppBarToggleButton>
+                <AppBarToggleButton Label="{h:L Key=Compose_Bcc}" IsChecked="{x:Bind ViewModel.ShowBcc, Mode=TwoWay}">
+                    <AppBarToggleButton.Icon>
+                        <FontIcon Glyph="&#xE716;" />
+                    </AppBarToggleButton.Icon>
+                </AppBarToggleButton>
+            </CommandBar>
+        </Grid>
 
         <StackPanel Grid.Row="2" Padding="16,0" Spacing="8">
             <ProgressBar IsIndeterminate="True" Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
