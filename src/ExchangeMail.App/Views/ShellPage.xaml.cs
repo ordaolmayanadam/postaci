@@ -141,11 +141,41 @@ public sealed partial class ShellPage : Page
         if (_session is not null) _session.Preferences.PropertyChanged -= OnPreferenceChanged;
     }
 
-    private void OnNewMailArrived(object? sender, IReadOnlyList<ExchangeMail.Core.Models.MailSummary> items)
+    private async void OnNewMailArrived(object? sender, IReadOnlyList<ExchangeMail.Core.Models.MailSummary> items)
     {
-        var show = _session?.Preferences.ShowNotifications == true;
-        Diagnostics.Log($"New mail in the inbox: {items.Count}, notification {(show ? "shown" : "off in Settings")}");
-        if (show) App.Notifications.ShowNewMail(items);
+        if (_session?.Preferences is not { } preferences) return;
+        if (!preferences.ShowNotifications)
+        {
+            Diagnostics.Log($"New mail in the inbox: {items.Count}, notification off in Settings");
+            return;
+        }
+        var now = DateTime.Now;
+        var busy = QuietHours.NeedsCalendar(preferences, now) ? await IsBusyNowAsync() : null;
+        var quiet = QuietHours.IsQuiet(preferences, now, busy);
+        var shown = QuietHours.ToNotify(items, quiet, preferences.NotifyHighImportance);
+        Diagnostics.Log($"New mail in the inbox: {items.Count}, notification for {shown.Count}{(quiet ? " (quiet hours)" : "")}");
+        if (shown.Count > 0) App.Notifications.ShowNewMail(shown);
+    }
+
+    // Whether the calendar shows the user busy now, asked at most every 5 minutes; null when it could not be asked.
+    private (DateTimeOffset At, bool Busy)? _busyNow;
+
+    private async Task<bool?> IsBusyNowAsync()
+    {
+        var now = DateTimeOffset.Now;
+        if (_busyNow is { } known && now - known.At < TimeSpan.FromMinutes(5)) return known.Busy;
+        try
+        {
+            var events = await _session!.Client.FindAppointmentsAsync(now, now.AddMinutes(1));
+            var busy = QuietHours.IsBusy(events, now);
+            _busyNow = (now, busy);
+            return busy;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Diagnostics.Log("Quiet hours: calendar", ex);
+            return null;
+        }
     }
 
     private void OnMailPropertyChanged(object? sender, PropertyChangedEventArgs e)

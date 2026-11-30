@@ -1582,4 +1582,34 @@
   <data name="Settings_AttachmentReminderHint" xml:space="preserve">
     <value>İleti bir eke değinip dosya içermiyorsa göndermeden önce sor</value>
   </data>
+  <data name="Settings_QuietHours" xml:space="preserve">
+    <value>Sessiz saatler</value>
+  </data>
+  <data name="Settings_QuietHoursHint" xml:space="preserve">
+    <value>Bu zamanlarda yeni posta bildirimi gösterme; etkinlik hatırlatmaları yine gelir</value>
+  </data>
+  <data name="Settings_QuietRange" xml:space="preserve">
+    <value>Saat aralığı</value>
+  </data>
+  <data name="Settings_QuietRangeHint" xml:space="preserve">
+    <value>Bitiş başlangıçtan önceyse gece yarısını aşar</value>
+  </data>
+  <data name="Settings_QuietFrom" xml:space="preserve">
+    <value>Sessiz saatlerin başlangıcı</value>
+  </data>
+  <data name="Settings_QuietTo" xml:space="preserve">
+    <value>Sessiz saatlerin bitişi</value>
+  </data>
+  <data name="Settings_QuietWeekends" xml:space="preserve">
+    <value>Hafta sonu sessiz</value>
+  </data>
+  <data name="Settings_QuietInMeetings" xml:space="preserve">
+    <value>Toplantıdayken sessiz</value>
+  </data>
+  <data name="Settings_QuietInMeetingsHint" xml:space="preserve">
+    <value>Takvimde meşgul ya da dışarıda olduğun sürece</value>
+  </data>
+  <data name="Settings_NotifyHighImportance" xml:space="preserve">
+    <value>Yüksek önemli iletiler yine bildirilsin</value>
+  </data>
 </root>

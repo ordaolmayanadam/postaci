@@ -75,6 +75,20 @@ public sealed partial class UserPreferences : ObservableObject
     /// <summary>The message list groups mail by conversation.</summary>
     [ObservableProperty] private bool _conversationView;
 
+    /// <summary>Quiet hours: no new mail notification between <see cref="QuietStart"/> and <see cref="QuietEnd"/> ("HH:mm").</summary>
+    [ObservableProperty] private bool _quietHoursEnabled;
+    [ObservableProperty] private string _quietStart = "18:00";
+    [ObservableProperty] private string _quietEnd = "09:00";
+
+    /// <summary>No new mail notification on Saturday and Sunday.</summary>
+    [ObservableProperty] private bool _quietWeekends;
+
+    /// <summary>No new mail notification while the calendar shows the user busy or away.</summary>
+    [ObservableProperty] private bool _quietInMeetings;
+
+    /// <summary>High importance mail is notified also during quiet times.</summary>
+    [ObservableProperty] private bool _notifyHighImportance = true;
+
     /// <summary>Before sending, ask when the message promises an attachment ("ekte", "attached") but has none.</summary>
     [ObservableProperty] private bool _attachmentReminder = true;
 

@@ -201,6 +201,57 @@
                         OnContent="{h:L Key=Common_On}" />
                 </toolkit:SettingsCard>
 
+                <!--  Quiet hours: only new mail notifications; mail still arrives and reminders still show.  -->
+                <toolkit:SettingsExpander
+                    Header="{h:L Key=Settings_QuietHours}"
+                    Description="{h:L Key=Settings_QuietHoursHint}"
+                    IsEnabled="{x:Bind ViewModel.ShowNotifications, Mode=OneWay}">
+                    <toolkit:SettingsExpander.HeaderIcon>
+                        <FontIcon Glyph="&#xE708;" />
+                    </toolkit:SettingsExpander.HeaderIcon>
+                    <toolkit:SettingsExpander.Items>
+                        <toolkit:SettingsCard Header="{h:L Key=Settings_QuietRange}" Description="{h:L Key=Settings_QuietRangeHint}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TimePicker
+                                    AutomationProperties.Name="{h:L Key=Settings_QuietFrom}"
+                                    ClockIdentifier="24HourClock"
+                                    IsEnabled="{x:Bind ViewModel.QuietHoursEnabled, Mode=OneWay}"
+                                    MinuteIncrement="15"
+                                    Time="{x:Bind ViewModel.QuietStartTime, Mode=TwoWay}" />
+                                <TimePicker
+                                    AutomationProperties.Name="{h:L Key=Settings_QuietTo}"
+                                    ClockIdentifier="24HourClock"
+                                    IsEnabled="{x:Bind ViewModel.QuietHoursEnabled, Mode=OneWay}"
+                                    MinuteIncrement="15"
+                                    Time="{x:Bind ViewModel.QuietEndTime, Mode=TwoWay}" />
+                                <ToggleSwitch
+                                    AutomationProperties.Name="{h:L Key=Settings_QuietRange}"
+                                    IsOn="{x:Bind ViewModel.QuietHoursEnabled, Mode=TwoWay}"
+                                    OffContent="{h:L Key=Common_Off}"
+                                    OnContent="{h:L Key=Common_On}" />
+                            </StackPanel>
+                        </toolkit:SettingsCard>
+                        <toolkit:SettingsCard Header="{h:L Key=Settings_QuietWeekends}">
+                            <ToggleSwitch
+                                IsOn="{x:Bind ViewModel.QuietWeekends, Mode=TwoWay}"
+                                OffContent="{h:L Key=Common_Off}"
+                                OnContent="{h:L Key=Common_On}" />
+                        </toolkit:SettingsCard>
+                        <toolkit:SettingsCard Header="{h:L Key=Settings_QuietInMeetings}" Description="{h:L Key=Settings_QuietInMeetingsHint}">
+                            <ToggleSwitch
+                                IsOn="{x:Bind ViewModel.QuietInMeetings, Mode=TwoWay}"
+                                OffContent="{h:L Key=Common_Off}"
+                                OnContent="{h:L Key=Common_On}" />
+                        </toolkit:SettingsCard>
+                        <toolkit:SettingsCard Header="{h:L Key=Settings_NotifyHighImportance}">
+                            <ToggleSwitch
+                                IsOn="{x:Bind ViewModel.NotifyHighImportance, Mode=TwoWay}"
+                                OffContent="{h:L Key=Common_Off}"
+                                OnContent="{h:L Key=Common_On}" />
+                        </toolkit:SettingsCard>
+                    </toolkit:SettingsExpander.Items>
+                </toolkit:SettingsExpander>
+
                 <toolkit:SettingsCard Header="{h:L Key=Settings_AttachmentReminder}" Description="{h:L Key=Settings_AttachmentReminderHint}">
                     <toolkit:SettingsCard.HeaderIcon>
                         <FontIcon Glyph="&#xE723;" />

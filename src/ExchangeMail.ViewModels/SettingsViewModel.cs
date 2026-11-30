@@ -176,6 +176,50 @@ public sealed partial class SettingsViewModel : ObservableObject
         set => Preferences.ShowNotifications = value;
     }
 
+    public bool QuietHoursEnabled
+    {
+        get => Preferences.QuietHoursEnabled;
+        set => Preferences.QuietHoursEnabled = value;
+    }
+
+    /// <summary>Start of the quiet hours for the time picker (stored as "HH:mm").</summary>
+    public TimeSpan QuietStartTime
+    {
+        get => ParseTime(Preferences.QuietStart, 18);
+        set => Preferences.QuietStart = FormatTime(value);
+    }
+
+    public TimeSpan QuietEndTime
+    {
+        get => ParseTime(Preferences.QuietEnd, 9);
+        set => Preferences.QuietEnd = FormatTime(value);
+    }
+
+    public bool QuietWeekends
+    {
+        get => Preferences.QuietWeekends;
+        set => Preferences.QuietWeekends = value;
+    }
+
+    public bool QuietInMeetings
+    {
+        get => Preferences.QuietInMeetings;
+        set => Preferences.QuietInMeetings = value;
+    }
+
+    public bool NotifyHighImportance
+    {
+        get => Preferences.NotifyHighImportance;
+        set => Preferences.NotifyHighImportance = value;
+    }
+
+    private static TimeSpan ParseTime(string text, int fallbackHour) =>
+        TimeOnly.TryParseExact(text, "HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var t)
+            ? t.ToTimeSpan() : TimeSpan.FromHours(fallbackHour);
+
+    private static string FormatTime(TimeSpan time) =>
+        TimeOnly.FromTimeSpan(new TimeSpan(time.Hours, time.Minutes, 0)).ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+
     public bool AttachmentReminder
     {
         get => Preferences.AttachmentReminder;
@@ -334,6 +378,12 @@ public sealed partial class SettingsViewModel : ObservableObject
             case nameof(UserPreferences.SignatureHtml): OnPropertyChanged(nameof(SignatureHtml)); break;
             case nameof(UserPreferences.ShowNotifications): OnPropertyChanged(nameof(ShowNotifications)); break;
             case nameof(UserPreferences.AttachmentReminder): OnPropertyChanged(nameof(AttachmentReminder)); break;
+            case nameof(UserPreferences.QuietHoursEnabled): OnPropertyChanged(nameof(QuietHoursEnabled)); break;
+            case nameof(UserPreferences.QuietStart): OnPropertyChanged(nameof(QuietStartTime)); break;
+            case nameof(UserPreferences.QuietEnd): OnPropertyChanged(nameof(QuietEndTime)); break;
+            case nameof(UserPreferences.QuietWeekends): OnPropertyChanged(nameof(QuietWeekends)); break;
+            case nameof(UserPreferences.QuietInMeetings): OnPropertyChanged(nameof(QuietInMeetings)); break;
+            case nameof(UserPreferences.NotifyHighImportance): OnPropertyChanged(nameof(NotifyHighImportance)); break;
             case nameof(UserPreferences.ShowReminders): OnPropertyChanged(nameof(ShowReminders)); break;
             case nameof(UserPreferences.MeetingHosts): OnPropertyChanged(nameof(MeetingHosts)); break;
             case nameof(UserPreferences.MinimizeToTray): OnPropertyChanged(nameof(MinimizeToTray)); break;

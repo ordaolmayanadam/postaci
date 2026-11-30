@@ -1582,4 +1582,34 @@
   <data name="Settings_AttachmentReminderHint" xml:space="preserve">
     <value>Ask before sending when a message mentions an attachment but has none</value>
   </data>
+  <data name="Settings_QuietHours" xml:space="preserve">
+    <value>Quiet hours</value>
+  </data>
+  <data name="Settings_QuietHoursHint" xml:space="preserve">
+    <value>No new mail notifications at these times; event reminders still show</value>
+  </data>
+  <data name="Settings_QuietRange" xml:space="preserve">
+    <value>Time range</value>
+  </data>
+  <data name="Settings_QuietRangeHint" xml:space="preserve">
+    <value>An end before the start runs past midnight</value>
+  </data>
+  <data name="Settings_QuietFrom" xml:space="preserve">
+    <value>Start of quiet hours</value>
+  </data>
+  <data name="Settings_QuietTo" xml:space="preserve">
+    <value>End of quiet hours</value>
+  </data>
+  <data name="Settings_QuietWeekends" xml:space="preserve">
+    <value>Quiet on weekends</value>
+  </data>
+  <data name="Settings_QuietInMeetings" xml:space="preserve">
+    <value>Quiet during meetings</value>
+  </data>
+  <data name="Settings_QuietInMeetingsHint" xml:space="preserve">
+    <value>While the calendar shows you busy or away</value>
+  </data>
+  <data name="Settings_NotifyHighImportance" xml:space="preserve">
+    <value>Still notify about high importance mail</value>
+  </data>
 </root>
