@@ -146,7 +146,7 @@
                                         <ColumnDefinition Width="96" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <Rectangle Fill="{x:Bind h:Ui.Brush(StatusColor)}" RadiusX="2" RadiusY="2" />
+                                    <controls:StatusSwatch Status="{x:Bind Status}" />
                                     <TextBlock
                                         Grid.Column="1"
                                         Padding="0,2"
@@ -199,16 +199,17 @@
                     Label="{h:L Key=Meeting_Join}"
                     ToolTipService.ToolTip="{x:Bind ViewModel.Detail.JoinTooltip, Mode=OneWay, FallbackValue=''}"
                     Visibility="{x:Bind ViewModel.Detail.HasJoinUrl, Mode=OneWay, FallbackValue=Collapsed}" />
-                <AppBarButton Icon="Edit" Label="{h:L Key=Common_Edit}" Command="{x:Bind ViewModel.EditCommand}" />
-                <AppBarButton Icon="Accept" Label="{h:L Key=Meeting_Accept}" Command="{x:Bind ViewModel.RespondCommand}" CommandParameter="Accept" />
-                <AppBarButton Label="{h:L Key=Response_Tentative}" Command="{x:Bind ViewModel.RespondCommand}" CommandParameter="Tentative">
+                <!--  Event buttons appear with an event; a bar of disabled buttons over an empty pane is clutter.  -->
+                <AppBarButton Icon="Edit" Label="{h:L Key=Common_Edit}" Command="{x:Bind ViewModel.EditCommand}" Visibility="{x:Bind ViewModel.HasDetail, Mode=OneWay}" />
+                <AppBarButton Icon="Accept" Label="{h:L Key=Meeting_Accept}" Command="{x:Bind ViewModel.RespondCommand}" CommandParameter="Accept" Visibility="{x:Bind ViewModel.HasDetail, Mode=OneWay}" />
+                <AppBarButton Label="{h:L Key=Response_Tentative}" Command="{x:Bind ViewModel.RespondCommand}" CommandParameter="Tentative" Visibility="{x:Bind ViewModel.HasDetail, Mode=OneWay}">
                     <AppBarButton.Icon>
                         <FontIcon Glyph="&#xE9CE;" />
                     </AppBarButton.Icon>
                 </AppBarButton>
-                <AppBarButton Icon="Cancel" Label="{h:L Key=Meeting_Decline}" Command="{x:Bind ViewModel.RespondCommand}" CommandParameter="Decline" />
-                <AppBarSeparator />
-                <AppBarButton Icon="Delete" Label="{h:L Key=Calendar_DeleteOrCancel}" Command="{x:Bind ViewModel.DeleteCommand}" />
+                <AppBarButton Icon="Cancel" Label="{h:L Key=Meeting_Decline}" Command="{x:Bind ViewModel.RespondCommand}" CommandParameter="Decline" Visibility="{x:Bind ViewModel.HasDetail, Mode=OneWay}" />
+                <AppBarSeparator Visibility="{x:Bind ViewModel.HasDetail, Mode=OneWay}" />
+                <AppBarButton Icon="Delete" Label="{h:L Key=Calendar_DeleteOrCancel}" Command="{x:Bind ViewModel.DeleteCommand}" Visibility="{x:Bind ViewModel.HasDetail, Mode=OneWay}" />
             </CommandBar>
 
             <StackPanel

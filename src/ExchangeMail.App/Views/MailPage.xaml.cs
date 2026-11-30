@@ -147,6 +147,7 @@ public sealed partial class MailPage : Page
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
         UpdateListSkeleton();
         Bindings.Update();
+        _ = ShowAccountPictureAsync();
 
         try
         {
@@ -199,6 +200,25 @@ public sealed partial class MailPage : Page
         _ = ShowSenderPhotoAsync(detail);
     }
 
+    /// <summary>Your name (for the initials) and photo from the company directory, above the folders.</summary>
+    private async Task ShowAccountPictureAsync()
+    {
+        if (await ViewModel.GetAccountPersonAsync() is not { } person) return;
+        AccountPicture.DisplayName = person.DisplayName;
+        if (person.Photo is not { } photo) return;
+        try
+        {
+            using var stream = new MemoryStream(photo);
+            var image = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage { DecodePixelWidth = 64, DecodePixelType = Microsoft.UI.Xaml.Media.Imaging.DecodePixelType.Logical };
+            await image.SetSourceAsync(stream.AsRandomAccessStream());
+            AccountPicture.ProfilePicture = image;
+        }
+        catch (Exception)
+        {
+            // An unreadable photo keeps the initials.
+        }
+    }
+
     /// <summary>The sender's directory photo instead of initials, when the directory has one.</summary>
     private async Task ShowSenderPhotoAsync(MailDetail? detail)
     {
@@ -246,7 +266,7 @@ public sealed partial class MailPage : Page
 
     private void ShowPersonCard(MailboxAddress person, FrameworkElement anchor)
     {
-        var card = new PersonCardViewModel(ViewModel.Client);
+        var card = new PersonCardViewModel(ViewModel.Client, ViewModel.AccountEmail);
         // Popups don't inherit the window's theme; give the flyout the page's own.
         var theme = Ui.ThemeOf(this);
         var presenterStyle = new Style(typeof(FlyoutPresenter));

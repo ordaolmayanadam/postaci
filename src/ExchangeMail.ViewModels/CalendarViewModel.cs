@@ -83,7 +83,7 @@ public sealed partial class CalendarViewModel : ObservableObject
             {
                 CalendarRange.Day => start.ToString("D", culture),
                 CalendarRange.Month => start.ToString("Y", culture),
-                _ => $"{MailFormat.DayMonth(start)} – {MailFormat.DayMonthYear(end.AddDays(-1))}",
+                _ => MailFormat.DayRange(start, end.AddDays(-1)),
             };
         }
     }
@@ -464,18 +464,11 @@ public sealed class CalendarEntryViewModel(CalendarEvent e, DateTime day, bool s
     public string AccessibleName => AccessibleText.Join(Subject, DayHeader, TimeText, Location, ResponseText);
     public override string ToString() => AccessibleName;
 
-    /// <summary>Colour of the side bar: busy = accent, tentative = amber, free = grey, cancelled = red.</summary>
     /// <summary>Only your own appointments and meetings you organize can be changed.</summary>
     public bool CanEdit => (!Event.IsMeeting || Event.MyResponse == ResponseType.Organizer) && !Event.IsCancelled;
 
-    public string StatusColor => Event.IsCancelled ? "#C42B1C"
-        : Event.FreeBusy switch
-        {
-            FreeBusyStatus.Free => "#8A8A8A",
-            FreeBusyStatus.Tentative => "#C19C00",
-            FreeBusyStatus.OOF => "#8764B8",
-            _ => "#0F6CBD",
-        };
+    /// <summary>What the event's color shows: its free/busy, or cancelled.</summary>
+    public StatusKind Status => StatusKinds.Of(Event.FreeBusy, Event.IsCancelled);
 }
 
 public sealed partial class CalendarDetailViewModel(CalendarEventDetail detail, bool allowRemoteContent, bool isSeries = false, string? joinUrl = null)

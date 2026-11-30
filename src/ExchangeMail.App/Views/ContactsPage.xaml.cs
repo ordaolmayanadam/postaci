@@ -52,5 +52,11 @@ public sealed partial class ContactsPage : Page
         }
     }
 
+    private void OnSourceChanged(object sender, SelectionChangedEventArgs e)
+    {
+        // Also raised while the page is built, before it has a view model.
+        if (ViewModel is { } vm && sender is RadioButtons { SelectedIndex: >= 0 and var index }) vm.SourceIndex = index;
+    }
+
     private void OnErrorClosed(InfoBar sender, object args) => ViewModel.ErrorMessage = null;
 }

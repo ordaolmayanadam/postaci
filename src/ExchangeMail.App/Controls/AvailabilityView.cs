@@ -1,6 +1,7 @@
 using System.Globalization;
 using ExchangeMail.App.Helpers;
 using ExchangeMail.Core.Models;
+using ExchangeMail.ViewModels;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -16,10 +17,6 @@ public sealed partial class AvailabilityView : UserControl
     private const int LastHour = 20;
     private const double RowHeight = 24;
     private const double NameWidth = 170;
-
-    private static readonly SolidColorBrush TrackBrush = new(ColorHelper.FromArgb(0x20, 0x80, 0x80, 0x80));
-    private static readonly SolidColorBrush ProposalBrush = new(ColorHelper.FromArgb(0x30, 0x0F, 0x6C, 0xBD));
-    private static readonly SolidColorBrush ProposalEdge = new(ColorHelper.FromArgb(0xFF, 0x0F, 0x6C, 0xBD));
 
     private readonly Grid _grid = new() { ColumnSpacing = 8, RowSpacing = 4 };
 
@@ -69,7 +66,7 @@ public sealed partial class AvailabilityView : UserControl
             ToolTipService.SetToolTip(name, person.Error ?? person.Address);
             Place(name, row, 0);
 
-            var track = new Canvas { Background = TrackBrush };
+            var track = new Canvas { Style = Ui.AppStyle("AvailabilityTrackStyle") };
             var blocks = new List<(FrameworkElement Element, double From, double To)>();
             if (person.Error is not null)
             {
@@ -78,23 +75,20 @@ public sealed partial class AvailabilityView : UserControl
             }
             foreach (var busy in person.Busy)
             {
-                var rect = new Rectangle { Fill = Ui.Brush(StatusColor(busy.Status)), Height = RowHeight, RadiusX = 2, RadiusY = 2 };
+                var rect = new Rectangle { Fill = Palette.StatusBrush(StatusKinds.Of(busy.Status), this), Height = RowHeight, RadiusX = 2, RadiusY = 2 };
                 ToolTipService.SetToolTip(rect, $"{busy.Start.LocalDateTime.ToString("t", CultureInfo.CurrentCulture)} – {busy.End.LocalDateTime.ToString("t", CultureInfo.CurrentCulture)} · {StatusText(busy.Status)}");
                 track.Children.Add(rect);
                 blocks.Add((rect, Fraction(busy.Start.LocalDateTime), Fraction(busy.End.LocalDateTime)));
             }
             if (proposedStart is { } ps && proposedEnd is { } pe)
             {
-                var proposal = new Rectangle
+                // A faint accent fill under an accent outline; two shapes, so the fill alone can be translucent.
+                foreach (var style in new[] { "ProposalFillStyle", "ProposalEdgeStyle" })
                 {
-                    Fill = ProposalBrush,
-                    Stroke = ProposalEdge,
-                    StrokeThickness = 1.5,
-                    Height = RowHeight,
-                    IsHitTestVisible = false,
-                };
-                track.Children.Add(proposal);
-                blocks.Add((proposal, Fraction(ps.LocalDateTime), Fraction(pe.LocalDateTime)));
+                    var proposal = new Rectangle { Style = Ui.AppStyle(style), Height = RowHeight, IsHitTestVisible = false };
+                    track.Children.Add(proposal);
+                    blocks.Add((proposal, Fraction(ps.LocalDateTime), Fraction(pe.LocalDateTime)));
+                }
             }
             track.SizeChanged += (_, _) =>
             {
@@ -114,7 +108,7 @@ public sealed partial class AvailabilityView : UserControl
         foreach (var status in new[] { FreeBusyStatus.Busy, FreeBusyStatus.Tentative, FreeBusyStatus.OOF })
         {
             var item = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
-            item.Children.Add(new Rectangle { Width = 12, Height = 12, Fill = Ui.Brush(StatusColor(status)), RadiusX = 2, RadiusY = 2 });
+            item.Children.Add(new Rectangle { Width = 12, Height = 12, Fill = Palette.StatusBrush(StatusKinds.Of(status), this), RadiusX = 2, RadiusY = 2 });
             item.Children.Add(new TextBlock { Text = StatusText(status), FontSize = 11 * Ui.TextScale });
             legend.Children.Add(item);
         }
@@ -127,14 +121,6 @@ public sealed partial class AvailabilityView : UserControl
         Grid.SetColumn(element, column);
         _grid.Children.Add(element);
     }
-
-    private static string StatusColor(FreeBusyStatus status) => status switch
-    {
-        FreeBusyStatus.Tentative => "#C19C00",
-        FreeBusyStatus.OOF => "#8764B8",
-        FreeBusyStatus.WorkingElsewhere or FreeBusyStatus.NoData => "#8A8A8A",
-        _ => "#0F6CBD",
-    };
 
     private static string StatusText(FreeBusyStatus status) => status switch
     {

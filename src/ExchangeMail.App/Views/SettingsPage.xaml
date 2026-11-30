@@ -70,10 +70,13 @@
                             <ComboBoxItem Content="{h:L Key=Settings_MarkReadAfterDelay}" />
                             <ComboBoxItem Content="{h:L Key=Settings_MarkReadNever}" />
                         </ComboBox>
-                        <!--  Compact spin buttons keep the box as tall as the ComboBox next to it.  -->
+                        <!--
+                            Compact spin buttons keep the box as tall as the ComboBox next to it. Shown only for "After a
+                            delay": a disabled box beside the other choices only added clutter.
+                        -->
                         <NumberBox
                             Width="100"
-                            IsEnabled="{x:Bind ViewModel.IsDelayEnabled, Mode=OneWay}"
+                            Visibility="{x:Bind ViewModel.IsDelayEnabled, Mode=OneWay}"
                             Maximum="120"
                             Minimum="1"
                             PlaceholderText="{h:L Key=Settings_SecondsShort}"

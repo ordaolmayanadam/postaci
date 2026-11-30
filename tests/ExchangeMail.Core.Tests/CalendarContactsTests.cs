@@ -129,6 +129,23 @@ public class CalendarContactsTests
     }
 
     [Fact]
+    public async Task The_directory_tab_does_not_keep_the_contact_count()
+    {
+        var server = new FakeEwsServer().On("FindItem", Ok("FindItem", """
+            <m:RootFolder IndexedPagingOffset="1" TotalItemsInView="10" IncludesLastItemInRange="false"><t:Items>
+              <t:Contact><t:ItemId Id="C1" ChangeKey="c" /><t:DisplayName>Ayşe Kaya</t:DisplayName></t:Contact>
+            </t:Items></m:RootFolder>
+            """));
+        var vm = new ViewModels.ContactsViewModel(new ViewModels.MailSession(server.CreateClient(), new ViewModels.AccountSettings { Email = "ben@sirket.com" }));
+        await vm.InitializeAsync();
+        Assert.NotEqual("", vm.StatusText);
+
+        vm.SourceIndex = 1;
+
+        Assert.Equal("", vm.StatusText);
+    }
+
+    [Fact]
     public async Task FindContacts_requests_indexed_fields_and_parses_entries()
     {
         var server = new FakeEwsServer().On("FindItem", Ok("FindItem", """

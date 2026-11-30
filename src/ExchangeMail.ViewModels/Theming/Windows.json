@@ -1,0 +1,19 @@
+{
+  "name": "Windows",
+  "light": {
+    "statusBusy": "#0F6CBD",
+    "statusTentative": "#C19C00",
+    "statusAway": "#8764B8",
+    "statusFree": "#8A8A8A",
+    "statusCancelled": "#C42B1C",
+    "messageBackground": "#FFFFFF"
+  },
+  "dark": {
+    "statusBusy": "#0F6CBD",
+    "statusTentative": "#C19C00",
+    "statusAway": "#8764B8",
+    "statusFree": "#8A8A8A",
+    "statusCancelled": "#C42B1C",
+    "messageBackground": "#2C2C2C"
+  }
+}

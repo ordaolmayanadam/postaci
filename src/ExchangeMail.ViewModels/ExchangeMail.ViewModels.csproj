@@ -11,6 +11,10 @@
     <ProjectReference Include="..\ExchangeMail.Core\ExchangeMail.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!--  The built-in color set (see Theming/ColorSet).  -->
+    <EmbeddedResource Include="Theming\Windows.json" LogicalName="ExchangeMail.ViewModels.Theming.Windows.json" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="ExchangeMail.Core.Tests" />
   </ItemGroup>
   <ItemGroup>

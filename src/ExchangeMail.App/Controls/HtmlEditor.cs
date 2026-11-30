@@ -305,7 +305,7 @@ public sealed partial class HtmlEditor : UserControl
     {
         Width = 1,
         Margin = new Thickness(6, 6, 6, 6),
-        Background = new SolidColorBrush(ColorHelper.FromArgb(0x40, 0x80, 0x80, 0x80)),
+        Style = Helpers.Ui.AppStyle("EditorSeparatorStyle"),
     };
 
     private static string Json(string value) => JsonSerializer.Serialize(value);

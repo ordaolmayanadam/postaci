@@ -569,6 +569,19 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>You, as the company directory lists you (name and photo); null when it doesn't or can't be reached.</summary>
+    public async Task<DirectoryPerson?> GetAccountPersonAsync()
+    {
+        try
+        {
+            return await Client.GetDirectoryPersonAsync(AccountEmail);
+        }
+        catch (EwsException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>A new message to <paramref name="address"/> (from a person card).</summary>
     public void NewMailTo(MailboxAddress address) =>
         RequestCompose(new ComposeViewModel(_session, ComposeMode.New, null) { To = ComposeViewModel.FormatRecipient(address) + "; " });

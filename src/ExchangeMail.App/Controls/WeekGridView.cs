@@ -28,11 +28,6 @@ public sealed partial class WeekGridView : UserControl
     /// <summary>Height of the strip at a block's lower edge that resizes instead of moving.</summary>
     private const double ResizeEdge = 6;
 
-    private static readonly SolidColorBrush LineBrush = new(ColorHelper.FromArgb(0x30, 0x80, 0x80, 0x80));
-    private static readonly SolidColorBrush TodayBrush = new(ColorHelper.FromArgb(0xFF, 0x0F, 0x6C, 0xBD));
-    private static readonly SolidColorBrush NowBrush = new(ColorHelper.FromArgb(0xFF, 0xC4, 0x2B, 0x1C));
-    private static readonly SolidColorBrush ChipText = new(Colors.White);
-
     private readonly Grid _header = new() { Padding = new Thickness(0, 0, 0, 4) };
     private readonly Grid _allDay = new();
     private readonly Grid _body = new() { Height = 24 * HourHeight };
@@ -43,6 +38,7 @@ public sealed partial class WeekGridView : UserControl
     private IReadOnlyList<CalendarEntryViewModel> _events = [];
     private CalendarEntryViewModel? _selected;
     private bool _scrolledToMorning;
+    private ElementTheme _renderedTheme;
 
     private DragState? _drag;
 
@@ -71,7 +67,14 @@ public sealed partial class WeekGridView : UserControl
         Grid.SetRow(_scroll, 2);
         Content = root;
 
-        Loaded += (_, _) => ScrollToMorning();
+        // Chips take their status colors for the theme in effect when drawn (see Palette): redraw on a theme change,
+        // and when the cached calendar page comes back after the theme was changed elsewhere (in Settings).
+        Loaded += (_, _) =>
+        {
+            if (Ui.ThemeOf(this) != _renderedTheme) Render();
+            ScrollToMorning();
+        };
+        ActualThemeChanged += (_, _) => Render();
     }
 
     /// <summary>An event block was clicked.</summary>
@@ -115,6 +118,7 @@ public sealed partial class WeekGridView : UserControl
     private void Render()
     {
         _drag = null;
+        _renderedTheme = Ui.ThemeOf(this);
         foreach (var grid in new[] { _header, _allDay, _body })
         {
             grid.Children.Clear();
@@ -136,10 +140,17 @@ public sealed partial class WeekGridView : UserControl
             {
                 Text = _days == 1 ? day.ToString("dddd", culture) + ", " + ViewModels.MailFormat.DayMonth(day) : day.ToString("ddd d", culture),
                 HorizontalAlignment = HorizontalAlignment.Center,
-                FontWeight = isToday ? FontWeights.SemiBold : FontWeights.Normal,
             };
-            if (isToday) title.Foreground = TodayBrush;
-            AddToColumn(_header, title, d);
+            // Today's name sits on an accent label, which stands out whatever the accent color is.
+            if (isToday)
+            {
+                title.Style = Ui.AppStyle("TodayHeaderTextStyle");
+                AddToColumn(_header, new Border { Child = title, Style = Ui.AppStyle("TodayHeaderStyle") }, d);
+            }
+            else
+            {
+                AddToColumn(_header, title, d);
+            }
 
             var allDayEvents = _events.Where(e => IsAllDayLike(e) && Covers(e, day)).ToList();
             anyAllDay |= allDayEvents.Count > 0;
@@ -177,7 +188,7 @@ public sealed partial class WeekGridView : UserControl
     {
         var lines = new StackPanel();
         for (var h = 0; h < 24; h++)
-            lines.Children.Add(new Border { Height = HourHeight, BorderBrush = LineBrush, BorderThickness = new Thickness(1, 0, 0, 1) });
+            lines.Children.Add(new Border { Height = HourHeight, Style = Ui.AppStyle("CalendarHourLineStyle") });
 
         var canvas = new Canvas { Background = new SolidColorBrush(Colors.Transparent) };
         canvas.DoubleTapped += (_, e) =>
@@ -197,14 +208,17 @@ public sealed partial class WeekGridView : UserControl
         }
         canvas.SizeChanged += (_, _) => PositionChips(canvas);
 
+        // Faint washes: today in the accent, the weekend in the theme's neutral fill.
         var column = new Grid();
+        if (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday && !isToday) column.Style = Ui.AppStyle("WeekendColumnStyle");
+        if (isToday) column.Children.Add(new Border { Style = Ui.AppStyle("TodayColumnWashStyle") });
         column.Children.Add(lines);
         column.Children.Add(canvas);
 
         if (isToday)
         {
             var now = DateTime.Now;
-            var line = new Rectangle { Height = 2, Fill = NowBrush, IsHitTestVisible = false };
+            var line = new Rectangle { Style = Ui.AppStyle("NowLineStyle"), IsHitTestVisible = false };
             Canvas.SetTop(line, now.TimeOfDay.TotalHours * HourHeight);
             canvas.Children.Add(line);
             canvas.SizeChanged += (_, _) => line.Width = canvas.ActualWidth;
@@ -281,13 +295,13 @@ public sealed partial class WeekGridView : UserControl
         var subjectLines = height is { } h ? (int)Math.Floor((h - verticalPadding - timeLine) / subjectLine) : 0;
         var showTime = subjectLines >= 1;
 
+        // Text keeps the theme's own color: the chip is only a light tint of its status color.
         var text = new StackPanel();
         text.Children.Add(new TextBlock
         {
             Text = entry.Subject,
             FontSize = 12 * Ui.TextScale,
             FontWeight = FontWeights.SemiBold,
-            Foreground = ChipText,
             TextTrimming = TextTrimming.CharacterEllipsis,
             // Whole words: a long word is trimmed with an ellipsis instead of being split over two lines.
             TextWrapping = showTime ? TextWrapping.WrapWholeWords : TextWrapping.NoWrap,
@@ -299,22 +313,34 @@ public sealed partial class WeekGridView : UserControl
             {
                 Text = entry.HasLocation ? $"{entry.TimeText} · {entry.Location}" : entry.TimeText,
                 FontSize = 11 * Ui.TextScale,
-                Foreground = ChipText,
-                Opacity = 0.9,
+                Opacity = 0.8,
                 TextTrimming = TextTrimming.CharacterEllipsis,
             });
         }
 
+        // A light tint of the status color with a solid strip on the left, as in Outlook; the selected chip is
+        // outlined instead (its style's border), with a stronger tint. High contrast themes take no tints: the chip
+        // is outlined in its status color.
         var selected = entry == _selected;
+        var highContrast = Palette.IsHighContrast;
         var chip = new Border
         {
             Child = text,
-            Background = Ui.Brush(entry.StatusColor),
+            // Transparent rather than none in high contrast: a Border without a background takes no clicks inside.
+            Background = highContrast ? new SolidColorBrush(Colors.Transparent) : Palette.StatusBrush(entry.Status, this, selected ? (byte)0x66 : (byte)0x33),
             Padding = new Thickness(6, 3, 6, 3),
             CornerRadius = new CornerRadius(4),
-            Style = selected ? Ui.AppStyle("SelectedEventChipStyle") : null,
             Opacity = entry.Event.IsCancelled ? 0.55 : 1,
         };
+        if (selected)
+        {
+            chip.Style = Ui.AppStyle("SelectedEventChipStyle");
+        }
+        else
+        {
+            chip.BorderBrush = Palette.StatusBrush(entry.Status, this);
+            chip.BorderThickness = highContrast ? new Thickness(2) : new Thickness(3, 0, 0, 0);
+        }
         ToolTipService.SetToolTip(chip, $"{entry.Subject}\n{entry.TimeText}{(entry.HasLocation ? "\n" + entry.Location : "")}");
         AutomationProperties.SetName(chip, entry.AccessibleName);
 
