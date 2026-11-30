@@ -55,3 +55,19 @@ public sealed class NewContact
     public string BusinessPhone { get; init; } = "";
     public string MobilePhone { get; init; } = "";
 }
+
+/// <summary>
+/// What Exchange tells a sender about one recipient before sending (MailTips, as Outlook shows them). Counts and the
+/// size limit are null when Exchange did not say.
+/// </summary>
+public sealed record RecipientMailTips(
+    string Address,
+    AutomaticReply? OutOfOffice,
+    bool MailboxFull,
+    string? CustomTip,
+    int? TotalMemberCount,
+    int? ExternalMemberCount,
+    long? MaxMessageSize,
+    bool DeliveryRestricted,
+    bool IsModerated,
+    bool InvalidRecipient);

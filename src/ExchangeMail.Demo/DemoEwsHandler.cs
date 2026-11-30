@@ -449,18 +449,30 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
 
     #region Directory
 
-    /// <summary>MailTips with the automatic reply of each recipient (empty when they have none on).</summary>
+    /// <summary>
+    /// MailTips: each recipient's automatic reply (empty when none is on), the member counts of the demo's lists, and
+    /// addresses outside the demo company as outside members.
+    /// </summary>
     private XElement MailTips(XElement op)
     {
+        var domain = Mailbox.Me.Address[(Mailbox.Me.Address.IndexOf('@') + 1)..];
         var tips = op.Element(MNs + "Recipients")!.Descendants(TNs + "EmailAddress").Select(e =>
         {
+            var address = (string)e;
+            var group = Mailbox.Groups.FirstOrDefault(g => g.Key.Address.Equals(address, StringComparison.OrdinalIgnoreCase));
+            var outside = !address.EndsWith("@" + domain, StringComparison.OrdinalIgnoreCase);
+            var counts = new[]
+            {
+                T("TotalMemberCount", group.Key is null ? 1 : group.Value.Count),
+                T("ExternalMemberCount", outside ? 1 : 0),
+            };
             var reply = Mailbox.AutoReplies.FirstOrDefault(r => r.Key.Address.Equals((string)e, StringComparison.OrdinalIgnoreCase));
             var outOfOffice = reply.Key is null
                 ? T("OutOfOffice", T("ReplyBody", T("Message")))
                 : T("OutOfOffice", T("ReplyBody", T("Message", reply.Value.Html)),
                     T("Duration", T("StartTime", Utc(Mailbox.Now.AddDays(-1))), T("EndTime", Utc(reply.Value.End))));
             return new XElement(MNs + "MailTipsResponseMessageType", new XAttribute("ResponseClass", "Success"), M("ResponseCode", "NoError"),
-                M("MailTips", T("RecipientAddress", T("EmailAddress", (string)e), T("RoutingType", "SMTP")), outOfOffice));
+                M("MailTips", T("RecipientAddress", T("EmailAddress", (string)e), T("RoutingType", "SMTP")), outOfOffice, counts));
         });
         return M("GetMailTipsResponse", new XAttribute("ResponseClass", "Success"), M("ResponseCode", "NoError"), M("ResponseMessages", tips));
     }

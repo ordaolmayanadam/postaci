@@ -333,6 +333,23 @@ public static partial class RecipientParser
         return result;
     }
 
+    /// <summary>The complete addresses with the names typed before them ("Ali Veli &lt;ali@sirket.com&gt;"); others are skipped.</summary>
+    public static List<Core.Models.MailboxAddress> ParseNamed(string? text)
+    {
+        var result = new List<Core.Models.MailboxAddress>();
+        if (string.IsNullOrWhiteSpace(text)) return result;
+        foreach (var raw in SplitTokens(text))
+        {
+            var token = raw.Trim();
+            var angle = AngleAddress().Match(token);
+            var address = angle.Success ? angle.Groups[1].Value.Trim() : token;
+            if (!SimpleAddress().IsMatch(address) || result.Any(r => string.Equals(r.Address, address, StringComparison.OrdinalIgnoreCase))) continue;
+            var name = angle.Success ? token[..angle.Index].Trim().Trim('"').Trim() : "";
+            result.Add(new Core.Models.MailboxAddress(name, address));
+        }
+        return result;
+    }
+
     /// <summary>Returns the text after the last separator: the part the user is currently typing.</summary>
     public static string LastToken(string? text)
     {

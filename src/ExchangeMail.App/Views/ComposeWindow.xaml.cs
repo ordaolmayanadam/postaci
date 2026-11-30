@@ -37,6 +37,9 @@ public sealed partial class ComposeWindow : Window
         ViewModel.ConfirmAsync = ConfirmAsync;
         ViewModel.AskAttachmentAsync = AskAttachmentAsync;
         ViewModel.AttachRequested += (_, _) => OnAttachClick(this, new RoutedEventArgs());
+        // Recipient warnings (MailTips) as recipients are typed, and right away for a reply's recipients.
+        ViewModel.CheckRecipients = true;
+        _ = ViewModel.RefreshMailTipsAsync();
         ViewModel.ReadBodyHtmlAsync = Editor.GetHtmlAsync;
         _ = Editor.SetHtmlAsync(ViewModel.InitialHtml);
         Editor.ImageRequested += async (_, _) => await InsertPictureAsync();

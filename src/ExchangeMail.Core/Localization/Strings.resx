@@ -1612,4 +1612,43 @@
   <data name="Settings_NotifyHighImportance" xml:space="preserve">
     <value>Yüksek önemli iletiler yine bildirilsin</value>
   </data>
+  <data name="MailTips_Invalid" xml:space="preserve">
+    <value>{0} adresi bulunamadı.</value>
+  </data>
+  <data name="MailTips_Restricted" xml:space="preserve">
+    <value>{0} adresine gönderme yetkin yok.</value>
+  </data>
+  <data name="MailTips_MailboxFull" xml:space="preserve">
+    <value>{0} posta kutusu dolu; ileti ulaşmayabilir.</value>
+  </data>
+  <data name="MailTips_TooLarge" xml:space="preserve">
+    <value>İleti {0} için çok büyük (en çok {1}).</value>
+  </data>
+  <data name="MailTips_AutoReply" xml:space="preserve">
+    <value>{0} otomatik yanıt veriyor: &quot;{1}&quot;</value>
+  </data>
+  <data name="MailTips_AutoReplyUntil" xml:space="preserve">
+    <value>{0} otomatik yanıt veriyor (bitiş {1}): &quot;{2}&quot;</value>
+  </data>
+  <data name="MailTips_ExternalOne" xml:space="preserve">
+    <value>{0} kurum dışında.</value>
+  </data>
+  <data name="MailTips_ExternalInList" xml:space="preserve">
+    <value>{0} listesinde {1} kurum dışı kişi var.</value>
+  </data>
+  <data name="MailTips_LargeAudience" xml:space="preserve">
+    <value>{0} {1} kişiye gidiyor.</value>
+  </data>
+  <data name="MailTips_Moderated" xml:space="preserve">
+    <value>{0} adresine giden iletiler bir yöneticinin onayından geçer.</value>
+  </data>
+  <data name="MailTips_Custom" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="MailTips_More" xml:space="preserve">
+    <value>+{0} uyarı daha</value>
+  </data>
+  <data name="MailTips_Title" xml:space="preserve">
+    <value>Alıcılar hakkında</value>
+  </data>
 </root>
