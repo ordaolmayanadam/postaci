@@ -43,7 +43,12 @@ public sealed partial class PersonCard : UserControl
         _compose = compose;
         _embedded = embedded;
         _open = open;
-        if (embedded) Content = _root;
+        if (embedded)
+        {
+            // The Contacts page spaces its card's parts by 16.
+            _root.Spacing = 16;
+            Content = _root;
+        }
         else
         {
             // Wide enough for its four buttons on one line, at any interface text size.

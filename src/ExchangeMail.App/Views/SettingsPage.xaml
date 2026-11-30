@@ -27,17 +27,18 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <Grid Padding="8,16,8,8" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,1,0">
+        <!--  Like the folder and contact lists: the list on the window, the content on a card beside it.  -->
+        <Grid Padding="12,12,12,4">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
-            <TextBlock Margin="8,0,0,12" Text="{h:L Key=Nav_Settings}" Style="{StaticResource TitleTextBlockStyle}" />
+            <TextBlock Margin="0,0,0,12" Text="{h:L Key=Nav_Settings}" Style="{StaticResource TitleTextBlockStyle}" />
             <AutoSuggestBox
                 x:Name="SettingsSearchBox"
                 Grid.Row="1"
-                Margin="4,0,4,12"
+                Margin="0,0,0,12"
                 AutomationProperties.Name="{h:L Key=Settings_Search}"
                 PlaceholderText="{h:L Key=Settings_Search}"
                 QueryIcon="Find"
@@ -101,7 +102,12 @@
             </ListView>
         </Grid>
 
-        <Grid Grid.Column="1">
+        <Grid
+            Grid.Column="1"
+            Background="{ThemeResource LayerFillColorDefaultBrush}"
+            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1,1,0,0"
+            CornerRadius="8,0,0,0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -118,7 +124,7 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock
                     x:Name="SectionTitle"
-                    Padding="36,16,36,8"
+                    Padding="24,12,24,8"
                     AutomationProperties.LiveSetting="Polite"
                     Style="{StaticResource TitleTextBlockStyle}" />
             </Grid>
@@ -133,7 +139,7 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" MaxWidth="1000" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Padding="36,0,36,36" Spacing="{StaticResource SettingsCardSpacing}">
+                <StackPanel Padding="24,4,24,24" Spacing="{StaticResource SettingsCardSpacing}">
 
                 <InfoBar
                     x:Name="ErrorInfo"
@@ -219,7 +225,7 @@
                     Description="{h:L Key=Settings_QuietHoursHint}"
                     IsEnabled="{x:Bind ViewModel.ShowNotifications, Mode=OneWay}">
                     <toolkit:SettingsExpander.HeaderIcon>
-                        <FontIcon Glyph="&#xE708;" />
+                        <FontIcon Glyph="&#xE7ED;" />
                     </toolkit:SettingsExpander.HeaderIcon>
                     <toolkit:SettingsExpander.Items>
                         <toolkit:SettingsCard Header="{h:L Key=Settings_QuietRange}" Description="{h:L Key=Settings_QuietRangeHint}">

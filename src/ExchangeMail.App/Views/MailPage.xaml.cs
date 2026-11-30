@@ -271,6 +271,8 @@ public sealed partial class MailPage : Page
         var theme = Ui.ThemeOf(this);
         var presenterStyle = new Style(typeof(FlyoutPresenter));
         presenterStyle.Setters.Add(new Setter(RequestedThemeProperty, theme));
+        // A flyout is at most 456 wide by default; the card needs room for its four buttons.
+        presenterStyle.Setters.Add(new Setter(MaxWidthProperty, double.PositiveInfinity));
         Flyout? flyout = null;
         flyout = new Flyout
         {

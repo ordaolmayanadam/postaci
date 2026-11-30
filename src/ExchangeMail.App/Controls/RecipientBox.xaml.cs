@@ -157,6 +157,9 @@ public sealed partial class RecipientBox : UserControl
     {
         if (e.ClickedItem is not RecipientPillViewModel { IsAddress: true } pill || CardFor?.Invoke(pill.Address) is not { } card) return;
         var anchor = Box.ContainerFromItem(pill) as FrameworkElement ?? Box;
-        new Flyout { Content = card, Placement = FlyoutPlacementMode.Bottom }.ShowAt(anchor);
+        // A flyout is at most 456 wide by default; the person card is wider.
+        var wide = new Style(typeof(FlyoutPresenter));
+        wide.Setters.Add(new Setter(MaxWidthProperty, double.PositiveInfinity));
+        new Flyout { Content = card, Placement = FlyoutPlacementMode.Bottom, FlyoutPresenterStyle = wide }.ShowAt(anchor);
     }
 }
