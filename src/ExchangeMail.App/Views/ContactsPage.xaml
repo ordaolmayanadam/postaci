@@ -256,6 +256,9 @@
                                         <TextBlock Text="{x:Bind ViewModel.Selected.MobilePhone, Mode=OneWay}" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
                                     </StackPanel>
                                 </Grid>
+
+                                <!--  From the company directory, as on a person card (see ContactsPage.ShowDirectoryInfo).  -->
+                                <ContentControl x:Name="DirectoryInfo" HorizontalContentAlignment="Stretch" IsTabStop="False" />
                             </StackPanel>
                         </Border>
                     </StackPanel>
