@@ -572,6 +572,7 @@ public sealed partial class CalendarDetailViewModel(CalendarEventDetail detail, 
 
     /// <summary>Getting ready: how the attendees answered ("5 kabul, 1 reddetti"), null without attendees.</summary>
     public string? AttendanceText => MeetingPrep.AttendanceText(AllAttendees);
+    public IReadOnlyList<AttendancePill> AttendancePills => MeetingPrep.AttendancePills(AllAttendees);
     public string PendingText => MeetingPrep.PendingText(AllAttendees) ?? "";
     public bool HasAttendance => AttendanceText is not null;
     public bool HasPending => PendingText.Length > 0;

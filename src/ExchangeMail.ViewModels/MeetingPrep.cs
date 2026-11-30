@@ -4,6 +4,17 @@ using ExchangeMail.Core.Models;
 
 namespace ExchangeMail.ViewModels;
 
+/// <summary>How attendees answered, as the details color it.</summary>
+public enum AttendanceKind { Accepted, Tentative, NoResponse, Declined }
+
+/// <summary>One count of the attendance ("5 kabul") and its kind.</summary>
+public sealed record AttendancePill(AttendanceKind Kind, string Text)
+{
+    /// <summary>The App.xaml styles of the pill and its dot.</summary>
+    public string PillStyle => $"Attendance{Kind}PillStyle";
+    public string DotStyle => $"Attendance{Kind}DotStyle";
+}
+
 /// <summary>A message related to a meeting, with the folder it was found in (to open it there).</summary>
 public sealed record RelatedMessage(MailSummary Mail, WellKnownFolder Folder);
 
@@ -21,18 +32,24 @@ public static partial class MeetingPrep
     /// <summary>"5 kabul, 1 belirsiz, 2 yanıt yok, 1 reddetti" (the organizer and zeros left out), or null without attendees.</summary>
     public static string? AttendanceText(IEnumerable<Attendee> attendees)
     {
+        var pills = AttendancePills(attendees);
+        return pills.Count == 0 ? null : string.Join(", ", pills.Select(p => p.Text));
+    }
+
+    /// <summary>The same counts one by one, each with its kind (the details show them as colored pills).</summary>
+    public static IReadOnlyList<AttendancePill> AttendancePills(IEnumerable<Attendee> attendees)
+    {
         var answers = attendees.Where(a => a.Response != ResponseType.Organizer).Select(a => a.Response).ToList();
-        if (answers.Count == 0) return null;
-        var parts = new List<string>();
-        void Add(int count, string format)
+        var pills = new List<AttendancePill>();
+        void Add(AttendanceKind kind, int count, string format)
         {
-            if (count > 0) parts.Add(Loc.Format(format, count));
+            if (count > 0) pills.Add(new AttendancePill(kind, Loc.Format(format, count)));
         }
-        Add(answers.Count(r => r == ResponseType.Accept), Strings.Prep_Accepted);
-        Add(answers.Count(r => r == ResponseType.Tentative), Strings.Prep_Tentative);
-        Add(answers.Count(IsUnanswered), Strings.Prep_NoResponse);
-        Add(answers.Count(r => r == ResponseType.Decline), Strings.Prep_Declined);
-        return string.Join(", ", parts);
+        Add(AttendanceKind.Accepted, answers.Count(r => r == ResponseType.Accept), Strings.Prep_Accepted);
+        Add(AttendanceKind.Tentative, answers.Count(r => r == ResponseType.Tentative), Strings.Prep_Tentative);
+        Add(AttendanceKind.NoResponse, answers.Count(IsUnanswered), Strings.Prep_NoResponse);
+        Add(AttendanceKind.Declined, answers.Count(r => r == ResponseType.Decline), Strings.Prep_Declined);
+        return pills;
     }
 
     /// <summary>"Reddeden: Burak · Yanıt yok: Mert, Deniz" (at most six names, then "+N"), or null when nobody declined or is silent.</summary>

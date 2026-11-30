@@ -281,7 +281,26 @@
                     <!--  Getting ready: who is coming, the messages that belong to the meeting, the invitation's files.  -->
                     <StackPanel Spacing="2" Visibility="{x:Bind ViewModel.Detail.HasAttendance, Mode=OneWay, FallbackValue=Collapsed}">
                         <TextBlock Margin="0,6,0,0" Text="{h:L Key=Prep_Attendance}" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                        <TextBlock Text="{x:Bind ViewModel.Detail.AttendanceText, Mode=OneWay, FallbackValue=''}" TextWrapping="Wrap" />
+                        <ItemsControl
+                            Margin="0,2,0,4"
+                            IsTabStop="False"
+                            ItemsSource="{x:Bind ViewModel.Detail.AttendancePills, Mode=OneWay}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" Spacing="6" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:AttendancePill">
+                                    <Border AutomationProperties.Name="{x:Bind Text}" Style="{x:Bind h:Ui.AppStyle(PillStyle)}">
+                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                            <Ellipse VerticalAlignment="Center" Style="{x:Bind h:Ui.AppStyle(DotStyle)}" />
+                                            <TextBlock Text="{x:Bind Text}" Style="{StaticResource CaptionTextBlockStyle}" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                         <TextBlock
                             Text="{x:Bind ViewModel.Detail.PendingText, Mode=OneWay, FallbackValue=''}"
                             Style="{StaticResource CaptionTextBlockStyle}"
