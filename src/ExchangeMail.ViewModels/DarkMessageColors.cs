@@ -25,7 +25,20 @@ public static partial class DarkMessageColors
     // Grays (backgrounds this close to neutral) take the page's own slight tint, so a white table matches the page.
     private const double Neutral = 0.02;
 
-    private static readonly Lab Page = ToLab(ParseHex(MailFormat.DarkPageBackground[1..])!.Value);
+    // The page of the color set in use, converted once per color.
+    private static (string Hex, Lab Lab) _page = ("", default);
+
+    private static Lab Page
+    {
+        get
+        {
+            var hex = MailFormat.DarkPageBackground;
+            var page = _page;
+            if (page.Hex == hex) return page.Lab;
+            _page = page = (hex, ToLab(ParseHex(hex[1..])!.Value));
+            return page.Lab;
+        }
+    }
 
     private static readonly Dictionary<string, Color> Named = Enum.GetValues<KnownColor>()
         .Select(Color.FromKnownColor)

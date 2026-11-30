@@ -26,7 +26,7 @@ internal static class Palette
             if (Application.Current.Resources.TryGetValue(key, out var value) && value is Color system) return system;
             return Microsoft.UI.Colors.Gray;
         }
-        var values = Ui.ThemeOf(source) == ElementTheme.Dark ? ColorSet.Default.Dark : ColorSet.Default.Light;
+        var values = ColorSetLibrary.Shared.Current.Values(Ui.ThemeOf(source) == ElementTheme.Dark);
         return Ui.Brush(values.Status(kind)).Color;
     }
 

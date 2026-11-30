@@ -86,11 +86,11 @@ public static partial class MailFormat
     public static bool HasRemoteContent(string html) => RemoteReference().IsMatch(html);
 
     /// <summary>
-    /// Background of dark message bodies and editors, from the color set: the tone of the reading pane's cards, so the
+    /// Background of dark message bodies and editors, from the color set in use: the tone of the reading pane's cards, so the
     /// body reads as another card. An opaque color, because WebView2 cannot show the window's Mica through itself
     /// (transparent areas show the theme's solid base color).
     /// </summary>
-    public static string DarkPageBackground => Theming.ColorSet.Default.Dark.MessageBackground;
+    public static string DarkPageBackground => Theming.ColorSetLibrary.Shared.Current.Dark.MessageBackground;
 
     /// <summary>The color scheme a message body is shown in.</summary>
     public enum PageColorScheme
