@@ -1,0 +1,113 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.WinUI.Controls;
+using ExchangeMail.Core.Models;
+using ExchangeMail.ViewModels;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
+
+namespace ExchangeMail.App.Controls;
+
+/// <summary>
+/// Recipients as pills over the To/Cc/Bcc text the message is built from (<see cref="Value"/>, see
+/// <see cref="RecipientTokens"/>): the pills and what is still being typed. Suggestions come from
+/// <see cref="SuggestAsync"/>; a clicked pill shows the card <see cref="CardFor"/> makes.
+/// </summary>
+public sealed partial class RecipientBox : UserControl
+{
+    private readonly ObservableCollection<RecipientPillViewModel> _pills = [];
+    private CancellationTokenSource? _suggestions;
+
+    public RecipientBox()
+    {
+        InitializeComponent();
+        Box.ItemsSource = _pills;
+    }
+
+    /// <summary>Recipients found for the typed text (directory and recent addresses).</summary>
+    public Func<string, CancellationToken, Task<IReadOnlyList<MailboxAddress>>>? SuggestAsync { get; set; }
+
+    /// <summary>The person card for a pill, or null for none.</summary>
+    public Func<MailboxAddress, FrameworkElement?>? CardFor { get; set; }
+
+    /// <summary>Raised when the pills or the typed text changed; read <see cref="Value"/>.</summary>
+    public event EventHandler? ValueChanged;
+
+    public string PlaceholderText
+    {
+        get => Box.PlaceholderText;
+        set => Box.PlaceholderText = value;
+    }
+
+    /// <summary>The recipients as text: "Elif Kaya &lt;elif@x&gt;; ali@y; still typing".</summary>
+    public string Value => RecipientTokens.Join(_pills.Select(p => p.Address), Box.Text);
+
+    /// <summary>Shows the recipients of a text (a reply's, a draft's): addresses as pills, the rest as typed text.</summary>
+    public void SetValue(string text)
+    {
+        var (pills, typing) = RecipientTokens.Split(text);
+        _pills.Clear();
+        foreach (var address in pills) _pills.Add(new RecipientPillViewModel(address));
+        Box.Text = typing;
+    }
+
+    /// <summary>Marks the pills by their MailTips (a warning, or outside the organization).</summary>
+    public void ApplyMarks(IReadOnlyDictionary<string, RecipientMark> marks)
+    {
+        foreach (var pill in _pills)
+            pill.Mark = marks.TryGetValue(pill.Address.Address, out var mark) ? mark : RecipientMark.None;
+    }
+
+    public new bool Focus(FocusState state) => Box.Focus(state);
+
+    // Typed text ended with ";": a pill, an address when it is one (otherwise sending reports it, as before).
+    private void OnPillAdding(TokenizingTextBox sender, TokenItemAddingEventArgs args)
+    {
+        if (string.IsNullOrWhiteSpace(args.TokenText))
+        {
+            args.Cancel = true;
+            return;
+        }
+        args.Item = RecipientPillViewModel.FromText(args.TokenText);
+    }
+
+    private void OnPillsChanged(TokenizingTextBox sender, object args) => ValueChanged?.Invoke(this, EventArgs.Empty);
+
+    private async void OnTextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
+    {
+        ValueChanged?.Invoke(this, EventArgs.Empty);
+        if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput || SuggestAsync is null) return;
+
+        _suggestions?.Cancel();
+        var cts = _suggestions = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(300, cts.Token); // typing pauses
+            var found = await SuggestAsync(sender.Text, cts.Token);
+            if (!cts.IsCancellationRequested)
+                Box.SuggestedItemsSource = found
+                    .Where(f => !_pills.Any(p => string.Equals(p.Address.Address, f.Address, StringComparison.OrdinalIgnoreCase)))
+                    .Select(f => new RecipientPillViewModel(f)).ToList();
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    // Enter on typed text that is an address makes it a pill, as ";" does.
+    private void OnQuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
+    {
+        if (args.ChosenSuggestion is not null || !RecipientTokens.TryParse(args.QueryText, out var address)) return;
+        if (!_pills.Any(p => string.Equals(p.Address.Address, address.Address, StringComparison.OrdinalIgnoreCase)))
+            _pills.Add(new RecipientPillViewModel(address));
+        Box.Text = "";
+        ValueChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnPillClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is not RecipientPillViewModel { IsAddress: true } pill || CardFor?.Invoke(pill.Address) is not { } card) return;
+        var anchor = Box.ContainerFromItem(pill) as FrameworkElement ?? Box;
+        new Flyout { Content = card, Placement = FlyoutPlacementMode.Bottom }.ShowAt(anchor);
+    }
+}

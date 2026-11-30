@@ -367,7 +367,7 @@ public static partial class RecipientParser
     }
 
     // Splits on ; and , but not inside quotes ("Veli, Ali" <ali@x>).
-    private static IEnumerable<string> SplitTokens(string text)
+    internal static IEnumerable<string> SplitTokens(string text)
     {
         var start = 0;
         var inQuotes = false;

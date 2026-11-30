@@ -139,6 +139,13 @@ public sealed partial class ComposeViewModel : ObservableObject
 
     public bool HasMailTips => MailTips.Count > 0;
 
+    /// <summary>How each recipient's pill is drawn (by address), from the same MailTips as the warnings.</summary>
+    [ObservableProperty] private IReadOnlyDictionary<string, RecipientMark> _recipientMarks = new Dictionary<string, RecipientMark>();
+
+    /// <summary>For the person card a recipient pill opens.</summary>
+    public EwsClient Client => _session.Client;
+    public string AccountEmail => _session.Account.Email;
+
     public string MailTipsText => string.Join(Environment.NewLine, MailTips);
 
     private static readonly TimeSpan MailTipsDelay = TimeSpan.FromMilliseconds(800);
@@ -198,8 +205,12 @@ public sealed partial class ComposeViewModel : ObservableObject
     }
 
     // Size limits depend on the attachments, which change without asking Exchange again.
-    private void UpdateMailTips() =>
-        MailTips = global::ExchangeMail.ViewModels.MailTipsText.Lines(_tips, _tipRecipients, Attachments.Sum(a => (long)a.Content.Length) + ExistingAttachments.Sum(a => a.Size));
+    private void UpdateMailTips()
+    {
+        var bytes = Attachments.Sum(a => (long)a.Content.Length) + ExistingAttachments.Sum(a => a.Size);
+        MailTips = global::ExchangeMail.ViewModels.MailTipsText.Lines(_tips, _tipRecipients, bytes);
+        RecipientMarks = RecipientTokens.Marks(_tips, bytes);
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(WindowTitle))]

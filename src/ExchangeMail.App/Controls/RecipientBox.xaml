@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    To, Cc or Bcc as pills (see RecipientBox.xaml.cs): an address becomes a pill when chosen from the suggestions or
+    ended with ";". A pill with a MailTips warning shows a warning mark, one outside the organization a globe; clicking
+    a pill opens the person's card.
+-->
+<UserControl
+    x:Class="ExchangeMail.App.Controls.RecipientBox"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
+    xmlns:vm="using:ExchangeMail.ViewModels">
+
+    <toolkit:TokenizingTextBox
+        x:Name="Box"
+        IsItemClickEnabled="True"
+        ItemClick="OnPillClick"
+        QuerySubmitted="OnQuerySubmitted"
+        TextChanged="OnTextChanged"
+        TokenDelimiter=";"
+        TokenItemAdded="OnPillsChanged"
+        TokenItemAdding="OnPillAdding"
+        TokenItemRemoved="OnPillsChanged">
+        <toolkit:TokenizingTextBox.TokenItemTemplate>
+            <DataTemplate x:DataType="vm:RecipientPillViewModel">
+                <StackPanel
+                    AutomationProperties.Name="{x:Bind Display}"
+                    Orientation="Horizontal"
+                    Spacing="5"
+                    ToolTipService.ToolTip="{x:Bind Tooltip}">
+                    <FontIcon
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                        Glyph="&#xE7BA;"
+                        Visibility="{x:Bind HasWarning, Mode=OneWay}" />
+                    <FontIcon
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Glyph="&#xE774;"
+                        Visibility="{x:Bind IsExternal, Mode=OneWay}" />
+                    <TextBlock VerticalAlignment="Center" Text="{x:Bind Display}" />
+                </StackPanel>
+            </DataTemplate>
+        </toolkit:TokenizingTextBox.TokenItemTemplate>
+        <toolkit:TokenizingTextBox.SuggestedItemTemplate>
+            <DataTemplate x:DataType="vm:RecipientPillViewModel">
+                <StackPanel Padding="0,4">
+                    <TextBlock Text="{x:Bind Display}" />
+                    <TextBlock Text="{x:Bind Tooltip}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </DataTemplate>
+        </toolkit:TokenizingTextBox.SuggestedItemTemplate>
+    </toolkit:TokenizingTextBox>
+</UserControl>

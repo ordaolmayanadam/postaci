@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Window
     x:Class="ExchangeMail.App.Views.ComposeWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -93,41 +93,32 @@
             </Grid.RowDefinitions>
 
             <TextBlock VerticalAlignment="Center" Text="{h:L Key=Compose_To}" />
-            <AutoSuggestBox
+            <controls:RecipientBox
                 x:Name="ToBox"
                 Grid.Column="1"
                 Margin="0,4"
-                PlaceholderText="{h:L Key=Compose_RecipientsPlaceholder}"
-                Text="{x:Bind ViewModel.To, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                UpdateTextOnSelect="False"
-                TextChanged="OnRecipientTextChanged"
-                QuerySubmitted="OnRecipientQuerySubmitted" />
+                AutomationProperties.Name="{h:L Key=Compose_To}"
+                PlaceholderText="{h:L Key=Compose_RecipientsPlaceholder}" />
 
             <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="{h:L Key=Compose_Cc}" />
-            <AutoSuggestBox
+            <controls:RecipientBox
                 x:Name="CcBox"
                 Grid.Row="1"
                 Grid.Column="1"
                 Margin="0,4"
-                Text="{x:Bind ViewModel.Cc, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                UpdateTextOnSelect="False"
-                TextChanged="OnRecipientTextChanged"
-                QuerySubmitted="OnRecipientQuerySubmitted" />
+                AutomationProperties.Name="{h:L Key=Compose_Cc}" />
 
             <TextBlock
                 Grid.Row="2"
                 VerticalAlignment="Center"
                 Text="{h:L Key=Compose_Bcc}"
                 Visibility="{x:Bind ViewModel.ShowBcc, Mode=OneWay}" />
-            <AutoSuggestBox
+            <controls:RecipientBox
                 x:Name="BccBox"
                 Grid.Row="2"
                 Grid.Column="1"
                 Margin="0,4"
-                Text="{x:Bind ViewModel.Bcc, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                UpdateTextOnSelect="False"
-                TextChanged="OnRecipientTextChanged"
-                QuerySubmitted="OnRecipientQuerySubmitted"
+                AutomationProperties.Name="{h:L Key=Compose_Bcc}"
                 Visibility="{x:Bind ViewModel.ShowBcc, Mode=OneWay}" />
 
             <!--  What Exchange says about the recipients (MailTips): information only, sending is not blocked.  -->
