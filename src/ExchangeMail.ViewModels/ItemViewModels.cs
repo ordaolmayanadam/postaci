@@ -77,7 +77,7 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
     public IReadOnlyList<EwsItemId> ItemIds => Conversation?.ItemIds ?? [Id];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsUnread))]
+    [NotifyPropertyChangedFor(nameof(IsUnread), nameof(CountStyle), nameof(CountTextStyle))]
     private bool _isRead = summary.IsRead;
 
     public bool IsUnread => !IsRead;
@@ -103,6 +103,10 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
     /// <summary>The conversation's message count, shown when more than one.</summary>
     public string CountText => MessageCount > 1 ? MessageCount.ToString() : "";
     public bool HasCount => CountText.Length > 0;
+
+    /// <summary>The App.xaml styles of the count: in the accent color while the conversation has unread messages.</summary>
+    public string CountStyle => IsUnread ? "ConversationCountUnreadStyle" : "ConversationCountStyle";
+    public string CountTextStyle => IsUnread ? "ConversationCountUnreadTextStyle" : "ConversationCountTextStyle";
 
     /// <summary>Conversation rows keep a column for the chevron so their text lines up, opened or not.</summary>
     public bool HasExpanderColumn => Conversation is not null;
