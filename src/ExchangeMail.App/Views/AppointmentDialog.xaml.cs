@@ -8,6 +8,13 @@ namespace ExchangeMail.App.Views;
 
 public delegate Task<IReadOnlyList<AttendeeAvailability>> AvailabilityLookup(IReadOnlyList<string> attendees, DateTime day);
 
+/// <summary>A "Show as" choice: its name and the status color its event gets in the week view.</summary>
+public sealed record ShowAsChoice(StatusKind Status, string Text)
+{
+    /// <summary>What screen readers call the list item.</summary>
+    public override string ToString() => Text;
+}
+
 /// <summary>Creates a new appointment/meeting or edits an existing one.</summary>
 public sealed partial class AppointmentDialog : ContentDialog
 {
@@ -35,6 +42,16 @@ public sealed partial class AppointmentDialog : ContentDialog
             AttendeesBox.CardFor = CardFor;
         }
         if (!string.IsNullOrEmpty(attendees)) AttendeesBox.SetValue(attendees);
+
+        // As data with a template, so the closed box and the open list each draw their own swatch.
+        ShowAsBox.ItemsSource = new ShowAsChoice[]
+        {
+            new(StatusKind.Free, Strings.FreeBusy_Free),
+            new(StatusKind.Tentative, Strings.Response_Tentative),
+            new(StatusKind.Busy, Strings.FreeBusy_Busy),
+            new(StatusKind.Away, Strings.FreeBusy_Away),
+        };
+        ShowAsBox.SelectedIndex = Array.IndexOf(ShowAs, FreeBusyStatus.Busy);
 
         // Round up to the next half hour.
         var start = suggestedStart.Date.AddMinutes(Math.Ceiling(suggestedStart.TimeOfDay.TotalMinutes / 30) * 30);

@@ -431,7 +431,7 @@
     <value>Konu yok</value>
   </data>
   <data name="Compose_OriginalAppended" xml:space="preserve">
-    <value>Özgün ileti gönderilirken alta eklenecek:</value>
+    <value>Özgün ileti gönderilince eklenecek</value>
   </data>
   <data name="Compose_RecipientRequired" xml:space="preserve">
     <value>En az bir alıcı girin.</value>

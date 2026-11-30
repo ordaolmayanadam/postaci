@@ -12,17 +12,17 @@ public sealed class DemoMessage
     public required string Id { get; init; }
     public required string FolderId { get; set; }
     public required string ConversationId { get; init; }
-    public required string Subject { get; init; }
+    public required string Subject { get; set; }
     public required DemoPerson From { get; init; }
-    public required IReadOnlyList<DemoPerson> To { get; init; }
-    public IReadOnlyList<DemoPerson> Cc { get; init; } = [];
+    public required IReadOnlyList<DemoPerson> To { get; set; }
+    public IReadOnlyList<DemoPerson> Cc { get; set; } = [];
     public required DateTimeOffset Received { get; init; }
     public bool IsRead { get; set; } = true;
-    public string Importance { get; init; } = "Normal";
+    public string Importance { get; set; } = "Normal";
     public string ItemClass { get; init; } = "IPM.Note";
     /// <summary>Only the text this message added (the conversation view shows it without quotes).</summary>
-    public required string BodyHtml { get; init; }
-    public IReadOnlyList<DemoAttachment> Attachments { get; init; } = [];
+    public required string BodyHtml { get; set; }
+    public IReadOnlyList<DemoAttachment> Attachments { get; set; } = [];
 
     public string Preview => DemoText.PlainText(BodyHtml);
 }

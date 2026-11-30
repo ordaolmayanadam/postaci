@@ -431,7 +431,7 @@
     <value>No subject</value>
   </data>
   <data name="Compose_OriginalAppended" xml:space="preserve">
-    <value>The original message will be added below when sent:</value>
+    <value>Original added when sent</value>
   </data>
   <data name="Compose_RecipientRequired" xml:space="preserve">
     <value>Enter at least one recipient.</value>

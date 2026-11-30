@@ -36,6 +36,9 @@ public static class Ui
     /// </summary>
     public static Style AppStyle(string key) => (Style)Application.Current.Resources[key];
 
+    /// <summary>The importance mark: red while on (as in the message list), the button's own color while off.</summary>
+    public static Style ImportanceIconStyle(bool on) => AppStyle(on ? "ImportanceOnIconStyle" : "ImportanceOffIconStyle");
+
     /// <summary>A person picture's initials color for an address (or a name), see <see cref="ViewModels.AvatarColor"/>.</summary>
     public static Style AvatarStyle(string? key) => AppStyle("AvatarStyle" + ViewModels.AvatarColor.Index(key));
 

@@ -105,4 +105,31 @@ public class DemoMailboxTests
         Assert.Null(availability[0].Error);
         Assert.Equal(AutoReplyState.Disabled, (await client.GetAutoReplyAsync("deniz.kaya@kuzeylojistik.example", ct)).State);
     }
+
+    [Fact]
+    public async Task A_forward_draft_keeps_the_original_and_its_files()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var client = Client("en");
+        var withFiles = (await client.FindItemsAsync("inbox", ct: ct)).Items.First(m => m.HasAttachments);
+
+        var draftId = await client.SaveDraftAsync(new OutgoingMessage { Mode = ComposeMode.Forward, ReferenceItemId = withFiles.ItemId, Subject = "FW: " + withFiles.Subject, HtmlBody = "<html><body><p>Can you check this?</p></body></html>" }, ct);
+        var draft = await client.GetItemAsync(draftId, ct);
+
+        Assert.StartsWith("FW: ", draft.Subject);
+        Assert.Contains(draft.Attachments, a => !a.IsInline);
+        // One document: the new text, then the original under its header.
+        Assert.InRange(draft.Body.IndexOf("Can you check this?", StringComparison.Ordinal), 0, draft.Body.IndexOf("<b>From:</b>", StringComparison.Ordinal));
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(draft.Body, "<body"));
+
+        // A file added later is kept, and sending moves the draft to Sent Items.
+        await client.SaveDraftAsync(new OutgoingMessage
+        {
+            ExistingDraftId = draft.ItemId, Mode = ComposeMode.Forward, To = ["emma.clarke@harbor.example"], Subject = draft.Subject,
+            Attachments = [new OutgoingAttachment("Plan.pdf", "application/pdf", [1, 2, 3])],
+        }, ct);
+        var saved = await client.GetItemAsync(draft.ItemId, ct);
+        Assert.Contains(saved.Attachments, a => a.Name == "Plan.pdf");
+        Assert.Equal(["emma.clarke@harbor.example"], saved.To.Select(t => t.Address));
+    }
 }

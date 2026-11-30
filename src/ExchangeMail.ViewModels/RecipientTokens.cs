@@ -114,10 +114,13 @@ public sealed partial class RecipientPillViewModel : CommunityToolkit.Mvvm.Compo
     public string Tooltip => Address.Address;
 
     [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty]
-    [CommunityToolkit.Mvvm.ComponentModel.NotifyPropertyChangedFor(nameof(HasWarning), nameof(IsExternal))]
+    [CommunityToolkit.Mvvm.ComponentModel.NotifyPropertyChangedFor(nameof(HasWarning), nameof(IsExternal), nameof(ShowInitials))]
     private RecipientMark _mark;
 
     /// <summary>Marked by a warning (also a typed text that is no address).</summary>
     public bool HasWarning => Mark == RecipientMark.Warning || !IsAddress;
     public bool IsExternal => Mark == RecipientMark.External && IsAddress;
+
+    /// <summary>The person's initials on their color (as in the lists); outside the organization the globe instead.</summary>
+    public bool ShowInitials => IsAddress && !IsExternal;
 }

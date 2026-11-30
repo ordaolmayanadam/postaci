@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     To, Cc or Bcc as pills (see RecipientBox.xaml.cs): an address becomes a pill when chosen from the suggestions or
-    ended with ";". A pill with a MailTips warning is filled like the warnings bar, one outside the organization shows a
-    globe; clicking a pill opens the person's card.
+    ended with ";". A pill shows the person's initials on their color, one outside the organization a globe instead; a
+    pill with a MailTips warning is filled like the warnings bar; clicking a pill opens the person's card.
 -->
 <UserControl
     x:Class="ExchangeMail.App.Controls.RecipientBox"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:h="using:ExchangeMail.App.Helpers"
     xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
     xmlns:vm="using:ExchangeMail.ViewModels">
 
@@ -30,8 +31,16 @@
                 <StackPanel
                     AutomationProperties.Name="{x:Bind Display}"
                     Orientation="Horizontal"
-                    Spacing="5"
+                    Spacing="6"
                     ToolTipService.ToolTip="{x:Bind Tooltip}">
+                    <PersonPicture
+                        Width="20"
+                        Height="20"
+                        VerticalAlignment="Center"
+                        AutomationProperties.AccessibilityView="Raw"
+                        DisplayName="{x:Bind Display}"
+                        Style="{x:Bind h:Ui.AvatarStyle(Address.Address)}"
+                        Visibility="{x:Bind ShowInitials, Mode=OneWay}" />
                     <FontIcon
                         VerticalAlignment="Center"
                         FontSize="12"

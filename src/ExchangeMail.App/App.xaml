@@ -140,6 +140,11 @@
             <Style x:Key="SecondaryIconStyle" TargetType="FontIcon">
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
             </Style>
+            <!--  The high importance button's mark: red while on, the button's foreground while off.  -->
+            <Style x:Key="ImportanceOnIconStyle" TargetType="FontIcon">
+                <Setter Property="Foreground" Value="{ThemeResource ImportanceBrush}" />
+            </Style>
+            <Style x:Key="ImportanceOffIconStyle" TargetType="FontIcon" />
 
             <!--
                 A card that groups details in a pane: a contact's ways to reach them, a meeting's attendance and files.

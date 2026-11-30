@@ -75,7 +75,8 @@ public sealed partial class ComposeViewModel : ObservableObject
                 _subject = Prefixed(Strings.Compose_ForwardPrefix, original!.Subject, ForwardPrefixes);
                 break;
         }
-        OriginalSummary = original is null ? "" : $"{original.From?.Display} · {MailFormat.LongDate(original.Received ?? original.Sent)} · {original.Subject}";
+        // Who and when; the subject is already in the window's title and the subject box.
+        OriginalSummary = original is null ? "" : $"{original.From?.Display} · {MailFormat.HeaderDate(original.Received ?? original.Sent)}";
 
         // Two empty paragraphs to type in, then the signature.
         var signature = session.Preferences.GetSignatureHtml();
