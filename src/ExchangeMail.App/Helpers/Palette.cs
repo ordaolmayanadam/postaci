@@ -14,18 +14,31 @@ namespace ExchangeMail.App.Helpers;
 internal static class Palette
 {
     private static readonly AccessibilitySettings Accessibility = new();
+    private static bool _loggedMissingSystemColor;
+    private static bool? _highContrast;
 
     public static bool IsHighContrast => Accessibility.HighContrast;
+
+    /// <summary>A high contrast theme was turned on or off: code-built views redraw (XAML resources follow on their own).</summary>
+    public static event EventHandler? HighContrastChanged;
+
+    /// <summary>
+    /// Raises <see cref="HighContrastChanged"/> when the high contrast state differs from the last check. Called on the UI
+    /// thread when Windows reports changed colors (turning high contrast on or off is one); subscribing to
+    /// AccessibilitySettings.HighContrastChanged fails in a desktop app.
+    /// </summary>
+    public static void CheckHighContrast()
+    {
+        var now = IsHighContrast;
+        var before = _highContrast;
+        _highContrast = now;
+        if (before is { } was && was != now) HighContrastChanged?.Invoke(null, EventArgs.Empty);
+    }
 
     public static Color Status(StatusKind kind, FrameworkElement source)
     {
         if (IsHighContrast)
-        {
-            // System colors are the same in every theme, so looking them up in code is safe.
-            var key = kind is StatusKind.Free or StatusKind.Cancelled ? "SystemColorGrayTextColor" : "SystemColorHighlightColor";
-            if (Application.Current.Resources.TryGetValue(key, out var value) && value is Color system) return system;
-            return Microsoft.UI.Colors.Gray;
-        }
+            return SystemColor(kind is StatusKind.Free or StatusKind.Cancelled ? "SystemColorGrayTextColor" : "SystemColorHighlightColor");
         var values = ColorSetLibrary.Shared.Current.Values(Ui.ThemeOf(source) == ElementTheme.Dark);
         return Ui.Brush(values.Status(kind)).Color;
     }
@@ -36,5 +49,20 @@ internal static class Palette
         var color = Status(kind, source);
         color.A = IsHighContrast ? (byte)0xFF : alpha;
         return new SolidColorBrush(color);
+    }
+
+    /// <summary>
+    /// A high contrast system color (SystemColorHighlightColor, …HighlightTextColor, …GrayTextColor). They are the same
+    /// in every theme, so looking them up in code is safe.
+    /// </summary>
+    public static Color SystemColor(string key)
+    {
+        if (Application.Current.Resources.TryGetValue(key, out var value) && value is Color system) return system;
+        if (!_loggedMissingSystemColor)
+        {
+            _loggedMissingSystemColor = true;
+            Diagnostics.Log($"High contrast color {key} not found; gray is used");
+        }
+        return Microsoft.UI.Colors.Gray;
     }
 }

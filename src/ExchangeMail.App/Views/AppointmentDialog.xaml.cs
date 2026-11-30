@@ -21,10 +21,12 @@ public sealed partial class AppointmentDialog : ContentDialog
     private string _initialBody = "";
     private string _initialAttendees = "";
 
-    public AppointmentDialog(DateTime suggestedStart, AvailabilityLookup? availability = null)
+    /// <param name="attendees">Invited from the start ("Elif Kaya &lt;elif@x&gt;; "), e.g. from a person card.</param>
+    public AppointmentDialog(DateTime suggestedStart, AvailabilityLookup? availability = null, string? attendees = null)
     {
         InitializeComponent();
         _availability = availability;
+        if (!string.IsNullOrEmpty(attendees)) AttendeesBox.Text = attendees;
 
         // Round up to the next half hour.
         var start = suggestedStart.Date.AddMinutes(Math.Ceiling(suggestedStart.TimeOfDay.TotalMinutes / 30) * 30);

@@ -586,6 +586,14 @@ public sealed partial class MainViewModel : ObservableObject
     public void NewMailTo(MailboxAddress address) =>
         RequestCompose(new ComposeViewModel(_session, ComposeMode.New, null) { To = ComposeViewModel.FormatRecipient(address) + "; " });
 
+    /// <summary>A new message to a person with files attached (a person card's "Send file").</summary>
+    public void NewMailTo(MailboxAddress address, IReadOnlyList<(string Name, byte[] Content)> files)
+    {
+        var compose = new ComposeViewModel(_session, ComposeMode.New, null) { To = ComposeViewModel.FormatRecipient(address) + "; " };
+        foreach (var (name, content) in files) compose.AddAttachment(name, content);
+        RequestCompose(compose);
+    }
+
     private void RequestCompose(ComposeViewModel compose)
     {
         // Sending or saving changes the Drafts folder; keep it current if it is on screen. The sent copy (and, for

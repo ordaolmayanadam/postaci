@@ -32,15 +32,27 @@ internal static class ColorSetApplier
     {
         Apply(runtime: false);
         ColorSetLibrary.Shared.CurrentChanged += (_, _) => Apply(runtime: true);
+        // Entering a high contrast theme drops the set's accent, leaving it brings it back.
+        Palette.HighContrastChanged += (_, _) => Apply(runtime: true);
+        Palette.CheckHighContrast();
+        // Changed Windows colors (raised off the UI thread): a new accent, which brushes recolored earlier no longer
+        // follow and a set without an accent (or with one for one theme only) shows; or high contrast turned on or off.
+        SystemColors.ColorValuesChanged += (_, _) => App.MainWindow?.DispatcherQueue.TryEnqueue(() =>
+        {
+            Palette.CheckHighContrast();
+            Apply(runtime: true, systemAccentChanged: true);
+        });
     }
 
-    /// <summary>Writes the current set.</summary>
-    private static void Apply(bool runtime)
+    // Kept alive for its ColorValuesChanged event.
+    private static readonly UISettings SystemColors = new();
 
+    /// <summary>Writes the current set.</summary>
+    private static void Apply(bool runtime, bool systemAccentChanged = false)
     {
         var set = ColorSetLibrary.Shared.Current;
         var resources = Application.Current.Resources;
-        ApplyAccent(resources, set, runtime);
+        ApplyAccent(resources, set, runtime, systemAccentChanged);
         SetBrushes(resources, "Light", set.Light);
         SetBrushes(resources, "Default", set.Dark);
     }
@@ -53,12 +65,13 @@ internal static class ColorSetApplier
         if (dictionary.TryGetValue("NowLineBrush", out var nowLine) && nowLine is SolidColorBrush n) n.Color = Ui.Brush(values.NowLine).Color;
     }
 
-    private static void ApplyAccent(ResourceDictionary resources, ColorSet set, bool runtime)
+    private static void ApplyAccent(ResourceDictionary resources, ColorSet set, bool runtime, bool systemAccentChanged = false)
     {
         // High contrast themes use the system's highlight, never a set's accent.
         (string? Light, string? Dark) accent = Palette.IsHighContrast ? (null, null) : (set.Light.Accent, set.Dark.Accent);
         _shades ??= SystemShades();
-        if (accent == _accent) return;
+        // A set with both accents does not show the Windows one, so a change there needs nothing.
+        if (accent == _accent && !(systemAccentChanged && (accent.Light is null || accent.Dark is null))) return;
         _accent = accent;
 
         Windows.UI.Color[] shades;

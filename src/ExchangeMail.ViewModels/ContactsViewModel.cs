@@ -40,7 +40,7 @@ public sealed partial class ContactsViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelection))]
-    [NotifyCanExecuteChangedFor(nameof(DeleteCommand), nameof(SendMailCommand), nameof(AddToContactsCommand), nameof(EditCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DeleteCommand), nameof(SendMailCommand), nameof(SendFileCommand), nameof(ScheduleCommand), nameof(AddToContactsCommand), nameof(EditCommand))]
     private ContactItemViewModel? _selected;
 
     public bool HasSelection => Selected is not null;
@@ -67,6 +67,12 @@ public sealed partial class ContactsViewModel : ObservableObject
     public Func<string, string, Task<bool>>? ConfirmAsync { get; set; }
 
     public event EventHandler<ComposeViewModel>? ComposeRequested;
+
+    /// <summary>"Send file" for the selected person: the view picks the files and opens a new message.</summary>
+    public event EventHandler<MailboxAddress>? SendFileRequested;
+
+    /// <summary>"Meeting" with the selected person: the view opens the new event dialog with them invited.</summary>
+    public event EventHandler<MailboxAddress>? ScheduleRequested;
 
     /// <summary>Raised by the Edit command; the view shows the editor and calls <see cref="UpdateAsync"/>.</summary>
     public event EventHandler<ContactItemViewModel>? EditRequested;
@@ -180,6 +186,18 @@ public sealed partial class ContactsViewModel : ObservableObject
             To = new MailboxAddress(contact.DisplayName, contact.Email!).ToString() + "; ",
         };
         ComposeRequested?.Invoke(this, compose);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSendMail))]
+    private void SendFile()
+    {
+        if (Selected is { } contact) SendFileRequested?.Invoke(this, new MailboxAddress(contact.DisplayName, contact.Email!));
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSendMail))]
+    private void Schedule()
+    {
+        if (Selected is { } contact) ScheduleRequested?.Invoke(this, new MailboxAddress(contact.DisplayName, contact.Email!));
     }
 
     private bool CanDelete() => Selected is { IsDirectoryEntry: false };

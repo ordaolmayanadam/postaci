@@ -271,14 +271,27 @@ public sealed partial class MailPage : Page
         var theme = Ui.ThemeOf(this);
         var presenterStyle = new Style(typeof(FlyoutPresenter));
         presenterStyle.Setters.Add(new Setter(RequestedThemeProperty, theme));
+        // A flyout is at most 456 wide by default; the card needs room for its four buttons.
+        presenterStyle.Setters.Add(new Setter(MaxWidthProperty, double.PositiveInfinity));
         Flyout? flyout = null;
         flyout = new Flyout
         {
-            Content = new PersonCard(card, theme, address =>
-            {
-                flyout?.Hide();
-                ViewModel.NewMailTo(address);
-            }),
+            Content = new PersonCard(card, theme,
+                compose: address =>
+                {
+                    flyout?.Hide();
+                    ViewModel.NewMailTo(address);
+                },
+                sendFile: address =>
+                {
+                    flyout?.Hide();
+                    _ = ShellPage.Current?.SendFileToAsync(address);
+                },
+                schedule: address =>
+                {
+                    flyout?.Hide();
+                    _ = ShellPage.Current?.ScheduleWithAsync(address);
+                }),
             FlyoutPresenterStyle = presenterStyle,
             Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft,
         };
