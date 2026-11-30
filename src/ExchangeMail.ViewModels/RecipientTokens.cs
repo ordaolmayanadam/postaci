@@ -46,6 +46,32 @@ public static class RecipientTokens
         return string.Join("; ", parts);
     }
 
+    /// <summary>Whether two recipient texts name the same addresses, whatever their order, names or case.</summary>
+    public static bool SameAddresses(string? first, string? second)
+    {
+        var a = RecipientParser.Parse(first, out var invalidA).Concat(invalidA).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var b = RecipientParser.Parse(second, out var invalidB).Concat(invalidB).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return a.SetEquals(b);
+    }
+
+    /// <summary>
+    /// People for the name being typed last in a recipient field ("Elif Kaya; me" looks up "me"), from the
+    /// directory; nothing for fewer than two letters, a typed address or when the server cannot answer.
+    /// </summary>
+    public static async Task<IReadOnlyList<MailboxAddress>> SuggestAsync(Core.Ews.EwsClient client, string fieldText, CancellationToken ct)
+    {
+        var token = RecipientParser.LastToken(fieldText);
+        if (token.Length < 2 || token.Contains('@')) return [];
+        try
+        {
+            return await client.ResolveNamesAsync(token, ct);
+        }
+        catch (Core.Ews.EwsException)
+        {
+            return [];
+        }
+    }
+
     private static string Format(MailboxAddress a)
     {
         if (string.IsNullOrWhiteSpace(a.Name) || a.Name == a.Address) return a.Address;

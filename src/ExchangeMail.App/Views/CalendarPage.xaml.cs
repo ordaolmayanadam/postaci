@@ -117,14 +117,14 @@ public sealed partial class CalendarPage : Page
 
     private async Task CreateEventAsync(DateTime start)
     {
-        var dialog = new AppointmentDialog(start, ViewModel.GetAvailabilityAsync) { XamlRoot = XamlRoot, RequestedTheme = ActualTheme };
+        var dialog = new AppointmentDialog(start, ViewModel) { XamlRoot = XamlRoot, RequestedTheme = ActualTheme };
         if (await dialog.ShowAsync() == ContentDialogResult.Primary && dialog.Result is { } appointment)
             await ViewModel.CreateAsync(appointment);
     }
 
     private async Task EditEventAsync(CalendarDetailViewModel detail)
     {
-        var dialog = AppointmentDialog.ForEdit(detail, ViewModel.GetAvailabilityAsync);
+        var dialog = AppointmentDialog.ForEdit(detail, ViewModel);
         dialog.XamlRoot = XamlRoot;
         dialog.RequestedTheme = ActualTheme;
         if (await dialog.ShowAsync() == ContentDialogResult.Primary && dialog.Result is { } changes)

@@ -330,19 +330,8 @@ public sealed partial class ComposeViewModel : ObservableObject
     [ObservableProperty] private bool _isLoadingOriginal;
 
     /// <summary>Recipient suggestions from the global address list for the token being typed.</summary>
-    public async Task<IReadOnlyList<MailboxAddress>> SuggestRecipientsAsync(string fieldText, CancellationToken ct)
-    {
-        var token = RecipientParser.LastToken(fieldText);
-        if (token.Length < 2 || token.Contains('@')) return [];
-        try
-        {
-            return await _session.Client.ResolveNamesAsync(token, ct);
-        }
-        catch (EwsException)
-        {
-            return [];
-        }
-    }
+    public Task<IReadOnlyList<MailboxAddress>> SuggestRecipientsAsync(string fieldText, CancellationToken ct) =>
+        RecipientTokens.SuggestAsync(_session.Client, fieldText, ct);
 
     /// <summary>
     /// Called once the editor is ready. A reply or forward is saved as a draft right away so Exchange adds the quoted

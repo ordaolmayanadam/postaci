@@ -95,6 +95,11 @@ public sealed partial class CalendarViewModel : ObservableObject
     public Func<string, string, Task<RecurrenceScope?>>? AskScopeAsync { get; set; }
 
     public string AccountEmail => _session.Account.Email;
+    public EwsClient Client => _session.Client;
+
+    /// <summary>People for the attendee being typed in the event dialog (see <see cref="RecipientTokens.SuggestAsync"/>).</summary>
+    public Task<IReadOnlyList<MailboxAddress>> SuggestAttendeesAsync(string fieldText, CancellationToken ct) =>
+        RecipientTokens.SuggestAsync(_session.Client, fieldText, ct);
 
     public Task InitializeAsync()
     {
@@ -554,6 +559,10 @@ public sealed partial class CalendarDetailViewModel(CalendarEventDetail detail, 
     public string OrganizerText => Event.Organizer is { } o ? Loc.Format(Strings.Calendar_OrganizerFormat, o.Display) : "";
     public bool IsOrganizer => Event.MyResponse == ResponseType.Organizer || !Event.IsMeeting;
     public string ResponseText => CalendarFormat.Response(Event);
+    public bool HasResponse => ResponseText.Length > 0;
+
+    /// <summary>"Organizer: …" unless that is you, which the response already says ("You are the organizer").</summary>
+    public bool ShowOrganizer => Event.Organizer is not null && Event.MyResponse != ResponseType.Organizer;
 
     public string AttendeesText => string.Join(", ", detail.RequiredAttendees.Select(CalendarFormat.Attendee));
     public string OptionalAttendeesText => string.Join(", ", detail.OptionalAttendees.Select(CalendarFormat.Attendee));
@@ -583,12 +592,24 @@ public sealed partial class CalendarDetailViewModel(CalendarEventDetail detail, 
 
     /// <summary>Recent messages that belong to the meeting (see <see cref="MeetingPrep"/>), loaded after the details.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasRelated))]
+    [NotifyPropertyChangedFor(nameof(HasRelated), nameof(ShowRelated), nameof(ShowRelatedDivider), nameof(ShowAttachmentsDivider), nameof(HasPrepCard))]
     private IReadOnlyList<RelatedMessageViewModel> _related = [];
 
     public bool HasRelated => Related.Count > 0;
 
-    [ObservableProperty] private bool _isLoadingRelated;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowRelated), nameof(ShowRelatedDivider), nameof(ShowAttachmentsDivider), nameof(HasPrepCard))]
+    private bool _isLoadingRelated;
+
+    // The card under the event's header: who is coming, the related messages, the invitation's files, with a line
+    // between the parts that are there. Without any of them there is no card.
+
+    /// <summary>The attendance part: meetings, or an event with attendees.</summary>
+    public bool HasPeople => Event.IsMeeting || HasAttendees || HasOptionalAttendees;
+    public bool ShowRelated => HasRelated || IsLoadingRelated;
+    public bool ShowRelatedDivider => HasPeople && ShowRelated;
+    public bool ShowAttachmentsDivider => HasAttachments && (HasPeople || ShowRelated);
+    public bool HasPrepCard => HasPeople || ShowRelated || HasAttachments;
 }
 
 public static class CalendarFormat

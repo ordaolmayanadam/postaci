@@ -29,10 +29,7 @@
     <value>Katılımcılar</value>
   </data>
   <data name="Appointment_AttendeesHint" xml:space="preserve">
-    <value>Adres girerseniz toplantı daveti gönderilir. Birden fazlasını ; ile ayırın.</value>
-  </data>
-  <data name="Appointment_AttendeesPlaceholder" xml:space="preserve">
-    <value>ad.soyad@sirket.com.tr; ...</value>
+    <value>Kişi eklerseniz toplantı daveti gönderilir.</value>
   </data>
   <data name="Appointment_AvailabilityFailed" xml:space="preserve">
     <value>Uygunluk alınamadı: {0}</value>

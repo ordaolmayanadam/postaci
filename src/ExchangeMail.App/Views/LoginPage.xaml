@@ -35,11 +35,11 @@
                     InputScope="EmailSmtpAddress"
                     Text="{x:Bind ViewModel.Email, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
-                <ToggleSwitch
-                    Header="{h:L Key=Login_Authentication}"
-                    OnContent="{h:L Key=Login_UseWindows}"
-                    OffContent="{h:L Key=Login_UserPassword}"
-                    IsOn="{x:Bind ViewModel.UseWindowsAuth, Mode=TwoWay}" />
+                <!--  A choice between two methods, so radio buttons (a toggle switch is for on and off).  -->
+                <RadioButtons Header="{h:L Key=Login_Authentication}" SelectedIndex="{x:Bind ViewModel.AuthMethodIndex, Mode=TwoWay}">
+                    <RadioButton Content="{h:L Key=Login_UseWindows}" />
+                    <RadioButton Content="{h:L Key=Login_UserPassword}" />
+                </RadioButtons>
 
                 <StackPanel Spacing="16" Visibility="{x:Bind ViewModel.IsPasswordLogin, Mode=OneWay}">
                     <TextBox
@@ -75,19 +75,27 @@
                     Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
                     Visibility="{x:Bind ErrorInfo.IsOpen, Mode=OneWay}" />
 
-                <StackPanel Orientation="Horizontal" Spacing="12">
+                <!--  A grid, not a horizontal stack panel: there the status line had no width limit and ran out of the card.  -->
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
                     <Button
                         MinWidth="120"
+                        VerticalAlignment="Top"
                         Content="{h:L Key=Login_Connect}"
                         Style="{StaticResource AccentButtonStyle}"
                         Command="{x:Bind ViewModel.ConnectCommand}" />
-                    <ProgressRing Width="20" Height="20" IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+                    <ProgressRing Grid.Column="1" Width="20" Height="20" IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
                     <TextBlock
+                        Grid.Column="2"
                         VerticalAlignment="Center"
                         Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         TextWrapping="Wrap" />
-                </StackPanel>
+                </Grid>
             </StackPanel>
         </Grid>
     </ScrollViewer>

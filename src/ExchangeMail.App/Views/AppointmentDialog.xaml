@@ -59,11 +59,20 @@
                     PlaceholderText="{h:L Key=Appointment_RepeatUntilPlaceholder}" />
             </Grid>
 
-            <TextBox
-                x:Name="AttendeesBox"
-                Header="{h:L Key=Appointment_Attendees}"
-                Description="{h:L Key=Appointment_AttendeesHint}"
-                PlaceholderText="{h:L Key=Appointment_AttendeesPlaceholder}" />
+            <!--  Pills as in a new message's To field; the hint is laid out as a text box's description.  -->
+            <StackPanel>
+                <controls:RecipientBox
+                    x:Name="AttendeesBox"
+                    Header="{h:L Key=Appointment_Attendees}"
+                    FieldName="{h:L Key=Appointment_Attendees}"
+                    PlaceholderText="{h:L Key=Compose_RecipientsPlaceholder}" />
+                <TextBlock
+                    Margin="0,4,0,0"
+                    Text="{h:L Key=Appointment_AttendeesHint}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
 
             <StackPanel Spacing="8">
                 <StackPanel Orientation="Horizontal" Spacing="8">

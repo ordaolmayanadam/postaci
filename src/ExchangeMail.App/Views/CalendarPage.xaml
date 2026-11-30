@@ -121,12 +121,20 @@
                 Visibility="{x:Bind ViewModel.IsGridMode, Mode=OneWay}" />
 
             <Grid Grid.Row="2" Visibility="{x:Bind ViewModel.IsListMode, Mode=OneWay}">
-                <TextBlock
-                    Margin="0,48,0,0"
+                <!--  As in the message list: a faint icon over the text.  -->
+                <StackPanel
+                    Margin="24,64,24,0"
                     HorizontalAlignment="Center"
-                    Text="{h:L Key=Calendar_NoEvents}"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}" />
+                    Spacing="8"
+                    Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}">
+                    <FontIcon Glyph="&#xE787;" FontSize="40" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        Text="{h:L Key=Calendar_NoEvents}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        TextAlignment="Center"
+                        TextWrapping="Wrap" />
+                </StackPanel>
 
                 <ListView
                     ItemsSource="{x:Bind ViewModel.Events}"
@@ -253,106 +261,134 @@
                         <FontIcon Glyph="&#xE707;" FontSize="14" />
                         <TextBlock Text="{x:Bind ViewModel.Detail.Location, Mode=OneWay}" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
                     </StackPanel>
-                    <TextBlock
-                        Text="{x:Bind ViewModel.Detail.OrganizerText, Mode=OneWay}"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    <TextBlock
-                        Text="{x:Bind ViewModel.Detail.ResponseText, Mode=OneWay}"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                    <TextBlock
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        IsTextSelectionEnabled="True"
-                        TextWrapping="Wrap"
-                        Visibility="{x:Bind ViewModel.Detail.HasAttendees, Mode=OneWay, FallbackValue=Collapsed}">
-                        <Run Text="{h:L Key=Calendar_AttendeesLabel}" FontWeight="SemiBold" />
-                        <Run Text="{x:Bind ViewModel.Detail.AttendeesText, Mode=OneWay}" />
-                    </TextBlock>
-                    <TextBlock
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        IsTextSelectionEnabled="True"
-                        TextWrapping="Wrap"
-                        Visibility="{x:Bind ViewModel.Detail.HasOptionalAttendees, Mode=OneWay, FallbackValue=Collapsed}">
-                        <Run Text="{h:L Key=Calendar_OptionalLabel}" FontWeight="SemiBold" />
-                        <Run Text="{x:Bind ViewModel.Detail.OptionalAttendeesText, Mode=OneWay}" />
-                    </TextBlock>
+                    <!--
+                        Getting ready, in one card as on the contacts page: who is coming, the messages that belong to
+                        the meeting, the invitation's files, with a line between the parts that are there.
+                    -->
+                    <Border
+                        Margin="0,4,0,0"
+                        Style="{StaticResource DetailCardStyle}"
+                        Visibility="{x:Bind ViewModel.Detail.HasPrepCard, Mode=OneWay, FallbackValue=Collapsed}">
+                        <StackPanel Spacing="12">
+                            <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.Detail.HasPeople, Mode=OneWay, FallbackValue=Collapsed}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="{h:L Key=Prep_Attendance}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock
+                                        VerticalAlignment="Bottom"
+                                        Text="{x:Bind ViewModel.Detail.ResponseText, Mode=OneWay}"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                        Visibility="{x:Bind ViewModel.Detail.HasResponse, Mode=OneWay, FallbackValue=Collapsed}" />
+                                </StackPanel>
+                                <TextBlock
+                                    Text="{x:Bind ViewModel.Detail.OrganizerText, Mode=OneWay}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind ViewModel.Detail.ShowOrganizer, Mode=OneWay, FallbackValue=Collapsed}" />
+                                <!--  The pills wrap onto a second line in a narrow pane.  -->
+                                <ItemsControl
+                                    Margin="0,4"
+                                    IsTabStop="False"
+                                    ItemsSource="{x:Bind ViewModel.Detail.AttendancePills, Mode=OneWay}"
+                                    Visibility="{x:Bind ViewModel.Detail.HasAttendance, Mode=OneWay, FallbackValue=Collapsed}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <toolkit:WrapPanel HorizontalSpacing="6" VerticalSpacing="6" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:AttendancePill">
+                                            <Border AutomationProperties.Name="{x:Bind Text}" Style="{x:Bind h:Ui.AppStyle(PillStyle)}">
+                                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                                    <Ellipse VerticalAlignment="Center" Style="{x:Bind h:Ui.AppStyle(DotStyle)}" />
+                                                    <TextBlock Text="{x:Bind Text}" Style="{StaticResource CaptionTextBlockStyle}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock
+                                    Text="{x:Bind ViewModel.Detail.PendingText, Mode=OneWay, FallbackValue=''}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind ViewModel.Detail.HasPending, Mode=OneWay, FallbackValue=Collapsed}" />
+                                <TextBlock
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    IsTextSelectionEnabled="True"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind ViewModel.Detail.HasAttendees, Mode=OneWay, FallbackValue=Collapsed}">
+                                    <Run Text="{h:L Key=Calendar_AttendeesLabel}" FontWeight="SemiBold" />
+                                    <Run Text="{x:Bind ViewModel.Detail.AttendeesText, Mode=OneWay}" />
+                                </TextBlock>
+                                <TextBlock
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    IsTextSelectionEnabled="True"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind ViewModel.Detail.HasOptionalAttendees, Mode=OneWay, FallbackValue=Collapsed}">
+                                    <Run Text="{h:L Key=Calendar_OptionalLabel}" FontWeight="SemiBold" />
+                                    <Run Text="{x:Bind ViewModel.Detail.OptionalAttendeesText, Mode=OneWay}" />
+                                </TextBlock>
+                            </StackPanel>
 
-                    <!--  Getting ready: who is coming, the messages that belong to the meeting, the invitation's files.  -->
-                    <StackPanel Spacing="2" Visibility="{x:Bind ViewModel.Detail.HasAttendance, Mode=OneWay, FallbackValue=Collapsed}">
-                        <TextBlock Margin="0,6,0,0" Text="{h:L Key=Prep_Attendance}" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                        <ItemsControl
-                            Margin="0,2,0,4"
-                            IsTabStop="False"
-                            ItemsSource="{x:Bind ViewModel.Detail.AttendancePills, Mode=OneWay}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <StackPanel Orientation="Horizontal" Spacing="6" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="vm:AttendancePill">
-                                    <Border AutomationProperties.Name="{x:Bind Text}" Style="{x:Bind h:Ui.AppStyle(PillStyle)}">
-                                        <StackPanel Orientation="Horizontal" Spacing="5">
-                                            <Ellipse VerticalAlignment="Center" Style="{x:Bind h:Ui.AppStyle(DotStyle)}" />
-                                            <TextBlock Text="{x:Bind Text}" Style="{StaticResource CaptionTextBlockStyle}" />
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <TextBlock
-                            Text="{x:Bind ViewModel.Detail.PendingText, Mode=OneWay, FallbackValue=''}"
-                            Style="{StaticResource CaptionTextBlockStyle}"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            TextWrapping="Wrap"
-                            Visibility="{x:Bind ViewModel.Detail.HasPending, Mode=OneWay, FallbackValue=Collapsed}" />
-                    </StackPanel>
-                    <StackPanel Spacing="2" Visibility="{x:Bind h:Ui.VisibleIfAny(ViewModel.Detail.HasRelated, ViewModel.Detail.IsLoadingRelated), Mode=OneWay, FallbackValue=Collapsed}">
-                        <TextBlock Margin="0,6,0,0" Text="{h:L Key=Prep_Related}" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                        <TextBlock
-                            Text="{h:L Key=Prep_Loading}"
-                            Style="{StaticResource CaptionTextBlockStyle}"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Visibility="{x:Bind ViewModel.Detail.IsLoadingRelated, Mode=OneWay, FallbackValue=Collapsed}" />
-                        <ListView
-                            AutomationProperties.Name="{h:L Key=Prep_Related}"
-                            IsItemClickEnabled="True"
-                            ItemClick="OnRelatedClick"
-                            ItemsSource="{x:Bind ViewModel.Detail.Related, Mode=OneWay}"
-                            SelectionMode="None">
-                            <ListView.ItemTemplate>
-                                <DataTemplate x:DataType="vm:RelatedMessageViewModel">
-                                    <StackPanel Padding="0,4" AutomationProperties.Name="{x:Bind Subject}">
-                                        <TextBlock Text="{x:Bind Subject}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock
-                                            Text="{x:Bind Meta}"
-                                            Style="{StaticResource CaptionTextBlockStyle}"
-                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                            TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ListView.ItemTemplate>
-                        </ListView>
-                    </StackPanel>
-                    <StackPanel Spacing="2" Visibility="{x:Bind ViewModel.Detail.HasAttachments, Mode=OneWay, FallbackValue=Collapsed}">
-                        <TextBlock Margin="0,6,0,0" Text="{h:L Key=Prep_Attachments}" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                        <ListView
-                            AutomationProperties.Name="{h:L Key=Prep_Attachments}"
-                            IsItemClickEnabled="True"
-                            ItemClick="OnInvitationAttachmentClick"
-                            ItemsSource="{x:Bind ViewModel.Detail.Attachments, Mode=OneWay}"
-                            SelectionMode="None">
-                            <ListView.ItemTemplate>
-                                <DataTemplate x:DataType="models:AttachmentInfo">
-                                    <StackPanel Padding="0,4" Orientation="Horizontal" Spacing="8" AutomationProperties.Name="{x:Bind Name}">
-                                        <FontIcon FontSize="14" Glyph="&#xE723;" />
-                                        <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ListView.ItemTemplate>
-                        </ListView>
-                    </StackPanel>
+                            <Border Style="{StaticResource CardDividerStyle}" Visibility="{x:Bind ViewModel.Detail.ShowRelatedDivider, Mode=OneWay, FallbackValue=Collapsed}" />
+                            <!--  Lists in the card: rows line up with the headings (CardListItemStyle and the negative margin).  -->
+                            <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.Detail.ShowRelated, Mode=OneWay, FallbackValue=Collapsed}">
+                                <TextBlock Text="{h:L Key=Prep_Related}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock
+                                    Text="{h:L Key=Prep_Loading}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Visibility="{x:Bind ViewModel.Detail.IsLoadingRelated, Mode=OneWay, FallbackValue=Collapsed}" />
+                                <ListView
+                                    Margin="-8,0"
+                                    AutomationProperties.Name="{h:L Key=Prep_Related}"
+                                    IsItemClickEnabled="True"
+                                    ItemClick="OnRelatedClick"
+                                    ItemContainerStyle="{StaticResource CardListItemStyle}"
+                                    ItemsSource="{x:Bind ViewModel.Detail.Related, Mode=OneWay}"
+                                    SelectionMode="None">
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:RelatedMessageViewModel">
+                                            <StackPanel Padding="0,4" AutomationProperties.Name="{x:Bind Subject}">
+                                                <TextBlock Text="{x:Bind Subject}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock
+                                                    Text="{x:Bind Meta}"
+                                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
+                            </StackPanel>
+
+                            <Border Style="{StaticResource CardDividerStyle}" Visibility="{x:Bind ViewModel.Detail.ShowAttachmentsDivider, Mode=OneWay, FallbackValue=Collapsed}" />
+                            <!--  At most about four rows, then the list scrolls, so many files cannot push the message out of sight.  -->
+                            <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.Detail.HasAttachments, Mode=OneWay, FallbackValue=Collapsed}">
+                                <TextBlock Text="{h:L Key=Prep_Attachments}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <ListView
+                                    MaxHeight="168"
+                                    Margin="-8,0"
+                                    AutomationProperties.Name="{h:L Key=Prep_Attachments}"
+                                    IsItemClickEnabled="True"
+                                    ItemClick="OnInvitationAttachmentClick"
+                                    ItemContainerStyle="{StaticResource CardListItemStyle}"
+                                    ItemsSource="{x:Bind ViewModel.Detail.Attachments, Mode=OneWay}"
+                                    SelectionMode="None">
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate x:DataType="models:AttachmentInfo">
+                                            <StackPanel Padding="0,4" Orientation="Horizontal" Spacing="8" AutomationProperties.Name="{x:Bind Name}">
+                                                <FontIcon FontSize="14" Glyph="&#xE723;" />
+                                                <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
 
                 <Border

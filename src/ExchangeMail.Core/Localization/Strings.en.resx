@@ -29,10 +29,7 @@
     <value>Attendees</value>
   </data>
   <data name="Appointment_AttendeesHint" xml:space="preserve">
-    <value>Entering addresses sends a meeting invitation. Separate multiple addresses with ;.</value>
-  </data>
-  <data name="Appointment_AttendeesPlaceholder" xml:space="preserve">
-    <value>first.last@company.com; ...</value>
+    <value>Adding people sends a meeting invitation.</value>
   </data>
   <data name="Appointment_AvailabilityFailed" xml:space="preserve">
     <value>Could not get availability: {0}</value>

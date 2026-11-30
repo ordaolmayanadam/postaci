@@ -69,15 +69,21 @@
                 CloseButtonClick="OnErrorClosed"
                 Visibility="{x:Bind ErrorInfo.IsOpen, Mode=OneWay}" />
 
-            <TextBlock
+            <!--  As in the message list: a faint icon over the text.  -->
+            <StackPanel
                 Grid.Row="2"
-                Margin="24,48,24,0"
+                Margin="24,64,24,0"
                 HorizontalAlignment="Center"
-                Text="{x:Bind ViewModel.EmptyText, Mode=OneWay}"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                TextAlignment="Center"
-                TextWrapping="Wrap"
-                Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}" />
+                Spacing="8"
+                Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}">
+                <FontIcon Glyph="&#xE716;" FontSize="40" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    Text="{x:Bind ViewModel.EmptyText, Mode=OneWay}"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    TextAlignment="Center"
+                    TextWrapping="Wrap" />
+            </StackPanel>
 
             <ListView
                 Grid.Row="2"
@@ -184,12 +190,7 @@
                             A contact card: name with title, department and company each on a line of its own, then the
                             ways to reach the person. Every line wraps, so long names and titles fit; empty ones are hidden.
                         -->
-                        <Border
-                            Padding="20"
-                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                            BorderThickness="1"
-                            CornerRadius="{StaticResource OverlayCornerRadius}">
+                        <Border Style="{StaticResource DetailCardStyle}">
                             <StackPanel Spacing="16">
                                 <Grid ColumnSpacing="16">
                                     <Grid.ColumnDefinitions>
@@ -224,8 +225,7 @@
                                 </Grid>
 
                                 <Border
-                                    Height="1"
-                                    Background="{ThemeResource DividerStrokeColorDefaultBrush}"
+                                    Style="{StaticResource CardDividerStyle}"
                                     Visibility="{x:Bind ViewModel.Selected.HasContactDetails, Mode=OneWay, FallbackValue=Collapsed}" />
 
                                 <Grid ColumnSpacing="12" Visibility="{x:Bind ViewModel.Selected.HasEmail, Mode=OneWay, FallbackValue=Collapsed}">

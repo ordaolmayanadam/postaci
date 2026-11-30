@@ -82,6 +82,13 @@ public sealed partial class RecipientBox : UserControl
         }
     }
 
+    /// <summary>A label above the field, laid out as a text box's header (the toolkit's template has the same part).</summary>
+    public object? Header
+    {
+        get => Box.Header;
+        set => Box.Header = value;
+    }
+
     public string PlaceholderText
     {
         get => Box.PlaceholderText;

@@ -86,6 +86,27 @@
             <Style x:Key="SecondaryTextStyle" TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
             </Style>
+            <Style x:Key="SecondaryIconStyle" TargetType="FontIcon">
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Style>
+
+            <!--  A card that groups details in a pane: a contact's ways to reach them, a meeting's attendance and files.  -->
+            <Style x:Key="DetailCardStyle" TargetType="Border">
+                <Setter Property="Padding" Value="20" />
+                <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="{StaticResource OverlayCornerRadius}" />
+            </Style>
+            <!--  The line between the parts of a detail card.  -->
+            <Style x:Key="CardDividerStyle" TargetType="Border">
+                <Setter Property="Height" Value="1" />
+                <Setter Property="Background" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+            </Style>
+            <!--  Rows of a list inside a detail card: the text lines up with the card's headings.  -->
+            <Style x:Key="CardListItemStyle" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                <Setter Property="Padding" Value="4,0" />
+            </Style>
 
             <!--  The person a card is about, in its organization chain.  -->
             <Style x:Key="PersonCardSelfStyle" TargetType="StackPanel">

@@ -252,14 +252,17 @@ public sealed partial class PersonCard : UserControl
     private static void AddLine(Panel lines, string glyph, string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return;
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-        row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 14 * Ui.TextScale, Opacity = 0.7 });
-        row.Children.Add(Text(value, 13 * Ui.TextScale, FontWeights.Normal, selectable: true));
+        // A grid, so a value longer than the card ends in "…" instead of running past its edge.
+        var row = new Grid { ColumnSpacing = 12, ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition() } };
+        row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16 * Ui.TextScale, Style = Ui.AppStyle("SecondaryIconStyle") });
+        var text = Text(value, 14 * Ui.TextScale, FontWeights.Normal, selectable: true);
+        Grid.SetColumn(text, 1);
+        row.Children.Add(text);
         lines.Children.Add(row);
     }
 
     private static TextBlock Section(string text) =>
-        new() { Text = text, FontWeight = FontWeights.SemiBold, FontSize = 13 * Ui.TextScale, Margin = new Thickness(0, 4, 0, 0) };
+        new() { Text = text, FontWeight = FontWeights.SemiBold, FontSize = 14 * Ui.TextScale, Margin = new Thickness(0, 4, 0, 0) };
 
     private static TextBlock Secondary(string text)
     {

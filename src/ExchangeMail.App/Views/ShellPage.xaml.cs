@@ -292,7 +292,7 @@ public sealed partial class ShellPage : Page
     /// <summary>"Schedule meeting" (a person card, Contacts): the new event dialog with the person invited.</summary>
     public async Task ScheduleWithAsync(ExchangeMail.Core.Models.MailboxAddress person)
     {
-        var dialog = new AppointmentDialog(DateTime.Now, Calendar.GetAvailabilityAsync, ComposeViewModel.FormatRecipient(person) + "; ")
+        var dialog = new AppointmentDialog(DateTime.Now, Calendar, ComposeViewModel.FormatRecipient(person) + "; ")
         {
             XamlRoot = XamlRoot,
             RequestedTheme = ActualTheme,
