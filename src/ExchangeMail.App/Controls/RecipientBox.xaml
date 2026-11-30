@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     To, Cc or Bcc as pills (see RecipientBox.xaml.cs): an address becomes a pill when chosen from the suggestions or
-    ended with ";". A pill with a MailTips warning shows a warning mark, one outside the organization a globe; clicking
-    a pill opens the person's card.
+    ended with ";". A pill with a MailTips warning is filled like the warnings bar, one outside the organization shows a
+    globe; clicking a pill opens the person's card.
 -->
 <UserControl
     x:Class="ExchangeMail.App.Controls.RecipientBox"
@@ -11,8 +11,12 @@
     xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
     xmlns:vm="using:ExchangeMail.ViewModels">
 
+    <Grid>
+    <!--  Holds the warning pill's brushes for this control's theme (see RecipientBox.Paint).  -->
+    <Border x:Name="WarningSwatch" Style="{StaticResource RecipientWarningPillStyle}" Visibility="Collapsed" />
     <toolkit:TokenizingTextBox
         x:Name="Box"
+        ContainerContentChanging="OnContainerContentChanging"
         IsItemClickEnabled="True"
         ItemClick="OnPillClick"
         QuerySubmitted="OnQuerySubmitted"
@@ -28,12 +32,6 @@
                     Orientation="Horizontal"
                     Spacing="5"
                     ToolTipService.ToolTip="{x:Bind Tooltip}">
-                    <FontIcon
-                        VerticalAlignment="Center"
-                        FontSize="12"
-                        Foreground="{ThemeResource SystemFillColorCautionBrush}"
-                        Glyph="&#xE7BA;"
-                        Visibility="{x:Bind HasWarning, Mode=OneWay}" />
                     <FontIcon
                         VerticalAlignment="Center"
                         FontSize="12"
@@ -53,4 +51,5 @@
             </DataTemplate>
         </toolkit:TokenizingTextBox.SuggestedItemTemplate>
     </toolkit:TokenizingTextBox>
+    </Grid>
 </UserControl>

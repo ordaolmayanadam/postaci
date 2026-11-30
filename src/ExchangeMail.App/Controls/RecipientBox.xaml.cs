@@ -22,6 +22,43 @@ public sealed partial class RecipientBox : UserControl
     {
         InitializeComponent();
         Box.ItemsSource = _pills;
+        _pills.CollectionChanged += (_, e) =>
+        {
+            foreach (var pill in e.NewItems?.OfType<RecipientPillViewModel>() ?? [])
+                pill.PropertyChanged += (_, args) =>
+                {
+                    if (args.PropertyName == nameof(RecipientPillViewModel.HasWarning)) Paint(pill);
+                };
+        };
+        // The warning fill is this control's theme's; repaint when that changes.
+        ActualThemeChanged += (_, _) =>
+        {
+            foreach (var pill in _pills) Paint(pill);
+        };
+    }
+
+    private void OnContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
+    {
+        if (args.Item is RecipientPillViewModel pill) Paint(pill, args.ItemContainer);
+    }
+
+    /// <summary>
+    /// A warned pill in the caution fill of the warnings bar, others in the toolkit's own look. The brushes come from
+    /// a style (WarningSwatch), so they are this control's theme's, not Windows'.
+    /// </summary>
+    private void Paint(RecipientPillViewModel pill, Control? container = null)
+    {
+        if ((container ?? Box.ContainerFromItem(pill) as Control) is not { } item) return;
+        if (pill.HasWarning)
+        {
+            item.Background = WarningSwatch.Background;
+            item.BorderBrush = WarningSwatch.BorderBrush;
+        }
+        else
+        {
+            item.ClearValue(BackgroundProperty);
+            item.ClearValue(BorderBrushProperty);
+        }
     }
 
     /// <summary>Recipients found for the typed text (directory and recent addresses).</summary>

@@ -194,6 +194,15 @@
                 <Setter Property="Fill" Value="{ThemeResource SystemFillColorCriticalBrush}" />
             </Style>
 
+            <!--
+                A recipient pill with a MailTips warning, in the same caution fill as the warnings bar. Controls/RecipientBox
+                copies these brushes onto the pill (the toolkit's pill has no style to extend).
+            -->
+            <Style x:Key="RecipientWarningPillStyle" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource SystemFillColorCautionBackgroundBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource SystemFillColorCautionBrush}" />
+            </Style>
+
             <!--  Divider between groups of the editor's formatting buttons.  -->
             <Style x:Key="EditorSeparatorStyle" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
