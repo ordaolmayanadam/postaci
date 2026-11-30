@@ -1564,4 +1564,22 @@
   <data name="Settings_SearchNoResults" xml:space="preserve">
     <value>No results</value>
   </data>
+  <data name="Compose_AttachmentReminderTitle" xml:space="preserve">
+    <value>Did you forget the attachment?</value>
+  </data>
+  <data name="Compose_AttachmentReminderText" xml:space="preserve">
+    <value>Your message says &quot;{0}&quot; but has no attachment.</value>
+  </data>
+  <data name="Compose_AddAttachment" xml:space="preserve">
+    <value>Add attachment…</value>
+  </data>
+  <data name="Compose_SendAnyway" xml:space="preserve">
+    <value>Send anyway</value>
+  </data>
+  <data name="Settings_AttachmentReminder" xml:space="preserve">
+    <value>Attachment reminder</value>
+  </data>
+  <data name="Settings_AttachmentReminderHint" xml:space="preserve">
+    <value>Ask before sending when a message mentions an attachment but has none</value>
+  </data>
 </root>

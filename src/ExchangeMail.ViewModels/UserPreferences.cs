@@ -75,6 +75,9 @@ public sealed partial class UserPreferences : ObservableObject
     /// <summary>The message list groups mail by conversation.</summary>
     [ObservableProperty] private bool _conversationView;
 
+    /// <summary>Before sending, ask when the message promises an attachment ("ekte", "attached") but has none.</summary>
+    [ObservableProperty] private bool _attachmentReminder = true;
+
     /// <summary>Interface language: "tr", "en", or empty to follow Windows. Applied at startup.</summary>
     [ObservableProperty] private string _language = "";
 

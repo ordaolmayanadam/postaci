@@ -176,6 +176,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         set => Preferences.ShowNotifications = value;
     }
 
+    public bool AttachmentReminder
+    {
+        get => Preferences.AttachmentReminder;
+        set => Preferences.AttachmentReminder = value;
+    }
+
     public bool ShowReminders
     {
         get => Preferences.ShowReminders;
@@ -327,6 +333,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             case nameof(UserPreferences.DarkMessageBodies): OnPropertyChanged(nameof(DarkMessageBodies)); break;
             case nameof(UserPreferences.SignatureHtml): OnPropertyChanged(nameof(SignatureHtml)); break;
             case nameof(UserPreferences.ShowNotifications): OnPropertyChanged(nameof(ShowNotifications)); break;
+            case nameof(UserPreferences.AttachmentReminder): OnPropertyChanged(nameof(AttachmentReminder)); break;
             case nameof(UserPreferences.ShowReminders): OnPropertyChanged(nameof(ShowReminders)); break;
             case nameof(UserPreferences.MeetingHosts): OnPropertyChanged(nameof(MeetingHosts)); break;
             case nameof(UserPreferences.MinimizeToTray): OnPropertyChanged(nameof(MinimizeToTray)); break;

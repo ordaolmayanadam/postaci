@@ -201,6 +201,16 @@
                         OnContent="{h:L Key=Common_On}" />
                 </toolkit:SettingsCard>
 
+                <toolkit:SettingsCard Header="{h:L Key=Settings_AttachmentReminder}" Description="{h:L Key=Settings_AttachmentReminderHint}">
+                    <toolkit:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE723;" />
+                    </toolkit:SettingsCard.HeaderIcon>
+                    <ToggleSwitch
+                        IsOn="{x:Bind ViewModel.AttachmentReminder, Mode=TwoWay}"
+                        OffContent="{h:L Key=Common_Off}"
+                        OnContent="{h:L Key=Common_On}" />
+                </toolkit:SettingsCard>
+
                 <!--  A card, not an expander: the editor is a WebView, which only loads once it is on screen.  -->
                 <toolkit:SettingsCard
                     HorizontalContentAlignment="Stretch"

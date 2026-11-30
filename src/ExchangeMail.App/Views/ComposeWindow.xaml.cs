@@ -35,6 +35,8 @@ public sealed partial class ComposeWindow : Window
         WindowHelper.Resize(this, 920, 760);
 
         ViewModel.ConfirmAsync = ConfirmAsync;
+        ViewModel.AskAttachmentAsync = AskAttachmentAsync;
+        ViewModel.AttachRequested += (_, _) => OnAttachClick(this, new RoutedEventArgs());
         ViewModel.ReadBodyHtmlAsync = Editor.GetHtmlAsync;
         _ = Editor.SetHtmlAsync(ViewModel.InitialHtml);
         Editor.ImageRequested += async (_, _) => await InsertPictureAsync();
@@ -216,4 +218,25 @@ public sealed partial class ComposeWindow : Window
     private void OnErrorClosed(InfoBar sender, object args) => ViewModel.ErrorMessage = null;
 
     private Task<bool> ConfirmAsync(string title, string message) => Dialogs.ConfirmAsync(Root.XamlRoot, title, message);
+
+    /// <summary>"Did you forget the attachment?" Escape (no button) keeps the message open.</summary>
+    private async Task<AttachmentChoice> AskAttachmentAsync(string word)
+    {
+        var dialog = new ContentDialog
+        {
+            Title = Strings.Compose_AttachmentReminderTitle,
+            Content = new TextBlock { Text = Loc.Format(Strings.Compose_AttachmentReminderText, word), TextWrapping = TextWrapping.Wrap },
+            PrimaryButtonText = Strings.Compose_AddAttachment,
+            SecondaryButtonText = Strings.Compose_SendAnyway,
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = Root.XamlRoot,
+            RequestedTheme = Root.ActualTheme,
+        };
+        return await dialog.ShowAsync() switch
+        {
+            ContentDialogResult.Primary => AttachmentChoice.AddAttachment,
+            ContentDialogResult.Secondary => AttachmentChoice.SendAnyway,
+            _ => AttachmentChoice.Cancel,
+        };
+    }
 }

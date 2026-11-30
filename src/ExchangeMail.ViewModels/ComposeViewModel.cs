@@ -151,6 +151,12 @@ public sealed partial class ComposeViewModel : ObservableObject
     /// <summary>True when attachments were added or removed since the last save.</summary>
     public bool HasAttachmentChanges => Attachments.Count > 0 || _removedAttachmentIds.Count > 0;
 
+    /// <summary>Asks whether to add the attachment the message mentions (the word found); supplied by the view.</summary>
+    public Func<string, Task<AttachmentChoice>>? AskAttachmentAsync { get; set; }
+
+    /// <summary>Raised when the user chose to add an attachment instead of sending; the view opens the file picker.</summary>
+    public event EventHandler? AttachRequested;
+
     /// <summary>Asks the user a yes/no question; supplied by the view.</summary>
     public Func<string, string, Task<bool>>? ConfirmAsync { get; set; }
 
@@ -347,6 +353,19 @@ public sealed partial class ComposeViewModel : ObservableObject
             if (string.IsNullOrWhiteSpace(Subject) && ConfirmAsync is not null
                 && !await ConfirmAsync(Strings.Compose_NoSubjectTitle, Strings.Compose_NoSubjectQuestion))
                 return;
+
+            if (_session.Preferences.AttachmentReminder && !HasAnyAttachments && AskAttachmentAsync is not null
+                && AttachmentReminder.Find(message.Subject, message.HtmlBody, _session.Preferences.GetSignatureHtml()) is { } word)
+            {
+                switch (await AskAttachmentAsync(word))
+                {
+                    case AttachmentChoice.AddAttachment:
+                        AttachRequested?.Invoke(this, EventArgs.Empty);
+                        return;
+                    case AttachmentChoice.Cancel:
+                        return;
+                }
+            }
 
             await RunAsync(async () =>
             {

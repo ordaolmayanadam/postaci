@@ -1564,4 +1564,22 @@
   <data name="Settings_SearchNoResults" xml:space="preserve">
     <value>Sonuç yok</value>
   </data>
+  <data name="Compose_AttachmentReminderTitle" xml:space="preserve">
+    <value>Ek eklemeyi unuttun mu?</value>
+  </data>
+  <data name="Compose_AttachmentReminderText" xml:space="preserve">
+    <value>İletinde &quot;{0}&quot; yazıyor ama ek yok.</value>
+  </data>
+  <data name="Compose_AddAttachment" xml:space="preserve">
+    <value>Ek ekle…</value>
+  </data>
+  <data name="Compose_SendAnyway" xml:space="preserve">
+    <value>Yine de gönder</value>
+  </data>
+  <data name="Settings_AttachmentReminder" xml:space="preserve">
+    <value>Ek hatırlatması</value>
+  </data>
+  <data name="Settings_AttachmentReminderHint" xml:space="preserve">
+    <value>İleti bir eke değinip dosya içermiyorsa göndermeden önce sor</value>
+  </data>
 </root>
