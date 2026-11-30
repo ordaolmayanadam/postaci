@@ -10,6 +10,7 @@ public sealed partial class SettingsPage : Page
     public SettingsPage()
     {
         InitializeComponent();
+        SetUpSections();
         foreach (var (keys, action) in Helpers.Shortcuts.All)
         {
             ShortcutsExpander.Items.Add(new CommunityToolkit.WinUI.Controls.SettingsCard

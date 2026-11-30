@@ -1558,4 +1558,10 @@
   <data name="Settings_ColorSetDeleteFailed" xml:space="preserve">
     <value>The color set couldn&apos;t be deleted: {0}</value>
   </data>
+  <data name="Settings_Search" xml:space="preserve">
+    <value>Search settings</value>
+  </data>
+  <data name="Settings_SearchNoResults" xml:space="preserve">
+    <value>No results</value>
+  </data>
 </root>
