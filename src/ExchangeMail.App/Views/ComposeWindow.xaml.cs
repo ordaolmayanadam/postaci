@@ -33,7 +33,6 @@ public sealed partial class ComposeWindow : Window
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Standard;
         AppWindow.SetIcon(MainWindow.IconPath);
         WindowHelper.Resize(this, 920, 760);
-        ColorSetApplier.Track(this);
 
         ViewModel.ConfirmAsync = ConfirmAsync;
         ViewModel.ReadBodyHtmlAsync = Editor.GetHtmlAsync;

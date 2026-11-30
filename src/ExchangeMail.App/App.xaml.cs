@@ -147,7 +147,6 @@ public partial class App : Application
             StartedInTray = Notifications.HandleLaunch(clicked);
 
         MainWindow = new MainWindow();
-        ColorSetApplier.Track(MainWindow);
         MainWindow.Closed += (_, _) => Notifications.Unregister();
         MainWindow.Activate();
 #if DEBUG

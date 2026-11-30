@@ -51,7 +51,7 @@ Vurgu rengi de setten gelebilir.
 
 | | Yaklaşım | Değerlendirme |
 |---|---|---|
-| 1 | Hemen uygula | **Seçildi.** Setin vurgu tonları uygulama kaynaklarına yazılır. Ardından her açık pencerenin kök öğesinin teması bir an karşıt temaya alınıp geri döndürülür; bu, WinUI'nin vurgu fırçalarını yeniden çözmesini sağlar. Resmî bir yol değil ama yaygın. Açık bir açılır menüde eski renk kapanana kadar kalabilir. |
+| 1 | Hemen uygula | **Seçildi.** Setin vurgu tonları uygulama kaynaklarına yazılır; WinUI'nin zaten oluşturduğu vurgu fırçaları yerinde yeniden renklendirilir: eski vurgu tonlarından birinde olan her opak fırça yeni tona geçer. Resmî bir yol değil (kullanıcı onayladı). Önce denenen tema yenilemesi fırçaları yenilemedi, kontrol kaynaklarını değiştirmek de WinUI'yi çökertti; ikisi de ölçümle görüldü. |
 | 2 | Yeniden başlatınca uygula | Temiz ama renk seçerken sonuç görülmez. |
 
 ## Renkler ve JSON biçimi
@@ -109,7 +109,7 @@ Türetme adımları uygulayıcının kararıdır, ama birim testle sabitlenir: s
 | Durum renkleri | Kodla çizilen görünümler (`Palette`) geçerli setten alır; olay gelince yeniden çizilir. |
 | `importance`, `nowLine` | Tema sözlüklerindeki kendi fırçalarımız (`ImportanceBrush`, `NowLineBrush`). Default/Light sözlüklerinde fırça nesnesinin `Color`'ı yerinde değiştirilir; bağlı öğeler kendiliğinden güncellenir. HighContrast sözlüğü sistem rengini kullanır. XAML'de `SystemFillColorCriticalBrush` kullanan önem simgeleri ve şimdi çizgisi stili bu fırçalara geçer. |
 | `messageBackground` | `MailFormat.DarkPageBackground` ve `DarkMessageColors` geçerli seti okur; şu an `DarkMessageColors` bunu açılışta bir kez önbelleğe alıyor, bu değişir. Açık WebView'ler olay gelince zeminlerini yeniler. |
-| `accent` | Uygulama kaynaklarına yazılır ya da oradan kaldırılır. Ardından ana pencere ve açık yeni ileti pencereleri için tema yenilemesi yapılır. Yüksek karşıtlıkta vurgu yazılmaz. |
+| `accent` | Uygulama kaynaklarına yazılır ya da oradan kaldırılır; oluşmuş vurgu fırçaları yerinde yeniden renklendirilir. Yüksek karşıtlıkta vurgu yazılmaz. |
 
 **Açılış:** Set, ilk pencere oluşmadan önce uygulanır. Böylece açılışta yenilemeye gerek kalmaz.
 
