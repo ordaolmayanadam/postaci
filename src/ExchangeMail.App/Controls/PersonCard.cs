@@ -70,6 +70,7 @@ public sealed partial class PersonCard : UserControl
         // Contact lines.
         var email = person?.Email ?? address?.Address;
         var lines = new StackPanel { Spacing = 6 };
+        AddLine(lines, "\uE787", _vm.TodayStatus);
         AddLine(lines, "\uE715", email);
         AddLine(lines, "\uE821", person?.Office);
         AddLine(lines, "\uE717", person?.BusinessPhone);
@@ -102,6 +103,24 @@ public sealed partial class PersonCard : UserControl
             return;
         }
 
+        if (_vm.AutomaticReply is not null)
+        {
+            _root.Children.Add(new InfoBar
+            {
+                IsOpen = true,
+                IsClosable = false,
+                Severity = InfoBarSeverity.Informational,
+                Title = _vm.AutomaticReplyTitle,
+                Message = _vm.AutomaticReplyText,
+            });
+        }
+
+        if (person.IsDistributionList)
+        {
+            AddMembers();
+            return;
+        }
+
         // Organization: managers from the top down, then the person, each one level further in.
         if (_vm.Managers.Count > 0 || _vm.IsLoadingManagers)
         {
@@ -125,6 +144,25 @@ public sealed partial class PersonCard : UserControl
         }
     }
 
+    /// <summary>A distribution list's members; each opens its card in place (a nested list shows its own members).</summary>
+    private void AddMembers()
+    {
+        if (_vm.IsLoadingMembers)
+        {
+            _root.Children.Add(new ProgressRing { IsActive = true, Width = 16, Height = 16, HorizontalAlignment = HorizontalAlignment.Left });
+            return;
+        }
+        if (_vm.Members is not { } list) return;
+        const int Shown = 100;
+        _root.Children.Add(Section(Loc.Format(Strings.Person_Members, list.TotalCount)));
+        var members = new StackPanel { Spacing = 0 };
+        foreach (var member in list.Members.OrderBy(m => !m.IsGroup).ThenBy(m => m.Address.Display, StringComparer.CurrentCultureIgnoreCase).Take(Shown))
+            members.Children.Add(Link(member.Address.Display, member.Address, 0, member.IsGroup ? "" : null));
+        _root.Children.Add(members);
+        var hidden = list.TotalCount - Math.Min(Shown, list.Members.Count);
+        if (hidden > 0) _root.Children.Add(Secondary(Loc.Format(Strings.Person_MoreMembers, hidden)));
+    }
+
     private FrameworkElement PersonRow(DirectoryPerson p, int level, bool isSelf)
     {
         var indent = level * IndentStep;
@@ -138,12 +176,20 @@ public sealed partial class PersonCard : UserControl
         return Link(p.DisplayName + (p.JobTitle is { } t ? " · " + t : ""), new MailboxAddress(p.DisplayName, p.Email ?? ""), indent);
     }
 
-    /// <summary>A name that opens that person's card in place.</summary>
-    private HyperlinkButton Link(string text, MailboxAddress target, double indent)
+    /// <summary>A name that opens that person's card in place; <paramref name="glyph"/> marks it (e.g. a group).</summary>
+    private HyperlinkButton Link(string text, MailboxAddress target, double indent, string? glyph = null)
     {
+        object content = new TextBlock { Text = text, TextTrimming = TextTrimming.CharacterEllipsis };
+        if (glyph is not null)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+            row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 13 * Ui.TextScale });
+            row.Children.Add((TextBlock)content);
+            content = row;
+        }
         var link = new HyperlinkButton
         {
-            Content = new TextBlock { Text = text, TextTrimming = TextTrimming.CharacterEllipsis },
+            Content = content,
             Padding = new Thickness(4, 2, 4, 2),
             Margin = new Thickness(indent, 0, 0, 0),
             HorizontalContentAlignment = HorizontalAlignment.Left,

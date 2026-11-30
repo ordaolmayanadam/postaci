@@ -72,6 +72,15 @@ public sealed class DemoMailbox
         {
             [Me] = elif, [burak] = elif, [mert] = emre, [selin] = can, [ayse] = elif, [zeynep] = elif,
         };
+        // A distribution list (copied on the operations thread) and someone on leave, for the person card.
+        OpsTeam = new DemoPerson(T("Operasyon Ekibi", "Operations Team"), T("operasyon@", "operations@") + domain, "", "", "", "", "");
+        Groups = new Dictionary<DemoPerson, IReadOnlyList<DemoPerson>> { [OpsTeam] = [elif, Me, burak, ayse, zeynep] };
+        var leaveEnds = new DateTimeOffset(Now.Date.AddDays(4).AddHours(17), Now.Offset);
+        AutoReplies = new Dictionary<DemoPerson, (string Html, DateTimeOffset End)>
+        {
+            [burak] = (T("<p>Merhaba, yıllık izindeyim. Acil depo işleri için Elif Yıldız'a yazabilirsiniz.</p>",
+                "<p>Hi, I'm on annual leave. For urgent warehouse matters please contact Emma Clarke.</p>"), leaveEnds),
+        };
 
         Folders =
         [
@@ -109,6 +118,11 @@ public sealed class DemoMailbox
     public DemoPerson Me { get; }
     public IReadOnlyList<DemoPerson> People { get; }
     public IReadOnlyDictionary<DemoPerson, DemoPerson> Managers { get; }
+    public DemoPerson OpsTeam { get; }
+    /// <summary>Distribution lists (as addresses) and their members.</summary>
+    public IReadOnlyDictionary<DemoPerson, IReadOnlyList<DemoPerson>> Groups { get; }
+    /// <summary>People with an automatic reply on, and when it ends.</summary>
+    public IReadOnlyDictionary<DemoPerson, (string Html, DateTimeOffset End)> AutoReplies { get; }
     public IReadOnlyList<DemoFolder> Folders { get; }
     public List<DemoMessage> Messages { get; }
     public List<DemoEvent> Events { get; }
@@ -162,7 +176,7 @@ public sealed class DemoMailbox
             "Haftalık operasyon toplantısı gündemi", "Weekly operations meeting agenda",
             "Merhaba,\n\nYarınki toplantıda sevkiyat performansını, depo doluluk oranını ve yeni rota planını konuşacağız. Eklemek istediğiniz bir başlık varsa bugün yazabilir misiniz?",
             "Hi both,\n\nTomorrow we will go through shipment performance, warehouse capacity and the new route plan. If there is anything you would like to add, please let me know today.",
-            cc: [can]);
+            cc: [can, OpsTeam]);
         Add("sentitems", Me, [elif], Ago(1, 16, 5),
             "YNT: Haftalık operasyon toplantısı gündemi", "RE: Weekly operations meeting agenda",
             "Merhaba Elif,\n\nKasım kampanyası için ek araç ihtiyacını da gündeme ekleyebilir miyiz? Kısa bir tablo hazırladım, toplantıda paylaşırım.",

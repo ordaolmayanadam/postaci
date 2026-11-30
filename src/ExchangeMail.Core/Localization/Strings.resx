@@ -997,11 +997,32 @@
   <data name="Notification_NewMessages_One" xml:space="preserve">
     <value>{0} yeni ileti</value>
   </data>
+  <data name="Person_AutomaticReply" xml:space="preserve">
+    <value>Otomatik yanıt</value>
+  </data>
+  <data name="Person_AutomaticReplyUntil" xml:space="preserve">
+    <value>Otomatik yanıt · {0} tarihine kadar</value>
+  </data>
+  <data name="Person_BusyRestOfDay" xml:space="preserve">
+    <value>Gün sonuna kadar meşgul</value>
+  </data>
+  <data name="Person_BusyUntil" xml:space="preserve">
+    <value>Şu an meşgul · {0} sonrası müsait</value>
+  </data>
   <data name="Person_CopyAddress" xml:space="preserve">
     <value>Adresi kopyala</value>
   </data>
   <data name="Person_DirectReports" xml:space="preserve">
     <value>Doğrudan bağlı çalışanlar ({0})</value>
+  </data>
+  <data name="Person_FreeRestOfDay" xml:space="preserve">
+    <value>Gün sonuna kadar müsait</value>
+  </data>
+  <data name="Person_FreeThenMeeting" xml:space="preserve">
+    <value>Şu an müsait · sıradaki toplantı {0}</value>
+  </data>
+  <data name="Person_FreeThenOof" xml:space="preserve">
+    <value>Şu an müsait · {0} sonrası ofis dışında</value>
   </data>
   <data name="Person_LoadFailed" xml:space="preserve">
     <value>Kişi bilgileri alınamadı: {0}</value>
@@ -1009,11 +1030,23 @@
   <data name="Person_Loading" xml:space="preserve">
     <value>Yükleniyor…</value>
   </data>
+  <data name="Person_Members" xml:space="preserve">
+    <value>Üyeler ({0})</value>
+  </data>
+  <data name="Person_MoreMembers" xml:space="preserve">
+    <value>ve {0} üye daha</value>
+  </data>
   <data name="Person_NotInDirectory" xml:space="preserve">
     <value>Bu adres şirket rehberinde yok.</value>
   </data>
   <data name="Person_Office" xml:space="preserve">
     <value>Ofis</value>
+  </data>
+  <data name="Person_OofToday" xml:space="preserve">
+    <value>Bugün ofis dışında</value>
+  </data>
+  <data name="Person_OofUntil" xml:space="preserve">
+    <value>Ofis dışında · {0} sonrası müsait</value>
   </data>
   <data name="Person_Organization" xml:space="preserve">
     <value>Kuruluş</value>

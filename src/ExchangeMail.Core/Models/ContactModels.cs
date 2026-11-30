@@ -30,7 +30,17 @@ public sealed record DirectoryPerson(
     string? ManagerName,
     string? ManagerEmail,
     IReadOnlyList<MailboxAddress> DirectReports,
-    byte[]? Photo);
+    byte[]? Photo,
+    bool IsDistributionList = false);
+
+/// <summary>The automatic reply (out of office) that a message to someone gets now; times are set when it is scheduled.</summary>
+public sealed record AutomaticReply(string Message, DateTimeOffset? Start, DateTimeOffset? End);
+
+/// <summary>One member of a distribution list; <see cref="IsGroup"/> for a list nested in it.</summary>
+public sealed record DistributionListMember(MailboxAddress Address, bool IsGroup);
+
+/// <summary>A distribution list's members (Exchange may return only the first part of a very large list).</summary>
+public sealed record DistributionListMembers(IReadOnlyList<DistributionListMember> Members, int TotalCount);
 
 public sealed record ContactPage(IReadOnlyList<ContactInfo> Items, int TotalCount, int NextOffset, bool IsLastPage);
 

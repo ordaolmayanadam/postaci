@@ -997,11 +997,32 @@
   <data name="Notification_NewMessages_One" xml:space="preserve">
     <value>{0} new message</value>
   </data>
+  <data name="Person_AutomaticReply" xml:space="preserve">
+    <value>Automatic reply</value>
+  </data>
+  <data name="Person_AutomaticReplyUntil" xml:space="preserve">
+    <value>Automatic reply · until {0}</value>
+  </data>
+  <data name="Person_BusyRestOfDay" xml:space="preserve">
+    <value>Busy for the rest of the day</value>
+  </data>
+  <data name="Person_BusyUntil" xml:space="preserve">
+    <value>Busy now · free after {0}</value>
+  </data>
   <data name="Person_CopyAddress" xml:space="preserve">
     <value>Copy address</value>
   </data>
   <data name="Person_DirectReports" xml:space="preserve">
     <value>Direct reports ({0})</value>
+  </data>
+  <data name="Person_FreeRestOfDay" xml:space="preserve">
+    <value>Free for the rest of the day</value>
+  </data>
+  <data name="Person_FreeThenMeeting" xml:space="preserve">
+    <value>Free now · next meeting at {0}</value>
+  </data>
+  <data name="Person_FreeThenOof" xml:space="preserve">
+    <value>Free now · out of office from {0}</value>
   </data>
   <data name="Person_LoadFailed" xml:space="preserve">
     <value>Could not load the person's details: {0}</value>
@@ -1009,11 +1030,23 @@
   <data name="Person_Loading" xml:space="preserve">
     <value>Loading…</value>
   </data>
+  <data name="Person_Members" xml:space="preserve">
+    <value>Members ({0})</value>
+  </data>
+  <data name="Person_MoreMembers" xml:space="preserve">
+    <value>and {0} more</value>
+  </data>
   <data name="Person_NotInDirectory" xml:space="preserve">
     <value>This address is not in the company directory.</value>
   </data>
   <data name="Person_Office" xml:space="preserve">
     <value>Office</value>
+  </data>
+  <data name="Person_OofToday" xml:space="preserve">
+    <value>Out of office today</value>
+  </data>
+  <data name="Person_OofUntil" xml:space="preserve">
+    <value>Out of office · free after {0}</value>
   </data>
   <data name="Person_Organization" xml:space="preserve">
     <value>Organization</value>
