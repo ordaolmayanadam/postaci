@@ -107,21 +107,33 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!--  Same width and side padding as the cards below, so the title lines up with them.  -->
-            <TextBlock
-                x:Name="SectionTitle"
-                MaxWidth="1000"
-                Padding="36,16,36,8"
-                HorizontalAlignment="Stretch"
-                AutomationProperties.LiveSetting="Polite"
-                Style="{StaticResource TitleTextBlockStyle}" />
+            <!--
+                Title and cards: the pane's width up to 1000, from the left, with the same side padding so they line up.
+                A star column with a maximum width sizes them by the pane, never by their content (a long description
+                would otherwise widen a section and shift it).
+            -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MaxWidth="1000" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    x:Name="SectionTitle"
+                    Padding="36,16,36,8"
+                    AutomationProperties.LiveSetting="Polite"
+                    Style="{StaticResource TitleTextBlockStyle}" />
+            </Grid>
 
-            <ScrollViewer x:Name="SectionScroller" Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                <StackPanel
-                    MaxWidth="1000"
-                    Padding="36,0,36,36"
-                    HorizontalAlignment="Stretch"
-                    Spacing="{StaticResource SettingsCardSpacing}">
+            <ScrollViewer
+                x:Name="SectionScroller"
+                Grid.Row="1"
+                HorizontalScrollBarVisibility="Disabled"
+                HorizontalScrollMode="Disabled"
+                VerticalScrollBarVisibility="Auto">
+                <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MaxWidth="1000" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Padding="36,0,36,36" Spacing="{StaticResource SettingsCardSpacing}">
 
                 <InfoBar
                     x:Name="ErrorInfo"
@@ -696,6 +708,7 @@
                 </toolkit:SettingsExpander>
                 </StackPanel>
                 </StackPanel>
+                </Grid>
             </ScrollViewer>
         </Grid>
     </Grid>
