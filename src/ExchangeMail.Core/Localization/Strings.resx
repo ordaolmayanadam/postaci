@@ -1453,4 +1453,106 @@
   <data name="Tray_UnreadTooltip_One" xml:space="preserve">
     <value>{0} – {1} okunmamış ileti</value>
   </data>
+  <data name="ColorSet_BadColor" xml:space="preserve">
+    <value>{0} bir #RRGGBB rengi değil.</value>
+  </data>
+  <data name="ColorSet_NotAnObject" xml:space="preserve">
+    <value>Renk seti bir JSON nesnesi olmalı.</value>
+  </data>
+  <data name="ColorSet_ThemeNotAnObject" xml:space="preserve">
+    <value>{0} bir JSON nesnesi olmalı.</value>
+  </data>
+  <data name="ColorSet_BrokenJson" xml:space="preserve">
+    <value>Dosya geçerli bir JSON değil: {0}</value>
+  </data>
+  <data name="ColorSet_TooLarge" xml:space="preserve">
+    <value>Dosya bir renk seti için çok büyük.</value>
+  </data>
+  <data name="Settings_ColorSet" xml:space="preserve">
+    <value>Renk seti</value>
+  </data>
+  <data name="Settings_ColorSetHint" xml:space="preserve">
+    <value>Vurgu, takvim durumları ve ileti zemini</value>
+  </data>
+  <data name="Settings_ColorSetUnnamed" xml:space="preserve">
+    <value>Renk seti</value>
+  </data>
+  <data name="Settings_ColorSetCopy" xml:space="preserve">
+    <value>{0} (özel)</value>
+  </data>
+  <data name="Settings_ColorSetCopyNumbered" xml:space="preserve">
+    <value>{0} (özel {1})</value>
+  </data>
+  <data name="Settings_ColorSetLight" xml:space="preserve">
+    <value>Açık</value>
+  </data>
+  <data name="Settings_ColorSetDark" xml:space="preserve">
+    <value>Koyu</value>
+  </data>
+  <data name="Settings_ColorAccent" xml:space="preserve">
+    <value>Vurgu</value>
+  </data>
+  <data name="Settings_ColorStatusBusy" xml:space="preserve">
+    <value>Meşgul</value>
+  </data>
+  <data name="Settings_ColorStatusTentative" xml:space="preserve">
+    <value>Belirsiz</value>
+  </data>
+  <data name="Settings_ColorStatusAway" xml:space="preserve">
+    <value>Ofis dışı</value>
+  </data>
+  <data name="Settings_ColorStatusFree" xml:space="preserve">
+    <value>Müsait</value>
+  </data>
+  <data name="Settings_ColorStatusCancelled" xml:space="preserve">
+    <value>İptal</value>
+  </data>
+  <data name="Settings_ColorImportance" xml:space="preserve">
+    <value>Yüksek önem</value>
+  </data>
+  <data name="Settings_ColorNowLine" xml:space="preserve">
+    <value>Şimdi çizgisi</value>
+  </data>
+  <data name="Settings_ColorMessageBackground" xml:space="preserve">
+    <value>İleti zemini</value>
+  </data>
+  <data name="Settings_ColorUseWindowsAccent" xml:space="preserve">
+    <value>Windows vurgusunu kullan</value>
+  </data>
+  <data name="Settings_ColorWindowsAccent" xml:space="preserve">
+    <value>Windows vurgusu</value>
+  </data>
+  <data name="Settings_ColorReadable" xml:space="preserve">
+    <value>Okunur ({0} : 1)</value>
+  </data>
+  <data name="Settings_ColorHardToRead" xml:space="preserve">
+    <value>Zor okunur ({0} : 1); en az {1} : 1 önerilir.</value>
+  </data>
+  <data name="Settings_ColorSampleButton" xml:space="preserve">
+    <value>Gönder</value>
+  </data>
+  <data name="Settings_ColorSampleDarkPage" xml:space="preserve">
+    <value>Koyu zemin</value>
+  </data>
+  <data name="Settings_ColorSetImport" xml:space="preserve">
+    <value>İçe aktar…</value>
+  </data>
+  <data name="Settings_ColorSetExport" xml:space="preserve">
+    <value>Dışa aktar…</value>
+  </data>
+  <data name="Settings_ColorSetDelete" xml:space="preserve">
+    <value>Sil</value>
+  </data>
+  <data name="Settings_ColorSetDeleteConfirm" xml:space="preserve">
+    <value>&quot;{0}&quot; renk seti silinsin mi?</value>
+  </data>
+  <data name="Settings_ColorSetImportFailed" xml:space="preserve">
+    <value>Renk seti okunamadı: {0}</value>
+  </data>
+  <data name="Settings_ColorSetExportFailed" xml:space="preserve">
+    <value>Renk seti kaydedilemedi: {0}</value>
+  </data>
+  <data name="Settings_ColorSetHighContrast" xml:space="preserve">
+    <value>Yüksek karşıtlık temasında renk seti kullanılmaz; Windows&apos;un renkleri geçerlidir.</value>
+  </data>
 </root>

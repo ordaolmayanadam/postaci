@@ -104,12 +104,12 @@ public sealed partial record ColorSet(string Name, ColorSetValues Light, ColorSe
         }
         catch (JsonException e)
         {
-            throw new FormatException(e.Message, e);
+            throw new FormatException(Loc.Format(Strings.ColorSet_BrokenJson, e.Message), e);
         }
         using (document)
         {
             var root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object) throw new FormatException("A color set is a JSON object.");
+            if (root.ValueKind != JsonValueKind.Object) throw new FormatException(Strings.ColorSet_NotAnObject);
             var name = root.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString()! : fallback?.Name;
             if (name is null) throw new FormatException("Missing key: name");
             return new ColorSet(name, ReadValues(root, "light", fallback?.Light), ReadValues(root, "dark", fallback?.Dark));
@@ -121,7 +121,7 @@ public sealed partial record ColorSet(string Name, ColorSetValues Light, ColorSe
         JsonElement? values = null;
         if (root.TryGetProperty(theme, out var element))
         {
-            if (element.ValueKind != JsonValueKind.Object) throw new FormatException($"{theme} must be an object.");
+            if (element.ValueKind != JsonValueKind.Object) throw new FormatException(Loc.Format(Strings.ColorSet_ThemeNotAnObject, theme));
             values = element;
         }
 
@@ -131,7 +131,7 @@ public sealed partial record ColorSet(string Name, ColorSetValues Light, ColorSe
             {
                 if (optional && value.ValueKind == JsonValueKind.Null) return null;
                 var text = value.ValueKind == JsonValueKind.String ? value.GetString() : null;
-                if (text is null || !HexColor().IsMatch(text)) throw new FormatException($"{theme}.{key} is not a #RRGGBB color.");
+                if (text is null || !HexColor().IsMatch(text)) throw new FormatException(Loc.Format(Strings.ColorSet_BadColor, $"{theme}.{key}"));
                 return text.ToUpperInvariant();
             }
             if (optional) return null;

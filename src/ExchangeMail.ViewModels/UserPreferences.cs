@@ -78,6 +78,9 @@ public sealed partial class UserPreferences : ObservableObject
     /// <summary>Interface language: "tr", "en", or empty to follow Windows. Applied at startup.</summary>
     [ObservableProperty] private string _language = "";
 
+    /// <summary>Name of the color set in use (see Theming/ColorSetLibrary); empty or unknown = "Windows".</summary>
+    [ObservableProperty] private string _colorSet = "";
+
     /// <summary>The signature as HTML, converting a legacy plain-text signature if needed. Empty when none.</summary>
     public string GetSignatureHtml() =>
         !string.IsNullOrWhiteSpace(SignatureHtml) ? SignatureHtml
