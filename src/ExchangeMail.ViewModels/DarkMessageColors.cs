@@ -25,8 +25,11 @@ public static partial class DarkMessageColors
     // Grays (backgrounds this close to neutral) take the page's own slight tint, so a white table matches the page.
     private const double Neutral = 0.02;
 
-    // The page of the color set in use, converted once per color.
-    private static (string Hex, Lab Lab) _page = ("", default);
+    // The page of the color set in use, converted once per color. A reference, so a reader on another thread sees
+    // either the old pair or the new one, never half of each.
+    private sealed record PageColor(string Hex, Lab Lab);
+
+    private static PageColor _page = new("", default);
 
     private static Lab Page
     {
@@ -35,7 +38,7 @@ public static partial class DarkMessageColors
             var hex = MailFormat.DarkPageBackground;
             var page = _page;
             if (page.Hex == hex) return page.Lab;
-            _page = page = (hex, ToLab(ParseHex(hex[1..])!.Value));
+            _page = page = new PageColor(hex, ToLab(ParseHex(hex[1..])!.Value));
             return page.Lab;
         }
     }

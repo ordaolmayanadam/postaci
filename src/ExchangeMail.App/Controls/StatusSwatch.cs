@@ -19,7 +19,12 @@ public sealed partial class StatusSwatch : UserControl
     {
         Content = _shape;
         ActualThemeChanged += (_, _) => Paint();
-        Loaded += (_, _) => Paint();
+        Loaded += (_, _) =>
+        {
+            Paint();
+            Palette.HighContrastChanged += OnHighContrastChanged;
+        };
+        Unloaded += (_, _) => Palette.HighContrastChanged -= OnHighContrastChanged;
     }
 
     public StatusKind Status
@@ -27,6 +32,8 @@ public sealed partial class StatusSwatch : UserControl
         get => (StatusKind)GetValue(StatusProperty);
         set => SetValue(StatusProperty, value);
     }
+
+    private void OnHighContrastChanged(object? sender, EventArgs e) => Paint();
 
     private void Paint() => _shape.Fill = Palette.StatusBrush(Status, this);
 }

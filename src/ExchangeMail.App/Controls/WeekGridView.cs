@@ -40,6 +40,7 @@ public sealed partial class WeekGridView : UserControl
     private bool _scrolledToMorning;
     private ElementTheme _renderedTheme;
     private ViewModels.Theming.ColorSet? _renderedSet;
+    private bool _renderedHighContrast;
 
     private DragState? _drag;
 
@@ -72,11 +73,17 @@ public sealed partial class WeekGridView : UserControl
         // and when the cached calendar page comes back after the theme or the color set was changed in Settings.
         Loaded += (_, _) =>
         {
-            if (Ui.ThemeOf(this) != _renderedTheme || _renderedSet != ViewModels.Theming.ColorSetLibrary.Shared.Current) Render();
+            if (Ui.ThemeOf(this) != _renderedTheme || _renderedSet != ViewModels.Theming.ColorSetLibrary.Shared.Current
+                || _renderedHighContrast != Palette.IsHighContrast) Render();
             ScrollToMorning();
+            Palette.HighContrastChanged += OnHighContrastChanged;
         };
+        Unloaded += (_, _) => Palette.HighContrastChanged -= OnHighContrastChanged;
         ActualThemeChanged += (_, _) => Render();
     }
+
+    // A high contrast theme turned on or off while the calendar is shown.
+    private void OnHighContrastChanged(object? sender, EventArgs e) => Render();
 
     /// <summary>An event block was clicked.</summary>
     public event EventHandler<CalendarEntryViewModel>? EventSelected;
@@ -118,9 +125,12 @@ public sealed partial class WeekGridView : UserControl
 
     private void Render()
     {
+        // A redraw in the middle of a drag drops it; its cursor must go with it.
         _drag = null;
+        ProtectedCursor = null;
         _renderedTheme = Ui.ThemeOf(this);
         _renderedSet = ViewModels.Theming.ColorSetLibrary.Shared.Current;
+        _renderedHighContrast = Palette.IsHighContrast;
         foreach (var grid in new[] { _header, _allDay, _body })
         {
             grid.Children.Clear();
@@ -298,10 +308,13 @@ public sealed partial class WeekGridView : UserControl
         var showTime = subjectLines >= 1;
 
         // Text keeps the theme's own color: the chip is only a light tint of its status color.
+        var highContrast = Palette.IsHighContrast;
         var text = new StackPanel();
         text.Children.Add(new TextBlock
         {
             Text = entry.Subject,
+            // High contrast themes take no fading: a cancelled event is struck through instead.
+            TextDecorations = highContrast && entry.Event.IsCancelled ? Windows.UI.Text.TextDecorations.Strikethrough : Windows.UI.Text.TextDecorations.None,
             FontSize = 12 * Ui.TextScale,
             FontWeight = FontWeights.SemiBold,
             TextTrimming = TextTrimming.CharacterEllipsis,
@@ -324,7 +337,6 @@ public sealed partial class WeekGridView : UserControl
         // outlined instead (its style's border), with a stronger tint. High contrast themes take no tints: the chip
         // is outlined in its status color.
         var selected = entry == _selected;
-        var highContrast = Palette.IsHighContrast;
         var chip = new Border
         {
             Child = text,
@@ -332,9 +344,17 @@ public sealed partial class WeekGridView : UserControl
             Background = highContrast ? new SolidColorBrush(Colors.Transparent) : Palette.StatusBrush(entry.Status, this, selected ? (byte)0x66 : (byte)0x33),
             Padding = new Thickness(6, 3, 6, 3),
             CornerRadius = new CornerRadius(4),
-            Opacity = entry.Event.IsCancelled ? 0.55 : 1,
+            Opacity = RestingOpacity(entry),
         };
-        if (selected)
+        if (selected && highContrast)
+        {
+            // Only a border color would tell it apart there: the selection is the highlight, as in lists.
+            chip.Background = new SolidColorBrush(Palette.SystemColor("SystemColorHighlightColor"));
+            chip.BorderBrush = new SolidColorBrush(Palette.SystemColor("SystemColorHighlightTextColor"));
+            chip.BorderThickness = new Thickness(2);
+            foreach (var line in text.Children.OfType<TextBlock>()) line.Foreground = new SolidColorBrush(Palette.SystemColor("SystemColorHighlightTextColor"));
+        }
+        else if (selected)
         {
             chip.Style = Ui.AppStyle("SelectedEventChipStyle");
         }
@@ -468,8 +488,12 @@ public sealed partial class WeekGridView : UserControl
     {
         chip.RenderTransform = null;
         chip.Height = drag.Height;
-        chip.Opacity = 1;
+        chip.Opacity = RestingOpacity(drag.Entry);
     }
+
+    // Cancelled events are faded, except in high contrast themes (struck through there).
+    private static double RestingOpacity(CalendarEntryViewModel entry) =>
+        entry.Event.IsCancelled && !Palette.IsHighContrast ? 0.55 : 1;
 
     /// <summary>
     /// How many minutes the end moves for a vertical drag of <paramref name="dy"/>: in 15-minute steps, leaving the

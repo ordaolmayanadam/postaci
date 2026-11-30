@@ -82,19 +82,23 @@ public sealed partial class HtmlEditor : UserControl
             }
             catch (Exception) { /* editor closed */ }
         };
-        // Another color set may have another dark page background.
-        ViewModels.Theming.ColorSetLibrary.Shared.CurrentChanged += async (_, _) =>
-        {
-            if (!_ready.Task.IsCompletedSuccessfully) return;
-            try { await ApplyColorSchemeAsync(); }
-            catch (Exception) { /* editor closed */ }
-        };
+        // Another color set may have another dark page background. Only while shown: the set library outlives the
+        // compose window, and would keep a closed editor alive.
+        Loaded += (_, _) => ViewModels.Theming.ColorSetLibrary.Shared.CurrentChanged += OnColorSetChanged;
+        Unloaded += (_, _) => ViewModels.Theming.ColorSetLibrary.Shared.CurrentChanged -= OnColorSetChanged;
         _web.ActualThemeChanged += async (_, _) =>
         {
             if (!_ready.Task.IsCompletedSuccessfully) return;
             try { await ApplyColorSchemeAsync(); }
             catch (Exception) { /* editor closed */ }
         };
+    }
+
+    private async void OnColorSetChanged(object? sender, EventArgs e)
+    {
+        if (!_ready.Task.IsCompletedSuccessfully) return;
+        try { await ApplyColorSchemeAsync(); }
+        catch (Exception) { /* editor closed */ }
     }
 
     /// <summary>
