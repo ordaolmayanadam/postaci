@@ -1,0 +1,61 @@
+# Every push to a deneme/** branch (or started by hand): tests, then the Debug build ("Postacı Dev", beside the Store
+# app) as an unsigned x64 MSIX, for trying the branch on another Windows 11 PC. Install it from an administrator
+# PowerShell with
+#   Add-AppxPackage -Path .\<package>.msix -AllowUnsigned
+# (the Dependencies folder holds the Windows App Runtime, if that PC lacks it). Only for testing, not distribution.
+name: Dev paketi
+
+on:
+  push:
+    branches: ['deneme/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Postacı Dev (win-x64, imzasız)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Testleri çalıştır
+        run: dotnet test --project tests/ExchangeMail.Core.Tests/ExchangeMail.Core.Tests.csproj
+
+      - name: MSIX paketi (imzasız, Dev)
+        run: >
+          dotnet build src/ExchangeMail.App/ExchangeMail.App.csproj
+          -c Debug
+          -r win-x64
+          -p:Platform=x64
+          -p:UnsignedSideload=true
+          -p:GenerateAppxPackageOnBuild=true
+          -p:AppxBundle=Never
+          -p:AppxPackageDir=${{ github.workspace }}/packages/
+
+      - name: Paketi denetle
+        shell: pwsh
+        run: |
+          $msix = Get-ChildItem packages -Recurse -Filter *.msix | Where-Object { $_.FullName -notmatch 'Dependencies' } | Select-Object -First 1
+          if (-not $msix) { throw "MSIX paketi oluşmadı" }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead($msix.FullName)
+          try {
+            $reader = New-Object IO.StreamReader ($zip.GetEntry("AppxManifest.xml").Open())
+            $manifest = $reader.ReadToEnd(); $reader.Close()
+          } finally { $zip.Dispose() }
+          if ($manifest -notmatch 'Name="ordaolmayanadam\.Postaci\.Dev"') { throw "Dev kimliği manifestte yok" }
+          if ($manifest -notmatch 'OID\.2\.25\.311729368913984317654407730594956997722=1') { throw "İmzasız paket kimliği manifestte yok" }
+          "{0}: {1:N1} MB" -f $msix.Name, ($msix.Length / 1MB)
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Postaci-Dev-win-x64
+          path: packages/
+          retention-days: 7
+          if-no-files-found: error
