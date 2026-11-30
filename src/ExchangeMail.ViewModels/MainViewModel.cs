@@ -1048,8 +1048,8 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Shows a message of the inbox, e.g. after its notification was clicked.</summary>
     public Task OpenInboxMessageAsync(string itemId) => OpenMessageAsync(itemId, WellKnownFolder.Inbox);
 
-    /// <summary>Shows a message of the inbox or another well-known folder (a meeting's related message in Sent Items).</summary>
-    public async Task OpenMessageAsync(string itemId, WellKnownFolder folderKind)
+    /// <summary>Shows a message of a well-known folder: the folder is selected, its first page loaded if needed.</summary>
+    private async Task OpenMessageAsync(string itemId, WellKnownFolder folderKind)
     {
         if (Folders.FirstOrDefault(f => f.WellKnown == folderKind) is not { } folder) return;
         if (SelectedFolder != folder) SelectedFolder = folder;

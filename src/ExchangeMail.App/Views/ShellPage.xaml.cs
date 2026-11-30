@@ -221,13 +221,6 @@ public sealed partial class ShellPage : Page
         catch (Exception ex) { Diagnostics.Log("Refresh", ex); }
     }
 
-    /// <summary>Shows a meeting's related message in Mail (from the calendar's details).</summary>
-    public async Task OpenMessageAsync(RelatedMessage message)
-    {
-        Nav.SelectedItem = MailItem;
-        await Mail.OpenMessageAsync(message.Mail.ItemId.Id, message.Folder);
-    }
-
     private async void OnNotificationClicked(object? sender, string? itemId)
     {
         Nav.SelectedItem = MailItem;

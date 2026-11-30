@@ -3,7 +3,7 @@ using ExchangeMail.ViewModels;
 
 namespace ExchangeMail.Core.Tests;
 
-/// <summary>The card under an event's header: which parts it shows, and the lines between them.</summary>
+/// <summary>The card under an event's header: which parts it shows, and the line between them.</summary>
 public class EventDetailCardTests
 {
     private static CalendarDetailViewModel Detail(bool meeting, Attendee[]? attendees = null, AttachmentInfo[]? files = null) =>
@@ -33,7 +33,6 @@ public class EventDetailCardTests
         Assert.True(detail.HasPrepCard);
         Assert.True(detail.HasPeople);
         Assert.True(detail.HasResponse);
-        Assert.False(detail.ShowRelatedDivider);
         Assert.False(detail.ShowAttachmentsDivider);
     }
 
@@ -54,18 +53,11 @@ public class EventDetailCardTests
     }
 
     [Fact]
-    public void Lines_appear_between_the_parts_that_are_there()
+    public void A_line_divides_the_people_from_the_files()
     {
         var detail = Detail(meeting: true, People, Files);
-        var changed = new List<string?>();
-        detail.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
-        detail.IsLoadingRelated = true;
-
-        Assert.True(detail.ShowRelated);
-        Assert.True(detail.ShowRelatedDivider);
+        Assert.True(detail.HasPrepCard);
         Assert.True(detail.ShowAttachmentsDivider);
-        Assert.Contains(nameof(CalendarDetailViewModel.ShowRelatedDivider), changed);
-        Assert.Contains(nameof(CalendarDetailViewModel.HasPrepCard), changed);
     }
 }

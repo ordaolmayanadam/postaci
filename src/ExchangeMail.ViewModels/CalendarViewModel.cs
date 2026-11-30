@@ -204,11 +204,7 @@ public sealed partial class CalendarViewModel : ObservableObject
         try
         {
             var detail = await _session.Client.GetAppointmentAsync(entry.Event.ItemId, cts.Token);
-            if (!cts.IsCancellationRequested)
-            {
-                Detail = DetailOf(detail);
-                _ = LoadRelatedAsync(Detail, cts.Token);
-            }
+            if (!cts.IsCancellationRequested) Detail = DetailOf(detail);
         }
         catch (OperationCanceledException)
         {
@@ -224,29 +220,6 @@ public sealed partial class CalendarViewModel : ObservableObject
         finally
         {
             if (_detailCts == cts) IsLoadingDetail = false;
-        }
-    }
-
-    // The meeting's related messages, after the details; another selection cancels it, so they never land on the wrong one.
-    private async Task LoadRelatedAsync(CalendarDetailViewModel detail, CancellationToken ct)
-    {
-        if (!detail.HasAttendance) return;
-        detail.IsLoadingRelated = true;
-        try
-        {
-            var related = await MeetingPrep.FindRelatedAsync(_session.Client, detail.Source, _session.Account.Email, DateTimeOffset.Now, ct);
-            if (!ct.IsCancellationRequested) detail.Related = related.Select(r => new RelatedMessageViewModel(r)).ToList();
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            Diagnostics.Log("Related messages of a meeting", ex);
-        }
-        catch (OperationCanceledException)
-        {
-        }
-        finally
-        {
-            detail.IsLoadingRelated = false;
         }
     }
 
@@ -596,26 +569,13 @@ public sealed partial class CalendarDetailViewModel(CalendarEventDetail detail, 
     public IReadOnlyList<AttachmentInfo> Attachments => detail.Attachments ?? [];
     public bool HasAttachments => Attachments.Count > 0;
 
-    /// <summary>Recent messages that belong to the meeting (see <see cref="MeetingPrep"/>), loaded after the details.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasRelated), nameof(ShowRelated), nameof(ShowRelatedDivider), nameof(ShowAttachmentsDivider), nameof(HasPrepCard))]
-    private IReadOnlyList<RelatedMessageViewModel> _related = [];
-
-    public bool HasRelated => Related.Count > 0;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowRelated), nameof(ShowRelatedDivider), nameof(ShowAttachmentsDivider), nameof(HasPrepCard))]
-    private bool _isLoadingRelated;
-
-    // The card under the event's header: who is coming, the related messages, the invitation's files, with a line
-    // between the parts that are there. Without any of them there is no card.
+    // The card under the event's header: who is coming and the invitation's files, with a line between them when
+    // both are there. Without either there is no card.
 
     /// <summary>The attendance part: meetings, or an event with attendees.</summary>
     public bool HasPeople => Event.IsMeeting || HasAttendees || HasOptionalAttendees;
-    public bool ShowRelated => HasRelated || IsLoadingRelated;
-    public bool ShowRelatedDivider => HasPeople && ShowRelated;
-    public bool ShowAttachmentsDivider => HasAttachments && (HasPeople || ShowRelated);
-    public bool HasPrepCard => HasPeople || ShowRelated || HasAttachments;
+    public bool ShowAttachmentsDivider => HasAttachments && HasPeople;
+    public bool HasPrepCard => HasPeople || HasAttachments;
 }
 
 public static class CalendarFormat
@@ -641,14 +601,4 @@ public static class CalendarFormat
         ResponseType.Decline => AttendanceKind.Declined,
         _ => AttendanceKind.NoResponse,
     };
-}
-
-/// <summary>A related message in a meeting's details: subject, then sender and date.</summary>
-public sealed class RelatedMessageViewModel(RelatedMessage message)
-{
-    public RelatedMessage Source => message;
-    public string Subject => string.IsNullOrWhiteSpace(message.Mail.Subject) ? Strings.Common_NoSubject : message.Mail.Subject;
-    public string Meta => message.Mail.From is { } from
-        ? $"{from.Display} · {MailFormat.ListDate(message.Mail.Received)}"
-        : MailFormat.ListDate(message.Mail.Received);
 }

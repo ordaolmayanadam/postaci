@@ -360,40 +360,11 @@
                                 </StackPanel>
                             </StackPanel>
 
-                            <Border Style="{StaticResource CardDividerStyle}" Visibility="{x:Bind ViewModel.Detail.ShowRelatedDivider, Mode=OneWay, FallbackValue=Collapsed}" />
-                            <!--  Lists in the card: rows line up with the headings (CardListItemStyle and the negative margin).  -->
-                            <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.Detail.ShowRelated, Mode=OneWay, FallbackValue=Collapsed}">
-                                <TextBlock Text="{h:L Key=Prep_Related}" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                                <TextBlock
-                                    Text="{h:L Key=Prep_Loading}"
-                                    Style="{StaticResource CaptionTextBlockStyle}"
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Visibility="{x:Bind ViewModel.Detail.IsLoadingRelated, Mode=OneWay, FallbackValue=Collapsed}" />
-                                <ListView
-                                    Margin="-8,0"
-                                    AutomationProperties.Name="{h:L Key=Prep_Related}"
-                                    IsItemClickEnabled="True"
-                                    ItemClick="OnRelatedClick"
-                                    ItemContainerStyle="{StaticResource CardListItemStyle}"
-                                    ItemsSource="{x:Bind ViewModel.Detail.Related, Mode=OneWay}"
-                                    SelectionMode="None">
-                                    <ListView.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:RelatedMessageViewModel">
-                                            <StackPanel Padding="0,4" AutomationProperties.Name="{x:Bind Subject}">
-                                                <TextBlock Text="{x:Bind Subject}" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock
-                                                    Text="{x:Bind Meta}"
-                                                    Style="{StaticResource CaptionTextBlockStyle}"
-                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                    TextTrimming="CharacterEllipsis" />
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ListView.ItemTemplate>
-                                </ListView>
-                            </StackPanel>
-
                             <Border Style="{StaticResource CardDividerStyle}" Visibility="{x:Bind ViewModel.Detail.ShowAttachmentsDivider, Mode=OneWay, FallbackValue=Collapsed}" />
-                            <!--  At most about four rows, then the list scrolls, so many files cannot push the message out of sight.  -->
+                            <!--
+                                At most about four rows, then the list scrolls, so many files cannot push the message out of sight.
+                                The rows line up with the heading (CardListItemStyle and the negative margin).
+                            -->
                             <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.Detail.HasAttachments, Mode=OneWay, FallbackValue=Collapsed}">
                                 <TextBlock Text="{h:L Key=Prep_Attachments}" Style="{StaticResource BodyStrongTextBlockStyle}" />
                                 <ListView

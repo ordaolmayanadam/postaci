@@ -1669,14 +1669,8 @@
   <data name="Prep_Attendance" xml:space="preserve">
     <value>Attendance</value>
   </data>
-  <data name="Prep_Related" xml:space="preserve">
-    <value>Related messages</value>
-  </data>
   <data name="Prep_Attachments" xml:space="preserve">
     <value>Attachments</value>
-  </data>
-  <data name="Prep_Loading" xml:space="preserve">
-    <value>Loading…</value>
   </data>
   <data name="Reminder_Prepare" xml:space="preserve">
     <value>Prepare</value>

@@ -1669,14 +1669,8 @@
   <data name="Prep_Attendance" xml:space="preserve">
     <value>Katılım</value>
   </data>
-  <data name="Prep_Related" xml:space="preserve">
-    <value>İlgili iletiler</value>
-  </data>
   <data name="Prep_Attachments" xml:space="preserve">
     <value>Davetteki ekler</value>
-  </data>
-  <data name="Prep_Loading" xml:space="preserve">
-    <value>Yükleniyor…</value>
   </data>
   <data name="Reminder_Prepare" xml:space="preserve">
     <value>Hazırlık</value>

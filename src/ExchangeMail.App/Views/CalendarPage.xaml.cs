@@ -152,12 +152,6 @@ public sealed partial class CalendarPage : Page
         if (ViewModel.Detail?.JoinUrl is { } url) _ = Windows.System.Launcher.LaunchUriAsync(new Uri(url));
     }
 
-    /// <summary>A related message of the meeting: shown in Mail, in the folder it was found in.</summary>
-    private void OnRelatedClick(object sender, ItemClickEventArgs e)
-    {
-        if (e.ClickedItem is RelatedMessageViewModel related) _ = ShellPage.Current?.OpenMessageAsync(related.Source);
-    }
-
     /// <summary>A file of the invitation: saved where the user picks, like a message attachment.</summary>
     private async void OnInvitationAttachmentClick(object sender, ItemClickEventArgs e)
     {
