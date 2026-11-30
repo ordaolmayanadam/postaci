@@ -274,11 +274,22 @@ public sealed partial class MailPage : Page
         Flyout? flyout = null;
         flyout = new Flyout
         {
-            Content = new PersonCard(card, theme, address =>
-            {
-                flyout?.Hide();
-                ViewModel.NewMailTo(address);
-            }),
+            Content = new PersonCard(card, theme,
+                compose: address =>
+                {
+                    flyout?.Hide();
+                    ViewModel.NewMailTo(address);
+                },
+                sendFile: address =>
+                {
+                    flyout?.Hide();
+                    _ = ShellPage.Current?.SendFileToAsync(address);
+                },
+                schedule: address =>
+                {
+                    flyout?.Hide();
+                    _ = ShellPage.Current?.ScheduleWithAsync(address);
+                }),
             FlyoutPresenterStyle = presenterStyle,
             Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft,
         };

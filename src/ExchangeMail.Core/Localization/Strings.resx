@@ -1684,4 +1684,19 @@
   <data name="Reminder_Prepare" xml:space="preserve">
     <value>Hazırlık</value>
   </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>Kapat</value>
+  </data>
+  <data name="Person_SendFile" xml:space="preserve">
+    <value>Dosya gönder</value>
+  </data>
+  <data name="Person_ScheduleMeeting" xml:space="preserve">
+    <value>Toplantı ayarla</value>
+  </data>
+  <data name="Contacts_SendEmailShort" xml:space="preserve">
+    <value>E-posta</value>
+  </data>
+  <data name="Contacts_Meeting" xml:space="preserve">
+    <value>Toplantı</value>
+  </data>
 </root>

@@ -1684,4 +1684,19 @@
   <data name="Reminder_Prepare" xml:space="preserve">
     <value>Prepare</value>
   </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Person_SendFile" xml:space="preserve">
+    <value>Send file</value>
+  </data>
+  <data name="Person_ScheduleMeeting" xml:space="preserve">
+    <value>Schedule meeting</value>
+  </data>
+  <data name="Contacts_SendEmailShort" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Contacts_Meeting" xml:space="preserve">
+    <value>Meeting</value>
+  </data>
 </root>

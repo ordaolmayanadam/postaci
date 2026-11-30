@@ -134,12 +134,17 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
+            <!--  One line, every action shown (no overflow menu): short labels, at most five buttons at a time.  -->
             <CommandBar
                 HorizontalAlignment="Left"
                 Background="Transparent"
                 DefaultLabelPosition="Right"
+                IsDynamicOverflowEnabled="False"
+                OverflowButtonVisibility="Collapsed"
                 Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
-                <AppBarButton Icon="Mail" Label="{h:L Key=Contacts_SendEmail}" Command="{x:Bind ViewModel.SendMailCommand}" />
+                <AppBarButton Icon="Mail" Label="{h:L Key=Contacts_SendEmailShort}" Command="{x:Bind ViewModel.SendMailCommand}" />
+                <AppBarButton Icon="Attach" Label="{h:L Key=Person_SendFile}" Command="{x:Bind ViewModel.SendFileCommand}" />
+                <AppBarButton Icon="Calendar" Label="{h:L Key=Contacts_Meeting}" Command="{x:Bind ViewModel.ScheduleCommand}" />
                 <AppBarButton
                     Icon="AddFriend"
                     Label="{h:L Key=Contacts_AddToMine}"

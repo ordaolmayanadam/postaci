@@ -25,12 +25,19 @@ public sealed partial class PersonCard : UserControl
     private readonly StackPanel _root = new() { Spacing = 12 };
     private readonly bool _embedded;
     private readonly Action<MailboxAddress>? _open;
+    private readonly Action<MailboxAddress>? _sendFile;
+    private readonly Action<MailboxAddress>? _schedule;
 
     /// <param name="theme">The theme of the page it opens from (a flyout is outside the page and doesn't inherit it).</param>
     /// <param name="embedded">Part of a page (Contacts): no header or contact lines, no own scrolling.</param>
     /// <param name="open">Where a name in the chain or the members opens; null opens it in this card.</param>
-    public PersonCard(PersonCardViewModel vm, ElementTheme theme, Action<MailboxAddress>? compose, bool embedded = false, Action<MailboxAddress>? open = null)
+    /// <param name="sendFile">"Send file" (files picked, then a new message); null shows no button.</param>
+    /// <param name="schedule">"Schedule meeting" (the new event dialog with the person invited); null shows no button.</param>
+    public PersonCard(PersonCardViewModel vm, ElementTheme theme, Action<MailboxAddress>? compose, bool embedded = false, Action<MailboxAddress>? open = null,
+        Action<MailboxAddress>? sendFile = null, Action<MailboxAddress>? schedule = null)
     {
+        _sendFile = sendFile;
+        _schedule = schedule;
         _vm = vm;
         RequestedTheme = theme;
         _compose = compose;
@@ -39,7 +46,8 @@ public sealed partial class PersonCard : UserControl
         if (embedded) Content = _root;
         else
         {
-            _root.Width = 340;
+            // Wide enough for its four buttons on one line, at any interface text size.
+            _root.Width = 520 * Ui.TextScale;
             Content = new ScrollViewer { Content = _root, MaxHeight = 560, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 8, 0) };
         }
         _vm.PropertyChanged += OnChanged;
@@ -154,6 +162,19 @@ public sealed partial class PersonCard : UserControl
             var send = new Button { Content = Strings.Contacts_SendEmail, Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
             send.Click += (_, _) => _compose(new MailboxAddress(person?.DisplayName ?? address?.Name, email));
             actions.Children.Add(send);
+        }
+        var target = new MailboxAddress(person?.DisplayName ?? address?.Name, email);
+        if (_sendFile is not null)
+        {
+            var file = new Button { Content = Strings.Person_SendFile };
+            file.Click += (_, _) => _sendFile(target);
+            actions.Children.Add(file);
+        }
+        if (_schedule is not null)
+        {
+            var meeting = new Button { Content = Strings.Person_ScheduleMeeting };
+            meeting.Click += (_, _) => _schedule(target);
+            actions.Children.Add(meeting);
         }
         var copy = new Button { Content = Strings.Person_CopyAddress };
         copy.Click += (_, _) =>

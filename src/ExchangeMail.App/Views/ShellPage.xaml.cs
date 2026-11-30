@@ -58,6 +58,8 @@ public sealed partial class ShellPage : Page
         // Started by a click on a notification: show that message once the inbox is there.
         if (App.Notifications.TryTakeLaunchRequest(out var launchMessage)) Mail.OpenWhenLoaded = launchMessage;
         Contacts.ComposeRequested += OnComposeRequested;
+        Contacts.SendFileRequested += (_, person) => _ = SendFileToAsync(person);
+        Contacts.ScheduleRequested += (_, person) => _ = ScheduleWithAsync(person);
         Settings.SignedOut += OnSignedOut;
         session.Preferences.PropertyChanged += OnPreferenceChanged;
 
@@ -264,6 +266,42 @@ public sealed partial class ShellPage : Page
     }
 
     private void OnComposeRequested(object? sender, ComposeViewModel compose) => new ComposeWindow(compose).Activate();
+
+    /// <summary>"Send file" (a person card, Contacts): picks files, then opens a new message to the person with them.</summary>
+    public async Task SendFileToAsync(ExchangeMail.Core.Models.MailboxAddress person)
+    {
+        var picker = new Windows.Storage.Pickers.FileOpenPicker { SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.DocumentsLibrary };
+        picker.FileTypeFilter.Add("*");
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow));
+        var files = await picker.PickMultipleFilesAsync();
+        var read = new List<(string Name, byte[] Content)>();
+        foreach (var file in files)
+        {
+            try
+            {
+                read.Add((file.Name, await File.ReadAllBytesAsync(file.Path)));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Mail.ErrorMessage = Loc.Format(Strings.Compose_AttachFailed, file.Name, ex.Message);
+            }
+        }
+        if (read.Count > 0) Mail.NewMailTo(person, read);
+    }
+
+    /// <summary>"Schedule meeting" (a person card, Contacts): the new event dialog with the person invited.</summary>
+    public async Task ScheduleWithAsync(ExchangeMail.Core.Models.MailboxAddress person)
+    {
+        var dialog = new AppointmentDialog(DateTime.Now, Calendar.GetAvailabilityAsync, ComposeViewModel.FormatRecipient(person) + "; ")
+        {
+            XamlRoot = XamlRoot,
+            RequestedTheme = ActualTheme,
+        };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary || dialog.Result is not { } appointment) return;
+        // The calendar may not be on screen: a failure is told here.
+        if (!await Calendar.CreateAsync(appointment) && Calendar.ErrorMessage is { } error)
+            await new ContentDialog { Title = Strings.Person_ScheduleMeeting, Content = error, CloseButtonText = Strings.Common_Close, XamlRoot = XamlRoot, RequestedTheme = ActualTheme }.ShowAsync();
+    }
 
     private void OnPreferenceChanged(object? sender, PropertyChangedEventArgs e)
     {
