@@ -15,6 +15,25 @@ public sealed record AttendancePill(AttendanceKind Kind, string Text)
     public string DotStyle => $"Attendance{Kind}DotStyle";
 }
 
+/// <summary>An attendee in a meeting's details: the name after a dot in the color of their answer.</summary>
+public sealed record AttendeeMark(string Name, AttendanceKind Kind, string Answer)
+{
+    public string DotStyle => $"Attendance{Kind}DotStyle";
+
+    /// <summary>"Elif Kaya, Kabul edildi": what screen readers say instead of the dot's color.</summary>
+    public string AccessibleName => Answer.Length == 0 ? Name : $"{Name}, {Answer}";
+
+    public static IReadOnlyList<AttendeeMark> From(IEnumerable<Attendee> attendees) => attendees.Select(a => a.Response switch
+    {
+        ResponseType.Accept => new AttendeeMark(a.Mailbox.Display, AttendanceKind.Accepted, Strings.Response_Accepted),
+        ResponseType.Tentative => new AttendeeMark(a.Mailbox.Display, AttendanceKind.Tentative, Strings.Response_Tentative),
+        ResponseType.Decline => new AttendeeMark(a.Mailbox.Display, AttendanceKind.Declined, Strings.Response_Declined),
+        // The organizer goes as accepted; the rest have not answered.
+        ResponseType.Organizer => new AttendeeMark(a.Mailbox.Display, AttendanceKind.Accepted, ""),
+        _ => new AttendeeMark(a.Mailbox.Display, AttendanceKind.NoResponse, Strings.Response_NotResponded),
+    }).ToList();
+}
+
 /// <summary>A message related to a meeting, with the folder it was found in (to open it there).</summary>
 public sealed record RelatedMessage(MailSummary Mail, WellKnownFolder Folder);
 

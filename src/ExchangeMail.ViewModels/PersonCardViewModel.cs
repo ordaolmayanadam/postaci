@@ -22,7 +22,17 @@ public sealed partial class PersonCardViewModel(EwsClient client, string? selfAd
     public Func<DateTimeOffset> Now { get; init; } = () => DateTimeOffset.Now;
 
     /// <summary>"Busy now · free after 15:00" and the like, from today's free/busy; null when unknown.</summary>
-    [ObservableProperty] private string? _todayStatus;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TodayPill))]
+    private string? _todayStatus;
+
+    /// <summary>The color of <see cref="TodayStatus"/>, as the meeting attendance pills: free, tentative, busy, away.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TodayPill))]
+    private AttendanceKind _todayKind;
+
+    /// <summary>Today's status as a pill, or null when unknown.</summary>
+    public AttendancePill? TodayPill => TodayStatus is null ? null : new(TodayKind, TodayStatus);
 
     /// <summary>The automatic reply a message would get now, or null.</summary>
     [ObservableProperty]
@@ -45,7 +55,7 @@ public sealed partial class PersonCardViewModel(EwsClient client, string? selfAd
     [ObservableProperty] private MailboxAddress? _address;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsInDirectory), nameof(Title))]
+    [NotifyPropertyChangedFor(nameof(IsInDirectory), nameof(Title), nameof(Organization))]
     private DirectoryPerson? _person;
 
     /// <summary>Managers from the top of the organization down to the person's own manager.</summary>
@@ -57,8 +67,11 @@ public sealed partial class PersonCardViewModel(EwsClient client, string? selfAd
 
     public bool IsInDirectory => Person is not null;
 
-    /// <summary>"Job title · Department", whichever are known.</summary>
-    public string Title => Person is null ? "" : string.Join(" · ", new[] { Person.JobTitle, Person.Department }.Where(s => !string.IsNullOrEmpty(s)));
+    /// <summary>The job title, the card's second line.</summary>
+    public string Title => Person?.JobTitle ?? "";
+
+    /// <summary>"Department · Company", whichever are known: the line under the title.</summary>
+    public string Organization => Person is null ? "" : ContactText.Organization(Person.Department, Person.Company);
 
     /// <summary>Shows <paramref name="address"/>: its directory entry first, then walks up the manager chain.</summary>
     public async Task LoadAsync(MailboxAddress address)
@@ -132,6 +145,7 @@ public sealed partial class PersonCardViewModel(EwsClient client, string? selfAd
             var dayEnd = dayStart.AddDays(1);
             var availability = (await client.GetAvailabilityAsync([email], dayStart, dayEnd, ct)).FirstOrDefault();
             if (ct.IsCancellationRequested || availability is null || availability.Error is not null) return;
+            TodayKind = TodayStatusKind(availability.Busy, now);
             TodayStatus = TodayStatusText(availability.Busy, now, dayEnd);
         }
         catch (EwsException ex)
@@ -179,6 +193,18 @@ public sealed partial class PersonCardViewModel(EwsClient client, string? selfAd
         if (ahead.FirstOrDefault() is { } next)
             return Loc.Format(next.Status == FreeBusyStatus.OOF ? Strings.Person_FreeThenOof : Strings.Person_FreeThenMeeting, Time(next.Start));
         return Strings.Person_FreeRestOfDay;
+    }
+
+    /// <summary>
+    /// How <see cref="TodayStatusText"/> is colored: by what the person is doing now. Away (out of office) is gray,
+    /// a tentative block yellow, any other block red; free now is green, even with a meeting later.
+    /// </summary>
+    internal static AttendanceKind TodayStatusKind(IReadOnlyList<BusyInterval> busy, DateTimeOffset now)
+    {
+        var current = busy.Where(b => b.Start <= now && b.End > now && b.Status is FreeBusyStatus.Busy or FreeBusyStatus.Tentative or FreeBusyStatus.OOF).ToList();
+        if (current.Count == 0) return AttendanceKind.Accepted;
+        if (current.Any(b => b.Status == FreeBusyStatus.OOF)) return AttendanceKind.NoResponse;
+        return current.All(b => b.Status == FreeBusyStatus.Tentative) ? AttendanceKind.Tentative : AttendanceKind.Declined;
     }
 
     private async Task LoadManagersAsync(DirectoryPerson person, CancellationToken ct)

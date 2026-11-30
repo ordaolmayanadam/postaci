@@ -19,6 +19,7 @@ namespace ExchangeMail.App.Controls;
 public sealed partial class PersonCard : UserControl
 {
     private const double IndentStep = 14;
+    private const double LinkPadding = 4;
 
     private readonly PersonCardViewModel _vm;
     private readonly Action<MailboxAddress>? _compose;
@@ -82,7 +83,7 @@ public sealed partial class PersonCard : UserControl
             return;
         }
 
-        if (_embedded) AddLine(_root, "\uE787", _vm.TodayStatus);
+        if (_embedded) AddPillLine(_root, "\uE787", _vm.TodayPill);
         else AddContactLines(person, address);
 
         if (person is null)
@@ -135,12 +136,19 @@ public sealed partial class PersonCard : UserControl
 
     private void AddHeader(DirectoryPerson? person, MailboxAddress? address)
     {
-        var picture = new PersonPicture { Width = 56, Height = 56, DisplayName = person?.DisplayName ?? address?.Display ?? "" };
+        var picture = new PersonPicture
+        {
+            Width = 56,
+            Height = 56,
+            DisplayName = person?.DisplayName ?? address?.Display ?? "",
+            Style = Ui.AvatarStyle(person?.Email ?? address?.Address ?? address?.Display),
+        };
         if (person?.Photo is { } photo) _ = SetPhotoAsync(picture, photo);
         var names = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
         names.Children.Add(Text(person?.DisplayName ?? address?.Display ?? "", 16 * Ui.TextScale, FontWeights.SemiBold, selectable: true));
-        if (_vm.Title.Length > 0) names.Children.Add(Secondary(_vm.Title));
-        if (person?.Company is { } company) names.Children.Add(Secondary(company));
+        // As the Contacts card: the title, then department and company together on one line.
+        if (_vm.Title.Length > 0) names.Children.Add(Text(_vm.Title, 14 * Ui.TextScale, FontWeights.Normal, wrap: true));
+        if (_vm.Organization.Length > 0) names.Children.Add(Secondary(_vm.Organization));
         var header = new Grid { ColumnSpacing = 12, ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition() } };
         header.Children.Add(picture);
         Grid.SetColumn(names, 1);
@@ -153,7 +161,7 @@ public sealed partial class PersonCard : UserControl
     {
         var email = person?.Email ?? address?.Address;
         var lines = new StackPanel { Spacing = 6 };
-        AddLine(lines, "\uE787", _vm.TodayStatus);
+        AddPillLine(lines, "\uE787", _vm.TodayPill);
         AddLine(lines, "\uE715", email);
         AddLine(lines, "\uE821", person?.Office);
         AddLine(lines, "\uE717", person?.BusinessPhone);
@@ -215,7 +223,7 @@ public sealed partial class PersonCard : UserControl
         var indent = level * IndentStep;
         if (isSelf)
         {
-            var self = new StackPanel { Margin = new Thickness(indent + 4, 4, 0, 4), Style = Ui.AppStyle("PersonCardSelfStyle") };
+            var self = new StackPanel { Margin = new Thickness(indent, 4, 0, 4), Style = Ui.AppStyle("PersonCardSelfStyle") };
             self.Children.Add(Text(p.DisplayName, 14 * Ui.TextScale, FontWeights.SemiBold));
             if (p.JobTitle is { } title) self.Children.Add(Secondary(title));
             return self;
@@ -234,11 +242,12 @@ public sealed partial class PersonCard : UserControl
             row.Children.Add((TextBlock)content);
             content = row;
         }
+        // The text starts at the indent, level with the section heading; the padding (the hover area) reaches past it.
         var link = new HyperlinkButton
         {
             Content = content,
-            Padding = new Thickness(4, 2, 4, 2),
-            Margin = new Thickness(indent, 0, 0, 0),
+            Padding = new Thickness(LinkPadding, 2, LinkPadding, 2),
+            Margin = new Thickness(indent - LinkPadding, 0, 0, 0),
             HorizontalContentAlignment = HorizontalAlignment.Left,
         };
         link.Click += (_, _) =>
@@ -258,6 +267,22 @@ public sealed partial class PersonCard : UserControl
         var text = Text(value, 14 * Ui.TextScale, FontWeights.Normal, selectable: true);
         Grid.SetColumn(text, 1);
         row.Children.Add(text);
+        lines.Children.Add(row);
+    }
+
+    /// <summary>Today's free/busy as a pill in the colors of a meeting's attendance pills, beside the calendar icon.</summary>
+    private static void AddPillLine(Panel lines, string glyph, AttendancePill? pill)
+    {
+        if (pill is null) return;
+        var row = new Grid { ColumnSpacing = 12, ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition() } };
+        row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16 * Ui.TextScale, VerticalAlignment = VerticalAlignment.Center, Style = Ui.AppStyle("SecondaryIconStyle") });
+        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
+        content.Children.Add(new Microsoft.UI.Xaml.Shapes.Ellipse { VerticalAlignment = VerticalAlignment.Center, Style = Ui.AppStyle(pill.DotStyle) });
+        content.Children.Add(new TextBlock { Text = pill.Text, FontSize = 12 * Ui.TextScale, TextWrapping = TextWrapping.Wrap });
+        var badge = new Border { Child = content, HorizontalAlignment = HorizontalAlignment.Left, Style = Ui.AppStyle(pill.PillStyle) };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(badge, pill.Text);
+        Grid.SetColumn(badge, 1);
+        row.Children.Add(badge);
         lines.Children.Add(row);
     }
 
@@ -295,4 +320,4 @@ public sealed partial class PersonCard : UserControl
             // An unreadable photo leaves the initials.
         }
     }
-}
+}

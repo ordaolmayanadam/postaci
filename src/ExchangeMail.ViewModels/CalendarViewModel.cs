@@ -507,6 +507,12 @@ public sealed class CalendarEntryViewModel(CalendarEvent e, DateTime day, bool s
     public bool HasLocation => !string.IsNullOrWhiteSpace(Event.Location);
     public string ResponseText => CalendarFormat.Response(Event);
 
+    /// <summary>Your answer as a pill (accepted, tentative, not answered, declined); the organizer's line stays text.</summary>
+    public bool HasResponsePill => CalendarFormat.ResponseKind(Event) is not null;
+    public bool HasResponseLine => !HasResponsePill && ResponseText.Length > 0;
+    public string ResponsePillStyle => $"Attendance{CalendarFormat.ResponseKind(Event) ?? AttendanceKind.NoResponse}PillStyle";
+    public string ResponseDotStyle => $"Attendance{CalendarFormat.ResponseKind(Event) ?? AttendanceKind.NoResponse}DotStyle";
+
     public string AccessibleName => AccessibleText.Join(Subject, DayHeader, TimeText, Location, ResponseText);
     public override string ToString() => AccessibleName;
 
@@ -564,8 +570,8 @@ public sealed partial class CalendarDetailViewModel(CalendarEventDetail detail, 
     /// <summary>"Organizer: …" unless that is you, which the response already says ("You are the organizer").</summary>
     public bool ShowOrganizer => Event.Organizer is not null && Event.MyResponse != ResponseType.Organizer;
 
-    public string AttendeesText => string.Join(", ", detail.RequiredAttendees.Select(CalendarFormat.Attendee));
-    public string OptionalAttendeesText => string.Join(", ", detail.OptionalAttendees.Select(CalendarFormat.Attendee));
+    public IReadOnlyList<AttendeeMark> AttendeeMarks => AttendeeMark.From(detail.RequiredAttendees);
+    public IReadOnlyList<AttendeeMark> OptionalAttendeeMarks => AttendeeMark.From(detail.OptionalAttendees);
     public bool HasAttendees => detail.RequiredAttendees.Count > 0;
     public bool HasOptionalAttendees => detail.OptionalAttendees.Count > 0;
 
@@ -623,12 +629,17 @@ public static class CalendarFormat
         _ => Strings.Response_NotResponded,
     };
 
-    public static string Attendee(Attendee a) => a.Mailbox.Display + a.Response switch
+    /// <summary>
+    /// The color of <see cref="Response"/> as a pill (the attendance pills' kinds); null for no meeting and for the
+    /// organizer, whose line stays plain text.
+    /// </summary>
+    public static AttendanceKind? ResponseKind(CalendarEvent e) => !e.IsMeeting ? null : e.MyResponse switch
     {
-        ResponseType.Accept => " ✓",
-        ResponseType.Decline => " ✗",
-        ResponseType.Tentative => " ?",
-        _ => "",
+        ResponseType.Organizer => null,
+        ResponseType.Accept => AttendanceKind.Accepted,
+        ResponseType.Tentative => AttendanceKind.Tentative,
+        ResponseType.Decline => AttendanceKind.Declined,
+        _ => AttendanceKind.NoResponse,
     };
 }
 

@@ -19,6 +19,21 @@ public static partial class MailFormat
     public static string LongDate(DateTimeOffset? value) =>
         value?.ToLocalTime().ToString("f", CultureInfo.CurrentCulture) ?? "";
 
+    /// <summary>
+    /// The date beside the sender in the reading pane, short enough for one line: "Pzt 30 Kasım, 20:00"; another
+    /// year's with the year: "30 Kasım 2025, 20:00". The full date is <see cref="LongDate"/>.
+    /// </summary>
+    public static string HeaderDate(DateTimeOffset? value, DateTimeOffset? now = null)
+    {
+        if (value is not { } v) return "";
+        var local = v.ToLocalTime();
+        var culture = CultureInfo.CurrentCulture;
+        var day = local.Year == (now ?? DateTimeOffset.Now).ToLocalTime().Year
+            ? local.ToString("ddd", culture) + " " + DayMonth(local.DateTime)
+            : DayMonthYear(local.DateTime);
+        return day + ", " + local.ToString("t", culture);
+    }
+
     /// <summary>Day and month in the culture's order: "3 Mart", "3 March" or "March 3".</summary>
     public static string DayMonth(DateTime value) => value.ToString("M", CultureInfo.CurrentCulture);
 

@@ -292,6 +292,9 @@ public sealed class ContactItemViewModel(ContactInfo contact)
     public string AccessibleName => AccessibleText.Join(DisplayName, ListSecondLine);
     public override string ToString() => AccessibleName;
     public bool HasEmail => !string.IsNullOrWhiteSpace(Contact.Email);
+
+    /// <summary>What picks the initials color: the address, else the name.</summary>
+    public string AvatarKey => HasEmail ? Contact.Email! : DisplayName;
     public bool IsDirectoryEntry => Contact.IsDirectoryEntry;
 
     public string Subtitle => string.Join(" · ", new[] { Contact.JobTitle, Contact.Department, Contact.Company }
@@ -304,12 +307,18 @@ public sealed class ContactItemViewModel(ContactInfo contact)
     public bool HasMobilePhone => !string.IsNullOrWhiteSpace(Contact.MobilePhone);
     public bool HasSubtitle => Subtitle.Length > 0;
 
-    // The contact card shows these on lines of their own.
+    // The contact card: the title on a line of its own, department and company together under it.
     public string JobTitle => Contact.JobTitle ?? "";
-    public string Department => Contact.Department ?? "";
-    public string Company => Contact.Company ?? "";
     public bool HasJobTitle => !string.IsNullOrWhiteSpace(Contact.JobTitle);
-    public bool HasDepartment => !string.IsNullOrWhiteSpace(Contact.Department);
-    public bool HasCompany => !string.IsNullOrWhiteSpace(Contact.Company);
+    public string Organization => ContactText.Organization(Contact.Department, Contact.Company);
+    public bool HasOrganization => Organization.Length > 0;
     public bool HasContactDetails => HasEmail || HasBusinessPhone || HasMobilePhone;
+}
+
+/// <summary>Lines shared by the contact card and the person card.</summary>
+public static class ContactText
+{
+    /// <summary>"Department · Company", whichever are known ("" for neither).</summary>
+    public static string Organization(string? department, string? company) =>
+        string.Join(" · ", new[] { department, company }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()));
 }

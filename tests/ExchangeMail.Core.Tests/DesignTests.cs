@@ -1,0 +1,108 @@
+using System.Globalization;
+using ExchangeMail.Core.Models;
+using ExchangeMail.ViewModels;
+
+namespace ExchangeMail.Core.Tests;
+
+/// <summary>The small decisions behind colors and short texts: initials colors, file tags, headers, pills.</summary>
+public class DesignTests
+{
+    [Fact]
+    public void A_person_keeps_one_initials_color_whatever_the_case()
+    {
+        var index = AvatarColor.Index("Elif.Kaya@Sirket.com");
+
+        Assert.Equal(index, AvatarColor.Index(" elif.kaya@sirket.com "));
+        Assert.InRange(index, 0, AvatarColor.Count - 1);
+        Assert.Equal(0, AvatarColor.Index(null));
+        // People of one company spread over the colors: no color for more than a third of them.
+        var people = new[] { "ali.veli", "ayse.kaya", "mert.demir", "deniz.yilmaz", "can.oz", "selin.ak", "burak.tas", "zeynep.acar", "emre.sahin", "ece.koc", "omer.cetin", "ipek.aydin" }
+            .Select(n => AvatarColor.Index(n + "@sirket.com.tr")).ToList();
+        Assert.True(people.Distinct().Count() >= 5, $"colors: {string.Join(",", people)}");
+        Assert.True(people.GroupBy(c => c).Max(g => g.Count()) <= 4, $"colors: {string.Join(",", people)}");
+    }
+
+    [Theory]
+    [InlineData("Rapor.XLSX", FileKind.Excel, "X")]
+    [InlineData("teklif.docx", FileKind.Word, "W")]
+    [InlineData("sunum.pptx", FileKind.PowerPoint, "P")]
+    [InlineData("sozlesme.pdf", FileKind.Pdf, "PDF")]
+    [InlineData("foto.jpg", FileKind.Image, null)]
+    [InlineData("arsiv.zip", FileKind.Archive, null)]
+    [InlineData("notlar", FileKind.Other, null)]
+    public void Files_get_a_colored_tag_only_for_office_and_pdf(string name, FileKind kind, string? tag)
+    {
+        Assert.Equal(kind, FileKinds.Of(name));
+        Assert.Equal(tag, FileKinds.Tag(kind));
+    }
+
+    [Fact]
+    public void An_attached_message_is_an_item_whatever_its_name()
+    {
+        Assert.Equal(FileKind.Item, FileKinds.Of("Toplanti.pdf", isItem: true));
+    }
+
+    [Fact]
+    public void Department_and_company_share_one_line()
+    {
+        Assert.Equal("Operasyon · Liman Lojistik", ContactText.Organization("Operasyon", " Liman Lojistik "));
+        Assert.Equal("Liman Lojistik", ContactText.Organization(null, "Liman Lojistik"));
+        Assert.Equal("", ContactText.Organization(" ", null));
+    }
+
+    [Fact]
+    public void The_reading_pane_date_is_short_and_names_the_year_only_when_another()
+    {
+        var previous = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
+            var now = new DateTimeOffset(2026, 11, 30, 21, 0, 0, TimeSpan.Zero);
+            DateTimeOffset Local(int year, int month, int day, int hour)
+            {
+                var local = new DateTime(year, month, day, hour, 0, 0);
+                return new DateTimeOffset(local, TimeZoneInfo.Local.GetUtcOffset(local));
+            }
+
+            Assert.Equal("Pzt 30 Kasım, 20:00", MailFormat.HeaderDate(Local(2026, 11, 30, 20), now));
+            Assert.Equal("3 Mart 2025, 09:00", MailFormat.HeaderDate(Local(2025, 3, 3, 9), now));
+            Assert.Equal("", MailFormat.HeaderDate(null, now));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+    }
+
+    [Fact]
+    public void Attendees_are_marked_by_their_answer()
+    {
+        var marks = AttendeeMark.From([
+            new Attendee(new MailboxAddress("Can", "can@x.com"), ResponseType.Accept),
+            new Attendee(new MailboxAddress("Ece", "ece@x.com"), ResponseType.Tentative),
+            new Attendee(new MailboxAddress("Ali", "ali@x.com"), ResponseType.NoResponseReceived),
+            new Attendee(new MailboxAddress("Su", "su@x.com"), ResponseType.Decline),
+        ]);
+
+        Assert.Equal([AttendanceKind.Accepted, AttendanceKind.Tentative, AttendanceKind.NoResponse, AttendanceKind.Declined], marks.Select(m => m.Kind));
+        Assert.Equal("AttendanceTentativeDotStyle", marks[1].DotStyle);
+        Assert.StartsWith("Can, ", marks[0].AccessibleName);
+    }
+
+    [Fact]
+    public void Your_answer_is_a_pill_except_as_organizer()
+    {
+        CalendarEvent Event(bool meeting, ResponseType mine) => new(new EwsItemId("E", null), "Planlama", DateTimeOffset.Now, DateTimeOffset.Now.AddHours(1),
+            false, "", new MailboxAddress("Selin", "selin@x.com"), mine, meeting, false, false, FreeBusyStatus.Busy);
+
+        Assert.Equal(AttendanceKind.Accepted, CalendarFormat.ResponseKind(Event(true, ResponseType.Accept)));
+        Assert.Equal(AttendanceKind.NoResponse, CalendarFormat.ResponseKind(Event(true, ResponseType.NoResponseReceived)));
+        Assert.Null(CalendarFormat.ResponseKind(Event(true, ResponseType.Organizer)));
+        Assert.Null(CalendarFormat.ResponseKind(Event(false, ResponseType.Organizer)));
+
+        var entry = new CalendarEntryViewModel(Event(true, ResponseType.Tentative), DateTime.Today, false);
+        Assert.True(entry.HasResponsePill);
+        Assert.False(entry.HasResponseLine);
+        Assert.Equal("AttendanceTentativePillStyle", entry.ResponsePillStyle);
+    }
+}

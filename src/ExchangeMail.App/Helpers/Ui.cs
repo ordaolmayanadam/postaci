@@ -36,6 +36,9 @@ public static class Ui
     /// </summary>
     public static Style AppStyle(string key) => (Style)Application.Current.Resources[key];
 
+    /// <summary>A person picture's initials color for an address (or a name), see <see cref="ViewModels.AvatarColor"/>.</summary>
+    public static Style AvatarStyle(string? key) => AppStyle("AvatarStyle" + ViewModels.AvatarColor.Index(key));
+
     /// <summary>The theme an element is shown in (its own, else the window's).</summary>
     public static ElementTheme ThemeOf(FrameworkElement element) =>
         element.ActualTheme != ElementTheme.Default ? element.ActualTheme

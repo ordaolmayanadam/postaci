@@ -76,7 +76,8 @@ public class PersonAndForwardTests
 
         await card.LoadAsync(new MailboxAddress("Ayşe Kaya", "ayse@sirket.com"));
 
-        Assert.Equal("Uzman · Bilgi Teknolojileri", card.Title);
+        Assert.Equal("Uzman", card.Title);
+        Assert.StartsWith("Bilgi Teknolojileri", card.Organization);
         Assert.Equal(["Genel Müdür", "Ali Veli"], card.Managers.Select(m => m.DisplayName));
         // The manager without a mailbox in the entry is looked up by name.
         Assert.Equal(["smtp:ayse@sirket.com", "smtp:ali@sirket.com", "Genel Müdür"], DirectoryLookups(server));

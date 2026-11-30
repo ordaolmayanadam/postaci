@@ -158,7 +158,7 @@
     <value>Tüm gün</value>
   </data>
   <data name="Calendar_AttendeesLabel" xml:space="preserve">
-    <value>Katılımcılar: </value>
+    <value>Katılımcılar</value>
   </data>
   <data name="Calendar_CancelledPrefix" xml:space="preserve">
     <value>İptal edildi: </value>
@@ -236,7 +236,7 @@
     <value>Etkinlik açılamadı: {0}</value>
   </data>
   <data name="Calendar_OptionalLabel" xml:space="preserve">
-    <value>İsteğe bağlı: </value>
+    <value>İsteğe bağlı</value>
   </data>
   <data name="Calendar_OrganizerFormat" xml:space="preserve">
     <value>Düzenleyen: {0}</value>

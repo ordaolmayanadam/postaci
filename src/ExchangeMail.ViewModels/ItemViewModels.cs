@@ -176,6 +176,9 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
     /// </summary>
     public string? PhotoAddress => showRecipients || string.IsNullOrEmpty(Summary.From?.Address) ? null : Summary.From.Address;
 
+    /// <summary>What picks the initials color: the sender's address, else the name shown.</summary>
+    public string AvatarKey => PhotoAddress ?? Sender;
+
     public string Subject => string.IsNullOrWhiteSpace(Summary.Subject) ? Strings.Common_NoSubject : Summary.Subject;
     public string Preview => Summary.Preview.ReplaceLineEndings(" ");
     public string DateText => MailFormat.ListDate(Summary.Received);
@@ -204,12 +207,7 @@ public sealed class AttachmentViewModel(AttachmentInfo info)
     public string SizeText => Info.Size > 0 ? MailFormat.FileSize(Info.Size) : "";
     public override string ToString() => AccessibleText.Join(Name, SizeText);
 
-    public string Glyph => Info.IsItemAttachment ? "" : Path.GetExtension(Info.Name).ToLowerInvariant() switch
-    {
-        ".png" or ".jpg" or ".jpeg" or ".gif" or ".bmp" => "",
-        ".zip" or ".7z" or ".rar" => "",
-        _ => "",
-    };
+    public FileKind Kind => FileKinds.Of(Info.Name, Info.IsItemAttachment);
 }
 
 /// <summary>The message shown in the reading pane.</summary>
@@ -247,10 +245,12 @@ public sealed partial class MessageDetailViewModel : ObservableObject
     public string Subject => string.IsNullOrWhiteSpace(Detail.Subject) ? Strings.Common_NoSubject : Detail.Subject;
     public string FromName => Detail.From?.Display ?? "";
     public string FromAddress => Detail.From?.Address ?? "";
+    public string AvatarKey => string.IsNullOrEmpty(Detail.From?.Address) ? FromName : Detail.From.Address;
     public string ToText => string.Join("; ", Detail.To.Select(m => m.Display));
     public string CcText => string.Join("; ", Detail.Cc.Select(m => m.Display));
     public bool HasCc => Detail.Cc.Count > 0;
     public string DateText => MailFormat.LongDate(Detail.Received ?? Detail.Sent);
+    public string HeaderDateText => MailFormat.HeaderDate(Detail.Received ?? Detail.Sent);
     public bool IsHighImportance => Detail.Importance == Importance.High;
     public IReadOnlyList<AttachmentViewModel> Attachments { get; }
     public bool HasAttachments => Attachments.Count > 0;

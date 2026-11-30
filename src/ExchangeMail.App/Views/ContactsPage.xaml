@@ -97,7 +97,7 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <PersonPicture Width="32" Height="32" DisplayName="{x:Bind DisplayName}" />
+                            <PersonPicture Width="32" Height="32" DisplayName="{x:Bind DisplayName}" Style="{x:Bind h:Ui.AvatarStyle(AvatarKey)}" />
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="{x:Bind DisplayName}" TextTrimming="CharacterEllipsis" />
                                 <TextBlock
@@ -187,7 +187,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Padding="24,4,24,24" Spacing="24">
                         <!--
-                            A contact card: name with title, department and company each on a line of its own, then the
+                            A contact card: name, title, then department and company on one line, then the
                             ways to reach the person. Every line wraps, so long names and titles fit; empty ones are hidden.
                         -->
                         <Border Style="{StaticResource DetailCardStyle}">
@@ -197,7 +197,12 @@
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <PersonPicture Width="72" Height="72" VerticalAlignment="Top" DisplayName="{x:Bind ViewModel.Selected.DisplayName, Mode=OneWay}" />
+                                    <PersonPicture
+                                        Width="72"
+                                        Height="72"
+                                        VerticalAlignment="Top"
+                                        DisplayName="{x:Bind ViewModel.Selected.DisplayName, Mode=OneWay}"
+                                        Style="{x:Bind h:Ui.AvatarStyle(ViewModel.Selected.AvatarKey), Mode=OneWay}" />
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                                         <TextBlock
                                             Text="{x:Bind ViewModel.Selected.DisplayName, Mode=OneWay}"
@@ -210,17 +215,11 @@
                                             TextWrapping="Wrap"
                                             Visibility="{x:Bind ViewModel.Selected.HasJobTitle, Mode=OneWay, FallbackValue=Collapsed}" />
                                         <TextBlock
-                                            Text="{x:Bind ViewModel.Selected.Department, Mode=OneWay}"
+                                            Text="{x:Bind ViewModel.Selected.Organization, Mode=OneWay}"
                                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                             IsTextSelectionEnabled="True"
                                             TextWrapping="Wrap"
-                                            Visibility="{x:Bind ViewModel.Selected.HasDepartment, Mode=OneWay, FallbackValue=Collapsed}" />
-                                        <TextBlock
-                                            Text="{x:Bind ViewModel.Selected.Company, Mode=OneWay}"
-                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                            IsTextSelectionEnabled="True"
-                                            TextWrapping="Wrap"
-                                            Visibility="{x:Bind ViewModel.Selected.HasCompany, Mode=OneWay, FallbackValue=Collapsed}" />
+                                            Visibility="{x:Bind ViewModel.Selected.HasOrganization, Mode=OneWay, FallbackValue=Collapsed}" />
                                     </StackPanel>
                                 </Grid>
 
