@@ -97,7 +97,7 @@
                 x:Name="ToBox"
                 Grid.Column="1"
                 Margin="0,4"
-                AutomationProperties.Name="{h:L Key=Compose_To}"
+                FieldName="{h:L Key=Compose_To}"
                 PlaceholderText="{h:L Key=Compose_RecipientsPlaceholder}" />
 
             <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="{h:L Key=Compose_Cc}" />
@@ -106,7 +106,7 @@
                 Grid.Row="1"
                 Grid.Column="1"
                 Margin="0,4"
-                AutomationProperties.Name="{h:L Key=Compose_Cc}" />
+                FieldName="{h:L Key=Compose_Cc}" />
 
             <TextBlock
                 Grid.Row="2"
@@ -118,7 +118,7 @@
                 Grid.Row="2"
                 Grid.Column="1"
                 Margin="0,4"
-                AutomationProperties.Name="{h:L Key=Compose_Bcc}"
+                FieldName="{h:L Key=Compose_Bcc}"
                 Visibility="{x:Bind ViewModel.ShowBcc, Mode=OneWay}" />
 
             <!--  What Exchange says about the recipients (MailTips): information only, sending is not blocked.  -->

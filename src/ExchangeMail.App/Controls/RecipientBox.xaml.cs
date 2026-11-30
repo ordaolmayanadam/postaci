@@ -70,6 +70,18 @@ public sealed partial class RecipientBox : UserControl
     /// <summary>Raised when the pills or the typed text changed; read <see cref="Value"/>.</summary>
     public event EventHandler? ValueChanged;
 
+    /// <summary>What screen readers call the field ("Bilgi").</summary>
+    public string FieldName
+    {
+        get => Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(Box);
+        set
+        {
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Box, value);
+            // The toolkit's automation peer reads the element's Name before AutomationProperties.Name.
+            Box.Name = value;
+        }
+    }
+
     public string PlaceholderText
     {
         get => Box.PlaceholderText;
