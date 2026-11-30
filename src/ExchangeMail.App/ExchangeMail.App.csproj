@@ -79,6 +79,11 @@
       <_DevManifestText>$(_DevManifestText.Replace('&lt;DisplayName&gt;Postacı&lt;/DisplayName&gt;', '&lt;DisplayName&gt;Postacı Dev&lt;/DisplayName&gt;'))</_DevManifestText>
       <_DevManifestText>$(_DevManifestText.Replace('DisplayName="Postacı"', 'DisplayName="Postacı Dev"'))</_DevManifestText>
       <_DevManifestText>$(_DevManifestText.Replace('48ED4A3C-A416-4DEC-9C32-F5215A2B374E', '7541C521-96E6-4927-A6B3-46B6D7CF07B1'))</_DevManifestText>
+      <!--
+        -p:DevPackageVersion=1.0.N.0 (the "Dev paketi" workflow, N its run number): Windows registers a newer build in
+        Developer Mode only as a higher version, which then updates the installed one and keeps its data.
+      -->
+      <_DevManifestText Condition="'$(DevPackageVersion)' != ''">$(_DevManifestText.Replace('Name="ordaolmayanadam.Postaci.Dev" Publisher="CN=11DAC254-BB98-4C42-A0B8-FA97F2A1F4F4" Version="1.0.0.0"', 'Name="ordaolmayanadam.Postaci.Dev" Publisher="CN=11DAC254-BB98-4C42-A0B8-FA97F2A1F4F4" Version="$(DevPackageVersion)"'))</_DevManifestText>
     </PropertyGroup>
     <!-- Escaped, so semicolons in the manifest do not split it into several lines. -->
     <WriteLinesToFile File="$(_DevManifest)" Lines="$([MSBuild]::Escape($(_DevManifestText)))" Overwrite="true" WriteOnlyWhenDifferent="true" Encoding="utf-8" />

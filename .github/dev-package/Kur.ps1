@@ -29,6 +29,12 @@ if ($calisan) {
 }
 
 $mevcut = Get-AppxPackage -Name $paketAdi
+# Windows registers a build again only as a higher version (each package carries its build number).
+$yeniSurum = [version]([xml](Get-Content (Join-Path $kaynak 'AppxManifest.xml') -Raw -Encoding UTF8)).Package.Identity.Version
+if ($mevcut -and [version]$mevcut.Version -ge $yeniSurum) {
+    Write-Host "Postacı Dev $($mevcut.Version) zaten kurulu; bu paket $yeniSurum. Daha yeni bir paket indir." -ForegroundColor Yellow
+    exit 0
+}
 if ($mevcut -and $mevcut.InstallLocation -and -not $mevcut.InstallLocation.TrimEnd('\').Equals($hedef, [StringComparison]::OrdinalIgnoreCase)) {
     Write-Host "Postacı Dev başka bir yerden kurulmuş ($($mevcut.InstallLocation))." -ForegroundColor Yellow
     Write-Host 'Önce onu kaldır (ayarları ve oturumu da silinir), sonra yeniden dene:'

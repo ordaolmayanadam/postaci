@@ -36,6 +36,7 @@ jobs:
           -r win-x64
           -p:Platform=x64
           -p:GenerateAppxPackageOnBuild=true
+          -p:DevPackageVersion=1.0.${{ github.run_number }}.0
           -p:AppxBundle=Never
           -p:AppxPackageDir=${{ github.workspace }}/packages/
 
@@ -59,6 +60,7 @@ jobs:
           if ($encoded) { throw "Kodlanmış dosya adları: $($encoded.Name -join ', ')" }
           $manifest = Get-Content (Join-Path $app 'AppxManifest.xml') -Raw
           if ($manifest -notmatch 'Name="ordaolmayanadam\.Postaci\.Dev"') { throw "Dev kimliği manifestte yok" }
+          if ($manifest -notmatch 'Version="1\.0\.${{ github.run_number }}\.0"') { throw "Paket sürümü çalışma numarasını almadı" }
           $deps = New-Item -ItemType Directory (Join-Path $out 'Bagimliliklar')
           Get-ChildItem packages -Recurse -Filter *.msix | Where-Object { $_.FullName -match '\\Dependencies\\x64\\' } | Copy-Item -Destination $deps
           Copy-Item .github/dev-package/Kur.ps1 $out
