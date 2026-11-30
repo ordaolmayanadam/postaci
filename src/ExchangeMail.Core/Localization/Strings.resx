@@ -1555,4 +1555,7 @@
   <data name="Settings_ColorSetHighContrast" xml:space="preserve">
     <value>Yüksek karşıtlık temasında renk seti kullanılmaz; Windows&apos;un renkleri geçerlidir.</value>
   </data>
+  <data name="Settings_ColorSetDeleteFailed" xml:space="preserve">
+    <value>Renk seti silinemedi: {0}</value>
+  </data>
 </root>

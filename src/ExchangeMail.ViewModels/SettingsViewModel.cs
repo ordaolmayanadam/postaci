@@ -42,6 +42,11 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public UserPreferences Preferences => _session.Preferences;
 
+    private Theming.ColorSetEditorViewModel? _colors;
+
+    /// <summary>The color set section (Appearance), on the app-wide set library.</summary>
+    public Theming.ColorSetEditorViewModel Colors => _colors ??= new(Theming.ColorSetLibrary.Shared, Preferences);
+
     /// <summary>Out of Office settings, shared with the shell's banner.</summary>
     public AutoReplyViewModel AutoReply { get; init; } = null!;
 

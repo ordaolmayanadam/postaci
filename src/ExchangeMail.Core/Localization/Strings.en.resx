@@ -1555,4 +1555,7 @@
   <data name="Settings_ColorSetHighContrast" xml:space="preserve">
     <value>Color sets aren&apos;t used in a high contrast theme; Windows&apos; colors apply.</value>
   </data>
+  <data name="Settings_ColorSetDeleteFailed" xml:space="preserve">
+    <value>The color set couldn&apos;t be deleted: {0}</value>
+  </data>
 </root>

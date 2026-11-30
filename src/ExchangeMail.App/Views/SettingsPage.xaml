@@ -9,6 +9,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:ExchangeMail.App.Controls"
     xmlns:h="using:ExchangeMail.App.Helpers"
+    xmlns:theming="using:ExchangeMail.ViewModels.Theming"
     xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
     NavigationCacheMode="Required">
 
@@ -290,6 +291,30 @@
                         <ComboBoxItem Content="{h:L Key=Settings_ThemeDark}" />
                     </ComboBox>
                 </toolkit:SettingsCard>
+
+                <!--  Color set: the sets in the header; the sample, colors and buttons are built in SettingsPage.ColorSet.cs.  -->
+                <toolkit:SettingsExpander Header="{h:L Key=Settings_ColorSet}" Description="{h:L Key=Settings_ColorSetHint}">
+                    <toolkit:SettingsExpander.HeaderIcon>
+                        <FontIcon Glyph="&#xE771;" />
+                    </toolkit:SettingsExpander.HeaderIcon>
+                    <ComboBox
+                        x:Name="ColorSetBox"
+                        MinWidth="200"
+                        AutomationProperties.Name="{h:L Key=Settings_ColorSet}"
+                        ItemsSource="{x:Bind ViewModel.Colors.Sets, Mode=OneWay}"
+                        SelectedItem="{x:Bind ViewModel.Colors.Selected, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="theming:ColorSet">
+                                <TextBlock Text="{x:Bind Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <toolkit:SettingsExpander.Items>
+                        <toolkit:SettingsCard ContentAlignment="Left">
+                            <StackPanel x:Name="ColorSetPanel" Spacing="8" />
+                        </toolkit:SettingsCard>
+                    </toolkit:SettingsExpander.Items>
+                </toolkit:SettingsExpander>
 
                 <toolkit:SettingsCard Header="{h:L Key=Settings_DarkBodies}" Description="{h:L Key=Settings_DarkBodiesHint}">
                     <toolkit:SettingsCard.HeaderIcon>
