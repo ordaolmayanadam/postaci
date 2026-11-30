@@ -1651,4 +1651,37 @@
   <data name="MailTips_Title" xml:space="preserve">
     <value>About the recipients</value>
   </data>
+  <data name="Prep_Accepted" xml:space="preserve">
+    <value>{0} accepted</value>
+  </data>
+  <data name="Prep_Tentative" xml:space="preserve">
+    <value>{0} tentative</value>
+  </data>
+  <data name="Prep_NoResponse" xml:space="preserve">
+    <value>{0} no response</value>
+  </data>
+  <data name="Prep_Declined" xml:space="preserve">
+    <value>{0} declined</value>
+  </data>
+  <data name="Prep_DeclinedBy" xml:space="preserve">
+    <value>Declined: {0}</value>
+  </data>
+  <data name="Prep_NoResponseFrom" xml:space="preserve">
+    <value>No response: {0}</value>
+  </data>
+  <data name="Prep_Attendance" xml:space="preserve">
+    <value>Attendance</value>
+  </data>
+  <data name="Prep_Related" xml:space="preserve">
+    <value>Related messages</value>
+  </data>
+  <data name="Prep_Attachments" xml:space="preserve">
+    <value>Attachments</value>
+  </data>
+  <data name="Prep_Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="Reminder_Prepare" xml:space="preserve">
+    <value>Prepare</value>
+  </data>
 </root>

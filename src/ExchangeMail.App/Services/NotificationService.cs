@@ -41,6 +41,9 @@ public sealed class NotificationService
     /// <summary>A reminder itself was clicked.</summary>
     public event EventHandler? CalendarRequested;
 
+    /// <summary>"Prepare" on a reminder: the calendar shows that meeting.</summary>
+    public event EventHandler<MeetingRequest>? PrepareRequested;
+
     /// <summary>Mark as read or Delete was chosen on a new mail notification.</summary>
     public event EventHandler<MailAction>? MailActionRequested;
 
@@ -150,7 +153,7 @@ public sealed class NotificationService
     /// An event reminder. It stays on screen until acted on (the reminder scenario). Join opens the meeting address
     /// through Windows, so it works even when Postacı has been closed since; Snooze and Dismiss go to Exchange.
     /// </summary>
-    public void ShowReminder(DueReminder due)
+    public void ShowReminder(DueReminder due, string? attendance = null)
     {
         if (!_registered) return;
         var r = due.Reminder;
@@ -166,10 +169,16 @@ public sealed class NotificationService
             .SetScenario(AppNotificationScenario.Reminder)
             .AddArgument("action", "calendar")
             .AddText(string.IsNullOrWhiteSpace(r.Subject) ? Strings.Common_NoSubject : r.Subject)
-            .AddText(WhenText(r))
-            .AddComboBox(snooze);
+            .AddText(WhenText(r));
+        if (!string.IsNullOrEmpty(attendance)) builder.AddText(attendance);
+        builder.AddComboBox(snooze);
         if (due.JoinUrl is { } join)
             builder.AddButton(new AppNotificationButton(Strings.Meeting_Join).SetInvokeUri(new Uri(join)));
+        // Opens the meeting in the calendar, with its attendance, related messages and files.
+        if (r.IsCalendar)
+            builder.AddButton(new AppNotificationButton(Strings.Reminder_Prepare)
+                .AddArgument("action", "prep").AddArgument("id", id.Id)
+                .AddArgument("start", r.Start.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)));
         builder.AddButton(new AppNotificationButton(Strings.Reminder_Snooze)
             .AddArgument("action", "snooze").AddArgument("id", id.Id).AddArgument("ck", id.ChangeKey ?? ""));
         builder.AddButton(new AppNotificationButton(Strings.Reminder_Dismiss)
@@ -262,7 +271,8 @@ public sealed class NotificationService
             return true;
         }
         args.Arguments.TryGetValue("action", out var action);
-        if (action == "calendar") return false;
+        // A meeting's Prepare button only matters while running; a start from it just opens the app.
+        if (action is "calendar" or "prep") return false;
         args.Arguments.TryGetValue("id", out var id);
         _launchRequested = true;
         _launchMessageId = id;
@@ -343,6 +353,17 @@ public sealed class NotificationService
             });
             return;
         }
+        if (action == "prep" && args.Arguments.TryGetValue("id", out var eventId)
+            && args.Arguments.TryGetValue("start", out var startText) && long.TryParse(startText, CultureInfo.InvariantCulture, out var seconds))
+        {
+            var start = DateTimeOffset.FromUnixTimeSeconds(seconds);
+            App.MainWindow.DispatcherQueue.TryEnqueue(() =>
+            {
+                App.MainWindow.BringToFront();
+                PrepareRequested?.Invoke(this, new MeetingRequest(eventId, start));
+            });
+            return;
+        }
 
         args.Arguments.TryGetValue("id", out var id);
         App.MainWindow.DispatcherQueue.TryEnqueue(() =>
@@ -352,3 +373,6 @@ public sealed class NotificationService
         });
     }
 }
+
+/// <summary>A meeting to show, from a reminder's Prepare button.</summary>
+public sealed record MeetingRequest(string ItemId, DateTimeOffset Start);

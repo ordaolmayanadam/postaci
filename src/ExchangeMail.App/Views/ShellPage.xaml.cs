@@ -81,13 +81,14 @@ public sealed partial class ShellPage : Page
 
         // Event reminders; Snooze and Dismiss on their notifications come back here.
         _reminders = new ReminderWatcher(session.Client, () => MeetingLink.ParseHosts(session.Preferences.MeetingHosts));
-        _reminders.Due += (_, due) => DispatcherQueue.TryEnqueue(() =>
+        _reminders.Due += (_, due) => DispatcherQueue.TryEnqueue(async () =>
         {
-            if (session.Preferences.ShowReminders) App.Notifications.ShowReminder(due);
+            if (session.Preferences.ShowReminders) App.Notifications.ShowReminder(due, await AttendanceOfAsync(session, due));
         });
         _reminders.Gone += (_, key) => DispatcherQueue.TryEnqueue(() => App.Notifications.RemoveReminder(key));
         App.Notifications.ReminderActionRequested += OnReminderAction;
         App.Notifications.CalendarRequested += OnCalendarRequested;
+        App.Notifications.PrepareRequested += OnPrepareRequested;
         App.Notifications.MailActionRequested += OnMailAction;
         if (App.Notifications.TryTakeLaunchReminderAction(out var launchReminder)) OnReminderAction(this, launchReminder!);
         if (App.Notifications.TryTakeLaunchMailAction(out var launchMail)) OnMailAction(this, launchMail!);
@@ -126,6 +127,31 @@ public sealed partial class ShellPage : Page
 
     private void OnCalendarRequested(object? sender, EventArgs e) => Nav.SelectedItem = CalendarItem;
 
+    private async void OnPrepareRequested(object? sender, Services.MeetingRequest meeting)
+    {
+        Nav.SelectedItem = CalendarItem;
+        await Calendar.ShowEventAsync(meeting.ItemId, meeting.Start);
+    }
+
+    /// <summary>
+    /// How a meeting's attendees answered ("5 kabul, 1 reddetti") for its reminder, if Exchange tells within two
+    /// seconds; the reminder never waits longer.
+    /// </summary>
+    private static async Task<string?> AttendanceOfAsync(MailSession session, DueReminder due)
+    {
+        if (!due.Reminder.IsCalendar) return null;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        try
+        {
+            var detail = await session.Client.GetAppointmentAsync(due.Reminder.ItemId, timeout.Token);
+            return MeetingPrep.AttendanceText(detail.RequiredAttendees.Concat(detail.OptionalAttendees));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            return null;
+        }
+    }
+
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
@@ -134,6 +160,7 @@ public sealed partial class ShellPage : Page
         App.Notifications.MessageRequested -= OnNotificationClicked;
         App.Notifications.ReminderActionRequested -= OnReminderAction;
         App.Notifications.CalendarRequested -= OnCalendarRequested;
+        App.Notifications.PrepareRequested -= OnPrepareRequested;
         App.Notifications.MailActionRequested -= OnMailAction;
         App.Notifications.SetBadge(0);
         App.MainWindow.SetUnreadCount(0);
@@ -190,6 +217,13 @@ public sealed partial class ShellPage : Page
     {
         try { await Mail.BackgroundRefreshAsync(); }
         catch (Exception ex) { Diagnostics.Log("Refresh", ex); }
+    }
+
+    /// <summary>Shows a meeting's related message in Mail (from the calendar's details).</summary>
+    public async Task OpenMessageAsync(RelatedMessage message)
+    {
+        Nav.SelectedItem = MailItem;
+        await Mail.OpenMessageAsync(message.Mail.ItemId.Id, message.Folder);
     }
 
     private async void OnNotificationClicked(object? sender, string? itemId)

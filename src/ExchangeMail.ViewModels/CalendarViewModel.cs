@@ -200,7 +200,10 @@ public sealed partial class CalendarViewModel : ObservableObject
         {
             var detail = await _session.Client.GetAppointmentAsync(entry.Event.ItemId, cts.Token);
             if (!cts.IsCancellationRequested)
+            {
                 Detail = DetailOf(detail);
+                _ = LoadRelatedAsync(Detail, cts.Token);
+            }
         }
         catch (OperationCanceledException)
         {
@@ -219,9 +222,47 @@ public sealed partial class CalendarViewModel : ObservableObject
         }
     }
 
+    // The meeting's related messages, after the details; another selection cancels it, so they never land on the wrong one.
+    private async Task LoadRelatedAsync(CalendarDetailViewModel detail, CancellationToken ct)
+    {
+        if (!detail.HasAttendance) return;
+        detail.IsLoadingRelated = true;
+        try
+        {
+            var related = await MeetingPrep.FindRelatedAsync(_session.Client, detail.Source, _session.Account.Email, DateTimeOffset.Now, ct);
+            if (!ct.IsCancellationRequested) detail.Related = related.Select(r => new RelatedMessageViewModel(r)).ToList();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Diagnostics.Log("Related messages of a meeting", ex);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            detail.IsLoadingRelated = false;
+        }
+    }
+
     private CalendarDetailViewModel DetailOf(CalendarEventDetail detail, bool isSeries = false) =>
         new(detail, _session.Preferences.AlwaysShowRemoteImages, isSeries,
             MeetingLink.Find(detail.JoinUrl, detail.Event.Location, detail.Body, MeetingLink.ParseHosts(_session.Preferences.MeetingHosts)));
+
+    /// <summary>Shows a meeting (from a reminder's Prepare button): goes to its day and selects it.</summary>
+    public async Task ShowEventAsync(string itemId, DateTimeOffset start)
+    {
+        var day = start.LocalDateTime.Date;
+        if (AnchorDate.Date != day) AnchorDate = day; // starts loading that day
+        else await LoadAsync();
+        for (var i = 0; i < 100 && IsLoading; i++) await Task.Delay(50);
+        SelectedEvent = Events.FirstOrDefault(e => e.Event.ItemId.Id == itemId)
+                        ?? Events.FirstOrDefault(e => e.Event.Start == start)
+                        ?? SelectedEvent;
+    }
+
+    /// <summary>Downloads a file of the meeting invitation.</summary>
+    public Task<AttachmentContent> DownloadAttachmentAsync(AttachmentInfo attachment) => _session.Client.GetAttachmentAsync(attachment);
 
     /// <summary>Creates an appointment or meeting from the editor dialog and reloads the view.</summary>
     public async Task<bool> CreateAsync(NewAppointment appointment)
@@ -526,6 +567,27 @@ public sealed partial class CalendarDetailViewModel(CalendarEventDetail detail, 
     public bool CanDelete => IsOrganizer || Event.IsCancelled;
 
     public string DisplayHtml => MailFormat.PrepareForDisplay(detail.Body, detail.IsHtml, allowRemoteContent);
+
+    private IEnumerable<Attendee> AllAttendees => detail.RequiredAttendees.Concat(detail.OptionalAttendees);
+
+    /// <summary>Getting ready: how the attendees answered ("5 kabul, 1 reddetti"), null without attendees.</summary>
+    public string? AttendanceText => MeetingPrep.AttendanceText(AllAttendees);
+    public string PendingText => MeetingPrep.PendingText(AllAttendees) ?? "";
+    public bool HasAttendance => AttendanceText is not null;
+    public bool HasPending => PendingText.Length > 0;
+
+    /// <summary>The files attached to the invitation.</summary>
+    public IReadOnlyList<AttachmentInfo> Attachments => detail.Attachments ?? [];
+    public bool HasAttachments => Attachments.Count > 0;
+
+    /// <summary>Recent messages that belong to the meeting (see <see cref="MeetingPrep"/>), loaded after the details.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRelated))]
+    private IReadOnlyList<RelatedMessageViewModel> _related = [];
+
+    public bool HasRelated => Related.Count > 0;
+
+    [ObservableProperty] private bool _isLoadingRelated;
 }
 
 public static class CalendarFormat
@@ -546,4 +608,14 @@ public static class CalendarFormat
         ResponseType.Tentative => " ?",
         _ => "",
     };
+}
+
+/// <summary>A related message in a meeting's details: subject, then sender and date.</summary>
+public sealed class RelatedMessageViewModel(RelatedMessage message)
+{
+    public RelatedMessage Source => message;
+    public string Subject => string.IsNullOrWhiteSpace(message.Mail.Subject) ? Strings.Common_NoSubject : message.Mail.Subject;
+    public string Meta => message.Mail.From is { } from
+        ? $"{from.Display} · {MailFormat.ListDate(message.Mail.Received)}"
+        : MailFormat.ListDate(message.Mail.Received);
 }

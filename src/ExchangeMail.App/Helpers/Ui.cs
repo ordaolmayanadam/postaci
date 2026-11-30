@@ -22,6 +22,8 @@ public static class Ui
 
     public static Visibility VisibleIfNot(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 
+    public static Visibility VisibleIfAny(bool first, bool second) => first || second ? Visibility.Visible : Visibility.Collapsed;
+
     public static FontWeight BoldIf(bool value) => value ? FontWeights.SemiBold : FontWeights.Normal;
 
     public static Thickness Indent(int depth) => new(depth * 16, 0, 0, 0);

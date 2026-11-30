@@ -29,7 +29,8 @@ public sealed record CalendarEventDetail(
     IReadOnlyList<Attendee> RequiredAttendees,
     IReadOnlyList<Attendee> OptionalAttendees,
     int? ReminderMinutes = null,
-    string? JoinUrl = null);
+    string? JoinUrl = null,
+    IReadOnlyList<AttachmentInfo>? Attachments = null);
 
 /// <summary>
 /// A reminder Exchange keeps for the mailbox (the ones Outlook pops up). <see cref="ItemId"/> is what dismissing
