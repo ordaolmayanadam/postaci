@@ -82,6 +82,13 @@ public sealed partial class HtmlEditor : UserControl
             }
             catch (Exception) { /* editor closed */ }
         };
+        // Another color set may have another dark page background.
+        ViewModels.Theming.ColorSetLibrary.Shared.CurrentChanged += async (_, _) =>
+        {
+            if (!_ready.Task.IsCompletedSuccessfully) return;
+            try { await ApplyColorSchemeAsync(); }
+            catch (Exception) { /* editor closed */ }
+        };
         _web.ActualThemeChanged += async (_, _) =>
         {
             if (!_ready.Task.IsCompletedSuccessfully) return;

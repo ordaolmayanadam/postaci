@@ -2,6 +2,7 @@ using System.Diagnostics;
 using ExchangeMail.App.Helpers;
 using ExchangeMail.App.Services;
 using ExchangeMail.ViewModels;
+using ExchangeMail.ViewModels.Theming;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -133,6 +134,10 @@ public partial class App : Application
         Loc.Apply(Loc.Resolve(Preferences.Language, System.Globalization.CultureInfo.CurrentUICulture));
         ApplyControlLanguage();
         ApplyInterfaceFonts();
+        // The color set before any window, so the first one is drawn with its accent (no refresh needed).
+        ColorSetLibrary.Shared = new ColorSetLibrary(Path.Combine(AppInfo.DataDirectory, "ColorSets"));
+        ColorSetLibrary.Shared.Select(Preferences.ColorSet);
+        ColorSetApplier.Start();
 
         // Registering first lets a click on a notification of an earlier session reach this instance.
         Notifications.Register();
@@ -142,6 +147,7 @@ public partial class App : Application
             StartedInTray = Notifications.HandleLaunch(clicked);
 
         MainWindow = new MainWindow();
+        ColorSetApplier.Track(MainWindow);
         MainWindow.Closed += (_, _) => Notifications.Unregister();
         MainWindow.Activate();
 #if DEBUG

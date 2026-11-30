@@ -348,7 +348,7 @@
                                         Grid.Column="2"
                                         Glyph="&#xE8C9;"
                                         FontSize="12"
-                                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                        Foreground="{ThemeResource ImportanceBrush}"
                                         ToolTipService.ToolTip="{h:L Key=Mail_HighImportance}"
                                         Visibility="{x:Bind IsHighImportance}" />
                                     <FontIcon
@@ -557,7 +557,7 @@
                             <FontIcon
                                 Glyph="&#xE8C9;"
                                 FontSize="16"
-                                Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                Foreground="{ThemeResource ImportanceBrush}"
                                 Visibility="{x:Bind ViewModel.Current.IsHighImportance, Mode=OneWay, FallbackValue=Collapsed}" />
                             <TextBlock
                                 Text="{x:Bind ViewModel.Current.Subject, Mode=OneWay}"

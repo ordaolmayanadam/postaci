@@ -39,6 +39,7 @@ public sealed partial class WeekGridView : UserControl
     private CalendarEntryViewModel? _selected;
     private bool _scrolledToMorning;
     private ElementTheme _renderedTheme;
+    private ViewModels.Theming.ColorSet? _renderedSet;
 
     private DragState? _drag;
 
@@ -68,10 +69,10 @@ public sealed partial class WeekGridView : UserControl
         Content = root;
 
         // Chips take their status colors for the theme in effect when drawn (see Palette): redraw on a theme change,
-        // and when the cached calendar page comes back after the theme was changed elsewhere (in Settings).
+        // and when the cached calendar page comes back after the theme or the color set was changed in Settings.
         Loaded += (_, _) =>
         {
-            if (Ui.ThemeOf(this) != _renderedTheme) Render();
+            if (Ui.ThemeOf(this) != _renderedTheme || _renderedSet != ViewModels.Theming.ColorSetLibrary.Shared.Current) Render();
             ScrollToMorning();
         };
         ActualThemeChanged += (_, _) => Render();
@@ -119,6 +120,7 @@ public sealed partial class WeekGridView : UserControl
     {
         _drag = null;
         _renderedTheme = Ui.ThemeOf(this);
+        _renderedSet = ViewModels.Theming.ColorSetLibrary.Shared.Current;
         foreach (var grid in new[] { _header, _allDay, _body })
         {
             grid.Children.Clear();
