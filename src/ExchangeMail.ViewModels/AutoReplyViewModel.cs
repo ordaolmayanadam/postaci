@@ -45,11 +45,65 @@ public sealed partial class AutoReplyViewModel(MailSession session) : Observable
     private bool _isActive;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(BannerText))]
+    [NotifyPropertyChangedFor(nameof(BannerText), nameof(StatusText))]
     private AutoReplySettings? _serverState;
 
     public bool CanEditSchedule => IsScheduled;
     public bool CanEditExternal => ReplyToExternal;
+
+    // The form as last loaded or saved; HasChanges compares the form with it.
+    private EditState? _saved;
+
+    private sealed record EditState(bool IsEnabled, bool IsScheduled, DateTimeOffset? StartDate, TimeSpan StartTime, DateTimeOffset? EndDate,
+        TimeSpan EndTime, string InternalMessage, bool ReplyToExternal, int ExternalAudienceIndex, string ExternalMessage);
+
+    private EditState Current => new(IsEnabled, IsScheduled, StartDate, StartTime, EndDate, EndTime, InternalMessage, ReplyToExternal,
+        ExternalAudienceIndex, ExternalMessage);
+
+    private static readonly HashSet<string> EditedProperties =
+    [
+        nameof(IsEnabled), nameof(IsScheduled), nameof(StartDate), nameof(StartTime), nameof(EndDate), nameof(EndTime),
+        nameof(InternalMessage), nameof(ReplyToExternal), nameof(ExternalAudienceIndex), nameof(ExternalMessage),
+    ];
+
+    /// <summary>
+    /// The form differs from what the server has: nothing goes to the server before Save, so the page says so (a
+    /// switch turned on and left would otherwise look like replies being sent).
+    /// </summary>
+    public bool HasChanges => _saved is not null && _saved != Current;
+
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is { } name && EditedProperties.Contains(name))
+        {
+            base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(HasChanges)));
+            SaveCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    /// <summary>
+    /// What the server has, for the switch's card: off, on, on until an end, starting later, or ended.
+    /// </summary>
+    public string StatusText => Status(ServerState, DateTimeOffset.Now);
+
+    internal static string Status(AutoReplySettings? state, DateTimeOffset now)
+    {
+        static string When(DateTimeOffset t) => $"{MailFormat.DayMonth(t.LocalDateTime)} {t.LocalDateTime.ToString("t", CultureInfo.CurrentCulture)}";
+        return state switch
+        {
+            null => "",
+            { State: AutoReplyState.Disabled } => Strings.AutoReply_StatusOff,
+            { State: AutoReplyState.Scheduled, Start: { } start } when now < start => Loc.Format(Strings.AutoReply_StatusStarts, When(start)),
+            { State: AutoReplyState.Scheduled, End: { } end } when now >= end => Loc.Format(Strings.AutoReply_StatusEnded, When(end)),
+            { State: AutoReplyState.Scheduled, End: { } end } => Loc.Format(Strings.AutoReply_StatusUntil, When(end)),
+            _ => Strings.AutoReply_StatusOn,
+        };
+    }
+
+    /// <summary>"Copy the internal reply": usually the same text goes outside too.</summary>
+    [RelayCommand]
+    private void CopyInternalReply() => ExternalMessage = InternalMessage;
 
     public string BannerText
     {
@@ -99,9 +153,15 @@ public sealed partial class AutoReplyViewModel(MailSession session) : Observable
         ExternalMessage = MailFormat.HtmlToPlainText(s.ExternalReplyHtml);
         ReplyToExternal = s.ExternalAudience != ExternalAudience.None;
         ExternalAudienceIndex = s.ExternalAudience == ExternalAudience.Known ? 0 : 1;
+        _saved = Current;
+        OnPropertyChanged(nameof(HasChanges));
+        SaveCommand.NotifyCanExecuteChanged();
     }
 
-    private bool CanSave() => !IsBusy;
+    /// <summary>Save waits for a change (and, before the page could load, is open so that loading is tried again).</summary>
+    private bool CanSave() => !IsBusy && (HasChanges || _saved is null);
+
+    private bool CanTurnOff() => !IsBusy;
 
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync()
@@ -143,7 +203,7 @@ public sealed partial class AutoReplyViewModel(MailSession session) : Observable
     }
 
     /// <summary>The banner's "Kapat" button.</summary>
-    [RelayCommand(CanExecute = nameof(CanSave))]
+    [RelayCommand(CanExecute = nameof(CanTurnOff))]
     private Task TurnOffAsync()
     {
         IsEnabled = false;

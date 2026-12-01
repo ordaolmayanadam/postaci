@@ -8,8 +8,9 @@ namespace ExchangeMail.App.Helpers;
 
 /// <summary>
 /// Debug builds started with --demo open a made-up mailbox instead of signing in, for screenshots. Its settings live
-/// in a folder of their own, so the real account is neither read nor changed. Optional: --demo-language=tr|en and
-/// --demo-theme=light|dark. Release builds have no demo mailbox and ignore the arguments.
+/// in a folder of their own, so the real account is neither read nor changed. Optional: --demo-language=tr|en,
+/// --demo-theme=light|dark and --demo-login (stays on the sign-in page, which has no saved account there). Release
+/// builds have no demo mailbox and ignore the arguments.
 /// </summary>
 internal static class DemoMode
 {
@@ -17,8 +18,10 @@ internal static class DemoMode
 
 #if DEBUG
     public static bool IsRequested { get; } = Arguments.Contains("--demo");
+    public static bool ShowsLogin { get; } = IsRequested && Arguments.Contains("--demo-login");
 #else
     public static bool IsRequested => false;
+    public static bool ShowsLogin => false;
 #endif
 
     public static void ApplyTo(UserPreferences preferences)

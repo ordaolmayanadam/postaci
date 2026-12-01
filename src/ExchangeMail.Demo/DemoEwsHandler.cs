@@ -8,7 +8,8 @@ namespace ExchangeMail.Demo;
 /// <summary>
 /// Answers the EWS operations Postacı sends from a <see cref="DemoMailbox"/>, in memory. Reading, marking read,
 /// moving, deleting, creating events (also recurring ones) and changing them (subject, location, times; also of a
-/// whole series) change the mailbox; everything else (sending, saving, responding) succeeds without effect.
+/// whole series) and saving drafts (with their files) change the mailbox; everything else (sending, responding)
+/// succeeds without effect.
 /// </summary>
 public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
 {
@@ -58,9 +59,10 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
             .Select(id => MoveItem(op, Id(id), Id(op.Element(MNs + "ToFolderId")!.Elements().First())))),
         "CreateItem" => Response(op, [op.Element(MNs + "Items")?.Element(TNs + "CalendarItem") is { } calendarItem
             ? Success(op, M("Items", T("CalendarItem", ItemId(CreateEvents(calendarItem)))))
-            : Success(op, M("Items", T("Message", ItemId(Mailbox.NewId("created")))))]),
-        "SendItem" or "DeleteAttachment" => Response(op, [Success(op)]),
-        "CreateAttachment" => Response(op, [Success(op)]),
+            : CreateDraft(op)]),
+        "SendItem" => Response(op, op.Element(MNs + "ItemIds")!.Elements().Select(id => SendDraft(op, Id(id)))),
+        "DeleteAttachment" => Response(op, op.Element(MNs + "AttachmentIds")!.Elements().Select(a => DeleteAttachment(op, Id(a)))),
+        "CreateAttachment" => Response(op, CreateAttachments(op)),
         "GetAttachment" => Response(op, op.Element(MNs + "AttachmentIds")!.Elements().Select(a => GetAttachment(op, Id(a)))),
         "ResolveNames" => Response(op, [ResolveNames(op)]),
         "GetUserAvailabilityRequest" => Availability(op),
@@ -155,9 +157,11 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
     private XElement UpdateItem(XElement op, XElement change)
     {
         var id = Id(change.Element(TNs + "ItemId")!);
-        if (Mailbox.Messages.FirstOrDefault(m => m.Id == id) is { } message
-            && change.Descendants(TNs + "IsRead").FirstOrDefault() is { } isRead)
-            message.IsRead = (bool)isRead;
+        if (Mailbox.Messages.FirstOrDefault(m => m.Id == id) is { } message)
+        {
+            if (change.Descendants(TNs + "IsRead").FirstOrDefault() is { } isRead) message.IsRead = (bool)isRead;
+            if (message.FolderId == "drafts") UpdateDraft(message, change);
+        }
 
         var index = Mailbox.Events.FindIndex(e => e.Id == id);
         if (index >= 0) Mailbox.Events[index] = Changed(Mailbox.Events[index], change);
@@ -220,7 +224,7 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
     {
         if (Mailbox.Messages.FirstOrDefault(m => m.Id == id) is { } message)
         {
-            if (message.FolderId == "deleteditems") Mailbox.Messages.Remove(message);
+            if (message.FolderId == "deleteditems" || (string?)op.Attribute("DeleteType") == "HardDelete") Mailbox.Messages.Remove(message);
             else message.FolderId = "deleteditems";
         }
         Mailbox.Events.RemoveAll(e => e.Id == id || SeriesPrefix + e.SeriesId == id);
@@ -243,6 +247,131 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
             T("ContentType", attachment.ContentType),
             T("Content", Convert.ToBase64String(Encoding.UTF8.GetBytes("Postacı demo attachment"))))));
     }
+
+    #region Drafts
+
+    /// <summary>
+    /// A draft in the Drafts folder: a new message as written, or a reply or forward as Exchange makes it, with the
+    /// default recipients, the subject prefix and the original quoted under the new text (a forward keeps the files).
+    /// </summary>
+    private XElement CreateDraft(XElement op)
+    {
+        var item = op.Element(MNs + "Items")!.Elements().First();
+        var newText = (string?)item.Element(TNs + "NewBodyContent") ?? "";
+        var original = item.Element(TNs + "ReferenceItemId") is { } reference ? Mailbox.Messages.FirstOrDefault(m => m.Id == Id(reference)) : null;
+        if (item.Name.LocalName != "Message" && original is null) return Error(op, "ErrorItemNotFound", "The item does not exist.");
+
+        var draft = item.Name.LocalName switch
+        {
+            "ReplyToItem" => Draft(Prefixed("RE: ", original!.Subject), [original.From], [], Quoted(newText, original)),
+            "ReplyAllToItem" => Draft(Prefixed("RE: ", original!.Subject),
+                [original.From, .. original.To.Where(p => p != Mailbox.Me && p != original.From)],
+                original.Cc.Where(p => p != Mailbox.Me).ToList(), Quoted(newText, original)),
+            "ForwardItem" => Draft(Prefixed("FW: ", original!.Subject), [], [], Quoted(newText, original), original.Attachments),
+            _ => Draft((string?)item.Element(TNs + "Subject") ?? "", People(item.Element(TNs + "ToRecipients")), People(item.Element(TNs + "CcRecipients")),
+                (string?)item.Element(TNs + "Body") ?? ""),
+        };
+        Mailbox.Messages.Add(draft);
+        return Success(op, M("Items", T("Message", ItemId(draft.Id))));
+
+        DemoMessage Draft(string subject, IReadOnlyList<DemoPerson> to, IReadOnlyList<DemoPerson> cc, string body, IReadOnlyList<DemoAttachment>? files = null) => new()
+        {
+            Id = Mailbox.NewId("draft"),
+            FolderId = "drafts",
+            // Replies and forwards stay in the original's conversation, as in Exchange.
+            ConversationId = original?.ConversationId ?? Mailbox.NewId("conversation"),
+            Subject = subject,
+            From = Mailbox.Me,
+            To = to,
+            Cc = cc,
+            Received = DateTimeOffset.Now,
+            BodyHtml = body,
+            Attachments = files ?? [],
+        };
+
+        static string Prefixed(string prefix, string subject) =>
+            subject.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? subject : prefix + subject;
+    }
+
+    /// <summary>A reply's or forward's body: the new text, then the original introduced as Outlook does, in one document.</summary>
+    private static string Quoted(string newText, DemoMessage original)
+    {
+        static string E(string s) => WebUtility.HtmlEncode(s);
+        return "<html><body>" + Inner(newText) + "<hr><p><b>From:</b> " + E(original.From.Name) + "<br><b>Sent:</b> "
+               + E(original.Received.ToString("f", CultureInfo.CurrentCulture)) + "<br><b>To:</b> "
+               + E(string.Join("; ", original.To.Select(p => p.Name))) + "<br><b>Subject:</b> " + E(original.Subject) + "</p>"
+               + Inner(original.BodyHtml) + "</body></html>";
+
+        // What is inside <body>, for HTML given as a whole document.
+        static string Inner(string html) =>
+            System.Text.RegularExpressions.Regex.Match(html, "<body[^>]*>(.*)</body>", System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+                is { Success: true } m ? m.Groups[1].Value : html;
+    }
+
+    /// <summary>A draft's subject, importance, body and recipients from an UpdateItem change (set or deleted fields).</summary>
+    private void UpdateDraft(DemoMessage draft, XElement change)
+    {
+        foreach (var set in change.Descendants(TNs + "SetItemField"))
+        {
+            var value = set.Element(TNs + "Message")?.Elements().FirstOrDefault();
+            switch (value?.Name.LocalName)
+            {
+                case "Subject": draft.Subject = (string)value; break;
+                case "Importance": draft.Importance = (string)value; break;
+                case "Body": draft.BodyHtml = (string)value; break;
+                case "ToRecipients": draft.To = People(value); break;
+                case "CcRecipients": draft.Cc = People(value); break;
+            }
+        }
+        foreach (var field in change.Descendants(TNs + "DeleteItemField").Select(d => (string?)d.Element(TNs + "FieldURI")?.Attribute("FieldURI")))
+        {
+            if (field == "message:ToRecipients") draft.To = [];
+            if (field == "message:CcRecipients") draft.Cc = [];
+        }
+    }
+
+    /// <summary>The people in a recipients element: known ones as themselves, others by their address.</summary>
+    private List<DemoPerson> People(XElement? recipients) => recipients?.Elements(TNs + "Mailbox").Select(m =>
+    {
+        var address = (string?)m.Element(TNs + "EmailAddress") ?? "";
+        return Mailbox.People.FirstOrDefault(p => string.Equals(p.Address, address, StringComparison.OrdinalIgnoreCase))
+               ?? new DemoPerson((string?)m.Element(TNs + "Name") ?? address, address, "", "", "", "", "");
+    }).ToList() ?? [];
+
+    private IEnumerable<XElement> CreateAttachments(XElement op)
+    {
+        var parentId = Id(op.Element(MNs + "ParentItemId")!);
+        var draft = Mailbox.Messages.FirstOrDefault(m => m.Id == parentId);
+        foreach (var file in op.Element(MNs + "Attachments")!.Elements(TNs + "FileAttachment"))
+        {
+            if (draft is null)
+            {
+                yield return Error(op, "ErrorItemNotFound", "The item does not exist.");
+                continue;
+            }
+            var attachment = new DemoAttachment(Mailbox.NewId("attachment"), (string?)file.Element(TNs + "Name") ?? "",
+                (string?)file.Element(TNs + "ContentType") ?? "application/octet-stream", Convert.FromBase64String((string?)file.Element(TNs + "Content") ?? "").Length);
+            draft.Attachments = [.. draft.Attachments, attachment];
+            yield return Success(op, M("Attachments", T("FileAttachment",
+                T("AttachmentId", new XAttribute("Id", attachment.Id), new XAttribute("RootItemId", draft.Id), new XAttribute("RootItemChangeKey", "demo")))));
+        }
+    }
+
+    /// <summary>A sent draft goes to Sent Items, as Exchange's SendAndSaveCopy does.</summary>
+    private XElement SendDraft(XElement op, string id)
+    {
+        if (Mailbox.Messages.FirstOrDefault(m => m.Id == id && m.FolderId == "drafts") is { } draft) draft.FolderId = "sentitems";
+        return Success(op);
+    }
+
+    private XElement DeleteAttachment(XElement op, string id)
+    {
+        foreach (var message in Mailbox.Messages.Where(m => m.Attachments.Any(a => a.Id == id)))
+            message.Attachments = message.Attachments.Where(a => a.Id != id).ToList();
+        return Success(op);
+    }
+
+    #endregion
 
     private XElement MessageElement(DemoMessage m, bool withBody) => T("Message",
         ItemId(m.Id),

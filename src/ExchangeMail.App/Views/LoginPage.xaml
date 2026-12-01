@@ -17,39 +17,43 @@
             BorderThickness="1"
             CornerRadius="8">
             <StackPanel Spacing="16">
-                <StackPanel Spacing="4">
-                    <StackPanel Margin="0,0,0,8" Orientation="Horizontal" Spacing="12">
+                <!--  The name and one line on what to do; the supported servers are in Advanced, by the server address.  -->
+                <StackPanel Spacing="8">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
                         <Image Width="40" Height="40" Source="ms-appx:///Assets/Postaci-256.png" />
                         <TextBlock VerticalAlignment="Center" Text="Postacı" Style="{StaticResource TitleTextBlockStyle}" />
                     </StackPanel>
-                    <TextBlock Text="{h:L Key=Login_Title}" Style="{StaticResource SubtitleTextBlockStyle}" />
                     <TextBlock
-                        Text="{h:L Key=Login_Subtitle}"
+                        Text="{h:L Key=Login_Intro}"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         TextWrapping="Wrap" />
                 </StackPanel>
 
+                <!--  Enter in any field connects, as the Connect button does (OnFieldKeyDown).  -->
                 <TextBox
+                    x:Name="EmailInput"
                     Header="{h:L Key=Login_EmailAddress}"
+                    KeyDown="OnFieldKeyDown"
                     PlaceholderText="{h:L Key=Login_EmailPlaceholder}"
                     InputScope="EmailSmtpAddress"
                     Text="{x:Bind ViewModel.Email, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
-                <ToggleSwitch
-                    Header="{h:L Key=Login_Authentication}"
-                    OnContent="{h:L Key=Login_UseWindows}"
-                    OffContent="{h:L Key=Login_UserPassword}"
-                    IsOn="{x:Bind ViewModel.UseWindowsAuth, Mode=TwoWay}" />
+                <!--  A choice between two methods, so radio buttons (a toggle switch is for on and off).  -->
+                <RadioButtons Header="{h:L Key=Login_Authentication}" SelectedIndex="{x:Bind ViewModel.AuthMethodIndex, Mode=TwoWay}">
+                    <RadioButton Content="{h:L Key=Login_UseWindows}" />
+                    <RadioButton Content="{h:L Key=Login_UserPassword}" />
+                </RadioButtons>
 
                 <StackPanel Spacing="16" Visibility="{x:Bind ViewModel.IsPasswordLogin, Mode=OneWay}">
                     <TextBox
                         Header="{h:L Key=Login_UserName}"
+                        KeyDown="OnFieldKeyDown"
                         PlaceholderText="{h:L Key=Login_UserNamePlaceholder}"
                         Text="{x:Bind ViewModel.UserName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                     <PasswordBox
                         x:Name="PasswordInput"
                         Header="{h:L Key=Login_Password}"
-                        KeyDown="OnPasswordKeyDown"
+                        KeyDown="OnFieldKeyDown"
                         PasswordChanged="OnPasswordChanged" />
                     <CheckBox
                         Content="{h:L Key=Login_RememberPassword}"
@@ -62,6 +66,7 @@
                     HorizontalContentAlignment="Stretch">
                     <TextBox
                         Header="{h:L Key=Login_EwsUrl}"
+                        KeyDown="OnFieldKeyDown"
                         PlaceholderText="{h:L Key=Login_EwsUrlPlaceholder}"
                         Description="{h:L Key=Login_EwsUrlHint}"
                         Text="{x:Bind ViewModel.EwsUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
@@ -75,18 +80,29 @@
                     Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
                     Visibility="{x:Bind ErrorInfo.IsOpen, Mode=OneWay}" />
 
-                <StackPanel Orientation="Horizontal" Spacing="12">
+                <!--
+                    Connect the card's width, as Save in the contact and event dialogs; while it works, the progress and
+                    what it is doing under it, centered, with the whole width for the text (a server's name can be long).
+                -->
+                <StackPanel Spacing="10">
                     <Button
-                        MinWidth="120"
+                        HorizontalAlignment="Stretch"
                         Content="{h:L Key=Login_Connect}"
                         Style="{StaticResource AccentButtonStyle}"
                         Command="{x:Bind ViewModel.ConnectCommand}" />
-                    <ProgressRing Width="20" Height="20" IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
-                    <TextBlock
-                        VerticalAlignment="Center"
-                        Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        TextWrapping="Wrap" />
+                    <Grid HorizontalAlignment="Center" ColumnSpacing="8" Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ProgressRing Width="16" Height="16" IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            TextWrapping="Wrap" />
+                    </Grid>
                 </StackPanel>
             </StackPanel>
         </Grid>

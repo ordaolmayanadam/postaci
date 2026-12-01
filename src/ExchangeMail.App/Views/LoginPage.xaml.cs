@@ -14,6 +14,17 @@ public sealed partial class LoginPage : Page
         ViewModel = new LoginViewModel(App.Settings, App.Credentials, App.Preferences);
         ViewModel.Connected += (_, session) => App.MainWindow.ShowMail(session);
         InitializeComponent();
+        Loaded += (_, _) => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, FocusFirstEmptyField);
+    }
+
+    /// <summary>
+    /// The address is focused when the page opens (WinUI's first field). When it is already filled in (after signing
+    /// out, or when the password is not saved), the password is what is left to type: start there instead.
+    /// </summary>
+    private void FocusFirstEmptyField()
+    {
+        if (ViewModel.IsPasswordLogin && !string.IsNullOrWhiteSpace(ViewModel.Email) && string.IsNullOrEmpty(PasswordInput.Password))
+            PasswordInput.Focus(FocusState.Programmatic);
     }
 
     public LoginViewModel ViewModel { get; }
@@ -37,7 +48,8 @@ public sealed partial class LoginPage : Page
 
     private void OnPasswordChanged(object sender, RoutedEventArgs e) => ViewModel.Password = PasswordInput.Password;
 
-    private void OnPasswordKeyDown(object sender, KeyRoutedEventArgs e)
+    /// <summary>Enter in any field connects, as the Connect button does (not only in the password box).</summary>
+    private void OnFieldKeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.Key == VirtualKey.Enter && ViewModel.ConnectCommand.CanExecute(null))
         {

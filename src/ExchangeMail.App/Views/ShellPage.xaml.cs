@@ -69,15 +69,26 @@ public sealed partial class ShellPage : Page
         {
             try { await Mail.BackgroundRefreshAsync(); }
             catch (Exception ex) { Diagnostics.Log("Poll", ex); /* the next tick retries */ }
+            // The calendar is kept up to date the same way once it has been opened.
+            try { await Calendar.BackgroundRefreshAsync(); }
+            catch (Exception ex) { Diagnostics.Log("Calendar poll", ex); }
         };
         _pollTimer.Start();
 
         // Changes pushed by Exchange trigger the same refresh right away; the timer above stays as the fallback.
         _watchCts = new CancellationTokenSource();
         var watcher = new MailboxWatcher(session.Client);
-        watcher.Changed += (_, events) => DispatcherQueue.TryEnqueue(() =>
+        watcher.Changed += (_, events) => DispatcherQueue.TryEnqueue(async () =>
         {
             if (Mail.ConcernsMail(events)) RefreshNow();
+            try
+            {
+                if (await Calendar.ConcernsCalendarAsync(events)) await Calendar.BackgroundRefreshAsync();
+            }
+            catch (Exception ex)
+            {
+                Diagnostics.Log("Calendar refresh after a change", ex);
+            }
         });
         _ = watcher.RunAsync(_watchCts.Token);
 
@@ -221,13 +232,6 @@ public sealed partial class ShellPage : Page
         catch (Exception ex) { Diagnostics.Log("Refresh", ex); }
     }
 
-    /// <summary>Shows a meeting's related message in Mail (from the calendar's details).</summary>
-    public async Task OpenMessageAsync(RelatedMessage message)
-    {
-        Nav.SelectedItem = MailItem;
-        await Mail.OpenMessageAsync(message.Mail.ItemId.Id, message.Folder);
-    }
-
     private async void OnNotificationClicked(object? sender, string? itemId)
     {
         Nav.SelectedItem = MailItem;
@@ -292,7 +296,7 @@ public sealed partial class ShellPage : Page
     /// <summary>"Schedule meeting" (a person card, Contacts): the new event dialog with the person invited.</summary>
     public async Task ScheduleWithAsync(ExchangeMail.Core.Models.MailboxAddress person)
     {
-        var dialog = new AppointmentDialog(DateTime.Now, Calendar.GetAvailabilityAsync, ComposeViewModel.FormatRecipient(person) + "; ")
+        var dialog = new AppointmentDialog(DateTime.Now, Calendar, ComposeViewModel.FormatRecipient(person) + "; ")
         {
             XamlRoot = XamlRoot,
             RequestedTheme = ActualTheme,

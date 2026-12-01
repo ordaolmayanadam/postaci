@@ -36,7 +36,17 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     public string AccountEmail => _session.Account.Email;
-    public string ServerHost => _session.Client.EwsUrl.Host;
+
+    /// <summary>
+    /// The account's name in the company directory, over the folders with the address under it; null until it is
+    /// known (or when the directory has none), and then the address stands alone.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AccountTitle), nameof(HasAccountName))]
+    private string? _accountName;
+
+    public string AccountTitle => AccountName ?? AccountEmail;
+    public bool HasAccountName => AccountName is not null;
     public EwsClient Client => _session.Client;
 
     public ObservableCollection<FolderViewModel> Folders { get; } = [];
@@ -184,12 +194,28 @@ public sealed partial class MainViewModel : ObservableObject
 
     public async Task InitializeAsync()
     {
+        _ = LoadAccountNameAsync();
         await LoadFoldersAsync();
         SelectedFolder ??= Folders.FirstOrDefault(f => f.WellKnown == WellKnownFolder.Inbox) ?? Folders.FirstOrDefault();
         if (OpenWhenLoaded is { } id)
         {
             OpenWhenLoaded = null;
             await OpenInboxMessageAsync(id);
+        }
+    }
+
+    private async Task LoadAccountNameAsync()
+    {
+        try
+        {
+            var person = await Client.GetDirectoryPersonAsync(AccountEmail);
+            var name = person?.DisplayName?.Trim();
+            AccountName = string.IsNullOrEmpty(name) || string.Equals(name, AccountEmail, StringComparison.OrdinalIgnoreCase) ? null : name;
+        }
+        catch (Exception ex) when (ex is EwsException or HttpRequestException or TaskCanceledException)
+        {
+            // Only the header's first line: the address shows instead.
+            Diagnostics.Log("Reading the account's name", ex);
         }
     }
 
@@ -415,7 +441,9 @@ public sealed partial class MainViewModel : ObservableObject
         return (target.ItemId, thread);
     }
 
-    private async Task LoadDetailAsync(MessageItemViewModel? item)
+    /// <param name="again">The shown conversation is read again because new messages arrived in it: no loading
+    /// indicator, images stay shown if they were, and on failure what is shown stays.</param>
+    private async Task LoadDetailAsync(MessageItemViewModel? item, bool again = false)
     {
         _detailCts?.Cancel();
         if (item is null)
@@ -426,7 +454,8 @@ public sealed partial class MainViewModel : ObservableObject
 
         var cts = _detailCts = new CancellationTokenSource();
         var ct = cts.Token;
-        IsLoadingMessage = true;
+        var showImages = again && Current?.AllowRemoteContent == true;
+        if (!again) IsLoadingMessage = true;
         try
         {
             var preferences = _session.Preferences;
@@ -434,7 +463,7 @@ public sealed partial class MainViewModel : ObservableObject
                 await TryMarkReadAsync(item, ct);
 
             var (id, thread) = await ResolveConversationAsync(item, ct);
-            var detail = new MessageDetailViewModel(await Client.GetItemAsync(id, ct), preferences.AlwaysShowRemoteImages, thread);
+            var detail = new MessageDetailViewModel(await Client.GetItemAsync(id, ct), preferences.AlwaysShowRemoteImages || showImages, thread);
             await detail.LoadInlineImagesAsync(Client, ct);
             if (ct.IsCancellationRequested) return;
             Current = detail;
@@ -444,6 +473,10 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
+        }
+        catch (EwsException ex) when (again)
+        {
+            Diagnostics.Log("Reading the shown conversation again", ex); // the next new message tries again
         }
         catch (EwsException ex)
         {
@@ -887,11 +920,12 @@ public sealed partial class MainViewModel : ObservableObject
                     var (newest, messageCounts) = await RowDetailsAsync(changed, CancellationToken.None);
                     if (folder == SelectedFolder && !IsLoadingList && UsesConversations)
                     {
-                        // An opened conversation keeps its messages right under it, so while one is open only new
-                        // conversations are added (at the top, where they can't split a group); the rest waits.
-                        added = Messages.Any(m => m.IsExpanded)
-                            ? InsertNewConversations(folder, conversations, newest, messageCounts)
-                            : MergeConversations(folder, conversations, newest, messageCounts);
+                        var reading = SelectedMessage is { Parent: null, Conversation: { } shown } ? (Row: SelectedMessage, Before: shown) : default;
+                        added = MergeConversations(folder, conversations, newest, messageCounts, out var opened);
+                        await RefreshOpenedConversationsAsync(opened);
+                        // New messages in the conversation being read appear in the reading pane too.
+                        if (reading.Row is { Conversation: { } now } && reading.Row == SelectedMessage && HasNewMessages(reading.Before, now))
+                            await LoadDetailAsync(reading.Row, again: true);
                     }
                 }
                 else
@@ -921,46 +955,125 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Brings the first conversations up to date: new ones are inserted, ones with new activity move to the top and
-    /// get fresh counts. The selected row is kept as it is so the reading pane doesn't jump.
+    /// Brings the first conversations up to date: new ones are inserted, ones with new activity get fresh counts and
+    /// preview and move up to their place. Rows are updated in place, so the selected row stays selected (with the
+    /// reading pane as it is) and an opened one keeps its messages under it; <paramref name="opened"/> returns the
+    /// opened rows with new activity, whose messages need listing again.
     /// </summary>
-    private int MergeConversations(
-        FolderViewModel folder, ConversationPage page, Dictionary<string, MailSummary> newest, IReadOnlyDictionary<string, int> counts)
+    private int MergeConversations(FolderViewModel folder, ConversationPage page, Dictionary<string, MailSummary> newest,
+        IReadOnlyDictionary<string, int> counts, out List<MessageItemViewModel> opened)
     {
+        opened = [];
         RemoveVanishedRows(page.Items.Select(c => c.ConversationId).ToHashSet(), page.IsLastPage,
             page.Items.Count > 0 ? page.Items[^1].LastDelivery : DateTimeOffset.MaxValue,
             m => (m.Conversation?.ConversationId, m.Conversation?.LastDelivery ?? DateTimeOffset.MinValue));
 
         var added = 0;
-        for (var i = 0; i < page.Items.Count && i <= Messages.Count; i++)
+        var updated = new List<MessageItemViewModel>();
+        var index = 0; // where the next conversation goes; everything before it is in place
+        IsReorderingList = true;
+        try
         {
-            var fresh = page.Items[i];
-            var existing = Messages.FirstOrDefault(m => m.Conversation?.ConversationId == fresh.ConversationId);
-            if (existing is null) added++;
+            for (var i = 0; i < page.Items.Count && index <= Messages.Count; i++)
+            {
+                var fresh = page.Items[i];
+                var row = Messages.FirstOrDefault(m => m.Parent is null && m.Conversation?.ConversationId == fresh.ConversationId);
+                if (row is null)
+                {
+                    Messages.Insert(index++, ConversationRow(fresh, folder, newest, counts));
+                    added++;
+                    continue;
+                }
+                if (!Unchanged(row.Conversation!, fresh))
+                {
+                    row.UpdateConversation(ConversationRow(fresh, folder, newest, counts));
+                    updated.Add(row);
+                    if (row.IsExpanded) opened.Add(row);
+                }
+                index = MoveWithMessages(row, index);
+            }
+        }
+        finally
+        {
+            IsReorderingList = false;
+        }
+        // The list may have dropped the selection of rows it moved; it takes it back from here.
+        OnPropertyChanged(nameof(SelectedItems));
+        if (updated.Count > 0) RowsUpdated?.Invoke(this, updated);
+        _nextOffset += added;
+        return added;
+    }
 
-            var row = existing is not null && (existing == SelectedMessage || Unchanged(existing.Conversation!, fresh))
-                ? existing
-                : ConversationRow(fresh, folder, newest, counts);
-            if (existing is not null && row != existing) Messages[Messages.IndexOf(existing)] = row;
+    /// <summary>
+    /// True while the background check reorders the list. A list control may report moved rows as unselected; those
+    /// reports are not the user's and are ignored (the selection is shown again afterwards).
+    /// </summary>
+    public bool IsReorderingList { get; private set; }
+
+    /// <summary>
+    /// Rows brought up to date in place by the background check. Their bound text follows on its own; what the view
+    /// sets on a row itself (the sender's photo, whether the preview shows) is set again.
+    /// </summary>
+    public event EventHandler<IReadOnlyList<MessageItemViewModel>>? RowsUpdated;
+
+    /// <summary>Moves a conversation row and the messages opened under it to <paramref name="index"/>; returns the index after them.</summary>
+    private int MoveWithMessages(MessageItemViewModel row, int index)
+    {
+        var start = Messages.IndexOf(row);
+        var length = 1;
+        while (start + length < Messages.Count && Messages[start + length].Parent == row) length++;
+        if (start < index) return index; // already placed (listed twice by the server)
+        if (start != index)
+            for (var k = 0; k < length; k++) Messages.Move(start + k, index + k);
+        return index + length;
+    }
+
+    /// <summary>
+    /// Lists the messages of opened conversations again after new activity: new ones appear in their place under the
+    /// row, ones gone elsewhere leave (unless selected), read state follows.
+    /// </summary>
+    private async Task RefreshOpenedConversationsAsync(IReadOnlyList<MessageItemViewModel> rows)
+    {
+        foreach (var row in rows)
+        {
+            IReadOnlyList<ThreadMessage> thread;
+            try
+            {
+                thread = await Client.GetConversationItemsAsync(row.Conversation!.ConversationId, SelectedFolder?.Id);
+            }
+            catch (EwsException ex)
+            {
+                Diagnostics.Log("Listing an opened conversation again", ex);
+                continue; // its messages stay as they were; the next activity tries again
+            }
+            if (!row.IsExpanded || !Messages.Contains(row)) continue; // closed or gone meanwhile
+
+            var children = new Dictionary<string, MessageItemViewModel>();
+            foreach (var child in Messages.Where(m => m.Parent == row)) children.TryAdd(child.Id.Id, child);
+            var listed = thread.Select(m => m.ItemId.Id).ToHashSet();
+            foreach (var child in children.Values.Where(c => !listed.Contains(c.Id.Id) && c != SelectedMessage && !_selection.Contains(c)))
+                Messages.Remove(child);
 
             var index = Messages.IndexOf(row);
-            if (index < 0) Messages.Insert(i, row);
-            else if (index != i) Messages.Move(index, i);
+            foreach (var message in thread)
+            {
+                if (children.TryGetValue(message.ItemId.Id, out var child) && Messages.IndexOf(child) is var at and >= 0)
+                {
+                    child.IsRead = message.IsRead;
+                    index = at;
+                }
+                else Messages.Insert(++index, MessageItemViewModel.ForThreadMessage(message, row));
+            }
         }
-        _nextOffset += added;
-        return added;
     }
 
-    private int InsertNewConversations(
-        FolderViewModel folder, ConversationPage page, Dictionary<string, MailSummary> newest, IReadOnlyDictionary<string, int> counts)
-    {
-        var known = Messages.Select(m => m.Conversation?.ConversationId).OfType<string>().ToHashSet();
-        var added = 0;
-        foreach (var fresh in page.Items.Where(c => !known.Contains(c.ConversationId)))
-            Messages.Insert(added++, ConversationRow(fresh, folder, newest, counts));
-        _nextOffset += added;
-        return added;
-    }
+    /// <summary>
+    /// Messages were added (or taken out) since <paramref name="before"/>; a change of read state alone (reading it
+    /// here marks it read) is not one, so the reading pane isn't reloaded for it.
+    /// </summary>
+    private static bool HasNewMessages(ConversationSummary before, ConversationSummary now) =>
+        before.LastDelivery != now.LastDelivery || before.MessageCount != now.MessageCount
+        || before.GlobalMessageCount != now.GlobalMessageCount;
 
     /// <summary>Same conversation with no new activity. The record holds lists, so compare what can change.</summary>
     private static bool Unchanged(ConversationSummary a, ConversationSummary b) =>
@@ -993,7 +1106,11 @@ public sealed partial class MainViewModel : ObservableObject
         var gone = Messages.Where(m => m.Parent is null && m != SelectedMessage && !_selection.Contains(m))
             .Where(m => keyOf(m) is { Key: { } key } row && !listed.Contains(key) && (wholeFolder || row.When > oldest))
             .ToList();
-        foreach (var row in gone) Messages.Remove(row);
+        foreach (var row in gone)
+        {
+            if (row.IsExpanded) Collapse(row); // its messages leave with it
+            Messages.Remove(row);
+        }
         _nextOffset = Math.Max(0, _nextOffset - gone.Count);
     }
 
@@ -1048,8 +1165,8 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Shows a message of the inbox, e.g. after its notification was clicked.</summary>
     public Task OpenInboxMessageAsync(string itemId) => OpenMessageAsync(itemId, WellKnownFolder.Inbox);
 
-    /// <summary>Shows a message of the inbox or another well-known folder (a meeting's related message in Sent Items).</summary>
-    public async Task OpenMessageAsync(string itemId, WellKnownFolder folderKind)
+    /// <summary>Shows a message of a well-known folder: the folder is selected, its first page loaded if needed.</summary>
+    private async Task OpenMessageAsync(string itemId, WellKnownFolder folderKind)
     {
         if (Folders.FirstOrDefault(f => f.WellKnown == folderKind) is not { } folder) return;
         if (SelectedFolder != folder) SelectedFolder = folder;

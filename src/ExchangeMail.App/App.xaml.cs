@@ -103,6 +103,8 @@ public partial class App : Application
                      ("BaseTextBlockStyle", 14), ("BodyTextBlockStyle", 14), ("BodyStrongTextBlockStyle", 14),
                      ("CaptionTextBlockStyle", 12), ("SubtitleTextBlockStyle", 20), ("TitleTextBlockStyle", 28),
                      ("TitleLargeTextBlockStyle", 40), ("DisplayTextBlockStyle", 68),
+                     // App.xaml styles based on the caption: BasedOn took the caption before this replaced it.
+                     ("ConversationCountTextStyle", 12), ("ConversationCountUnreadTextStyle", 12), ("KeyCapTextStyle", 12), ("ShortcutGroupHeaderStyle", 14),
                  })
         {
             if (!Resources.TryGetValue(key, out var value) || value is not Style original) continue;
@@ -150,7 +152,7 @@ public partial class App : Application
         MainWindow.Closed += (_, _) => Notifications.Unregister();
         MainWindow.Activate();
 #if DEBUG
-        if (DemoMode.IsRequested) MainWindow.ShowMail(DemoMode.CreateSession(Preferences));
+        if (DemoMode.IsRequested && !DemoMode.ShowsLogin) MainWindow.ShowMail(DemoMode.CreateSession(Preferences));
 #endif
         if (StartedInTray) MainWindow.HideToTray(showHint: false);
     }

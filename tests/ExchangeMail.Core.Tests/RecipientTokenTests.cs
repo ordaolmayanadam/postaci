@@ -42,4 +42,13 @@ public class RecipientTokenTests
         Assert.Equal(RecipientMark.Warning, marks["big@sirket.com"]);
         Assert.False(marks.ContainsKey("ok@sirket.com"));
     }
+
+    [Fact]
+    public void Same_addresses_ignore_order_names_and_case()
+    {
+        Assert.True(RecipientTokens.SameAddresses("elif@sirket.com; can@sirket.com", "Can Demir <CAN@sirket.com>; Elif <elif@sirket.com>"));
+        Assert.True(RecipientTokens.SameAddresses("", null));
+        Assert.False(RecipientTokens.SameAddresses("elif@sirket.com", "elif@sirket.com; can@sirket.com"));
+        Assert.False(RecipientTokens.SameAddresses("elif@sirket.com", "elif@sirket.com; yazilan"));
+    }
 }

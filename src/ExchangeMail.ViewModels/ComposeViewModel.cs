@@ -75,7 +75,8 @@ public sealed partial class ComposeViewModel : ObservableObject
                 _subject = Prefixed(Strings.Compose_ForwardPrefix, original!.Subject, ForwardPrefixes);
                 break;
         }
-        OriginalSummary = original is null ? "" : $"{original.From?.Display} · {MailFormat.LongDate(original.Received ?? original.Sent)} · {original.Subject}";
+        // Who and when; the subject is already in the window's title and the subject box.
+        OriginalSummary = original is null ? "" : $"{original.From?.Display} · {MailFormat.HeaderDate(original.Received ?? original.Sent)}";
 
         // Two empty paragraphs to type in, then the signature.
         var signature = session.Preferences.GetSignatureHtml();
@@ -234,6 +235,33 @@ public sealed partial class ComposeViewModel : ObservableObject
     /// <summary>True when attachments were added or removed since the last save.</summary>
     public bool HasAttachmentChanges => Attachments.Count > 0 || _removedAttachmentIds.Count > 0;
 
+    private string? _savedFields;
+
+    /// <summary>
+    /// True when recipients, subject or importance changed since the window filled its fields or the last save.
+    /// Recipients compare by address, so a pill that only got its name is no change.
+    /// </summary>
+    public bool HasFieldChanges => _savedFields is not null && FieldsKey() != _savedFields;
+
+    /// <summary>Takes the fields as they are now as unchanged: the window calls it once it has filled them.</summary>
+    public void MarkFieldsSaved() => _savedFields = FieldsKey();
+
+    private string FieldsKey()
+    {
+        static string Addresses(string text)
+        {
+            var valid = RecipientParser.Parse(text, out var invalid);
+            return string.Join(";", valid.Concat(invalid).Select(a => a.Trim().ToLowerInvariant()).Order());
+        }
+        return string.Join("\n", Addresses(To), Addresses(Cc), Addresses(Bcc), Subject.Trim(), IsHighImportance);
+    }
+
+    /// <summary>
+    /// The attachment area shows only with something in it: files, or a reply's offer to take the original's files.
+    /// Files dragged over the window show where to drop them anyway.
+    /// </summary>
+    public bool ShowsAttachmentArea => HasAnyAttachments || CanAddOriginalAttachments;
+
     /// <summary>Asks whether to add the attachment the message mentions (the word found); supplied by the view.</summary>
     public Func<string, Task<AttachmentChoice>>? AskAttachmentAsync { get; set; }
 
@@ -288,6 +316,7 @@ public sealed partial class ComposeViewModel : ObservableObject
         OnPropertyChanged(nameof(HasExistingAttachments));
         OnPropertyChanged(nameof(HasNewAttachments));
         OnPropertyChanged(nameof(AttachmentsHeader));
+        OnPropertyChanged(nameof(ShowsAttachmentArea));
     }
 
     /// <summary>
@@ -319,6 +348,7 @@ public sealed partial class ComposeViewModel : ObservableObject
             }
             _originalAttachmentsAdded = true;
             OnPropertyChanged(nameof(CanAddOriginalAttachments));
+            OnPropertyChanged(nameof(ShowsAttachmentArea));
         }
         catch (EwsException ex)
         {
@@ -330,19 +360,11 @@ public sealed partial class ComposeViewModel : ObservableObject
     [ObservableProperty] private bool _isLoadingOriginal;
 
     /// <summary>Recipient suggestions from the global address list for the token being typed.</summary>
-    public async Task<IReadOnlyList<MailboxAddress>> SuggestRecipientsAsync(string fieldText, CancellationToken ct)
-    {
-        var token = RecipientParser.LastToken(fieldText);
-        if (token.Length < 2 || token.Contains('@')) return [];
-        try
-        {
-            return await _session.Client.ResolveNamesAsync(token, ct);
-        }
-        catch (EwsException)
-        {
-            return [];
-        }
-    }
+    public Task<IReadOnlyList<MailboxAddress>> SuggestRecipientsAsync(string fieldText, CancellationToken ct) =>
+        RecipientTokens.SuggestAsync(_session.Client, fieldText, ct);
+
+    /// <summary>The directory's name for a recipient typed as an address (see <see cref="RecipientTokens.FindNameAsync"/>).</summary>
+    public Task<string?> FindNameAsync(string address, CancellationToken ct) => RecipientTokens.FindNameAsync(_session.Client, address, ct);
 
     /// <summary>
     /// Called once the editor is ready. A reply or forward is saved as a draft right away so Exchange adds the quoted
@@ -478,6 +500,7 @@ public sealed partial class ComposeViewModel : ObservableObject
             await ReloadDraftAsync(replaceBody: wasResponse);
 
             InfoMessage = Loc.Format(Strings.Compose_DraftSavedAt, DateTime.Now.ToString("t", System.Globalization.CultureInfo.CurrentCulture));
+            MarkFieldsSaved();
             DraftSaved?.Invoke(this, EventArgs.Empty);
         });
     }

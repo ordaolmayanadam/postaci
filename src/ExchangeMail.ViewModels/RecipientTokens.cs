@@ -46,6 +46,50 @@ public static class RecipientTokens
         return string.Join("; ", parts);
     }
 
+    /// <summary>Whether two recipient texts name the same addresses, whatever their order, names or case.</summary>
+    public static bool SameAddresses(string? first, string? second)
+    {
+        var a = RecipientParser.Parse(first, out var invalidA).Concat(invalidA).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var b = RecipientParser.Parse(second, out var invalidB).Concat(invalidB).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return a.SetEquals(b);
+    }
+
+    /// <summary>
+    /// People for the name being typed last in a recipient field ("Elif Kaya; me" looks up "me"), from the
+    /// directory; nothing for fewer than two letters, a typed address or when the server cannot answer.
+    /// </summary>
+    /// <summary>
+    /// The directory's name for an address (a recipient typed as a plain address), or null when it has none or the
+    /// lookup fails: the pill then keeps showing the address.
+    /// </summary>
+    public static async Task<string?> FindNameAsync(Core.Ews.EwsClient client, string address, CancellationToken ct)
+    {
+        try
+        {
+            var found = await client.ResolveNamesAsync(address, ct);
+            var name = found.FirstOrDefault(f => string.Equals(f.Address, address, StringComparison.OrdinalIgnoreCase))?.Name?.Trim();
+            return string.IsNullOrEmpty(name) || string.Equals(name, address, StringComparison.OrdinalIgnoreCase) ? null : name;
+        }
+        catch (Exception ex) when (ex is Core.Ews.EwsException or HttpRequestException or TaskCanceledException)
+        {
+            return null;
+        }
+    }
+
+    public static async Task<IReadOnlyList<MailboxAddress>> SuggestAsync(Core.Ews.EwsClient client, string fieldText, CancellationToken ct)
+    {
+        var token = RecipientParser.LastToken(fieldText);
+        if (token.Length < 2 || token.Contains('@')) return [];
+        try
+        {
+            return await client.ResolveNamesAsync(token, ct);
+        }
+        catch (Core.Ews.EwsException)
+        {
+            return [];
+        }
+    }
+
     private static string Format(MailboxAddress a)
     {
         if (string.IsNullOrWhiteSpace(a.Name) || a.Name == a.Address) return a.Address;
@@ -82,16 +126,31 @@ public sealed partial class RecipientPillViewModel : CommunityToolkit.Mvvm.Compo
     public static RecipientPillViewModel FromText(string text) =>
         RecipientTokens.TryParse(text, out var address) ? new(address) : new(new MailboxAddress(null, text.Trim())) { IsAddress = false };
 
-    public MailboxAddress Address { get; }
+    public MailboxAddress Address { get; private set; }
     public bool IsAddress { get; private init; } = true;
+
+    /// <summary>Whether the pill shows only an address, so the directory's name can be looked up for it.</summary>
+    public bool NeedsName => IsAddress && (string.IsNullOrWhiteSpace(Address.Name) || string.Equals(Address.Name, Address.Address, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Gives a pill typed as an address the person's name ("emma@x" becomes "Emma Clarke"); the address stays.</summary>
+    public void SetName(string name)
+    {
+        if (!NeedsName || string.IsNullOrWhiteSpace(name)) return;
+        Address = Address with { Name = name.Trim() };
+        OnPropertyChanged(nameof(Address));
+        OnPropertyChanged(nameof(Display));
+    }
     public string Display => Address.Display;
     public string Tooltip => Address.Address;
 
     [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty]
-    [CommunityToolkit.Mvvm.ComponentModel.NotifyPropertyChangedFor(nameof(HasWarning), nameof(IsExternal))]
+    [CommunityToolkit.Mvvm.ComponentModel.NotifyPropertyChangedFor(nameof(HasWarning), nameof(IsExternal), nameof(ShowInitials))]
     private RecipientMark _mark;
 
     /// <summary>Marked by a warning (also a typed text that is no address).</summary>
     public bool HasWarning => Mark == RecipientMark.Warning || !IsAddress;
     public bool IsExternal => Mark == RecipientMark.External && IsAddress;
+
+    /// <summary>The person's initials on their color (as in the lists); outside the organization the globe instead.</summary>
+    public bool ShowInitials => IsAddress && !IsExternal;
 }

@@ -15,6 +15,16 @@
 
     <Page.Resources>
         <x:Double x:Key="SettingsCardSpacing">4</x:Double>
+        <!--
+            A group's title in a long section, as in Windows Settings: 24 px above it, 8 below (with the cards' spacing).
+            The first group of a section starts closer to the section title.
+        -->
+        <Style x:Key="SettingsGroupHeaderStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+            <Setter Property="Margin" Value="1,24,0,4" />
+        </Style>
+        <Style x:Key="SettingsFirstGroupHeaderStyle" TargetType="TextBlock" BasedOn="{StaticResource SettingsGroupHeaderStyle}">
+            <Setter Property="Margin" Value="1,8,0,4" />
+        </Style>
     </Page.Resources>
 
     <!--
@@ -63,10 +73,11 @@
                         <TextBlock Text="{h:L Key=Nav_Calendar}" />
                     </StackPanel>
                 </ListViewItem>
+                <!--  The short name fits the list; the section's title (from the item's name) says "out of office" too.  -->
                 <ListViewItem AutomationProperties.Name="{h:L Key=Settings_AutoReplies}" Tag="AutoRepliesSection">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <FontIcon FontSize="16" Glyph="&#xE97A;" />
-                        <TextBlock Text="{h:L Key=Settings_AutoReplies}" />
+                        <TextBlock Text="{h:L Key=Settings_AutoRepliesShort}" />
                     </StackPanel>
                 </ListViewItem>
                 <ListViewItem AutomationProperties.Name="{h:L Key=Settings_Appearance}" Tag="AppearanceSection">
@@ -160,6 +171,8 @@
 
                 <StackPanel x:Name="MailSection" Spacing="{StaticResource SettingsCardSpacing}" Visibility="Collapsed">
 
+                <TextBlock AutomationProperties.HeadingLevel="Level2" Text="{h:L Key=Settings_GroupReading}" Style="{StaticResource SettingsFirstGroupHeaderStyle}" />
+
                 <toolkit:SettingsCard Header="{h:L Key=Settings_MarkRead}" Description="{h:L Key=Settings_MarkReadHint}">
                     <toolkit:SettingsCard.HeaderIcon>
                         <FontIcon Glyph="&#xE8C3;" />
@@ -186,6 +199,18 @@
                     </StackPanel>
                 </toolkit:SettingsCard>
 
+                <toolkit:SettingsCard Header="{h:L Key=Settings_RemoteImages}" Description="{h:L Key=Settings_RemoteImagesHint}">
+                    <toolkit:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE91B;" />
+                    </toolkit:SettingsCard.HeaderIcon>
+                    <ToggleSwitch
+                        IsOn="{x:Bind ViewModel.AlwaysShowRemoteImages, Mode=TwoWay}"
+                        OffContent="{h:L Key=Common_Off}"
+                        OnContent="{h:L Key=Common_On}" />
+                </toolkit:SettingsCard>
+
+                <TextBlock AutomationProperties.HeadingLevel="Level2" Text="{h:L Key=Settings_GroupNewMail}" Style="{StaticResource SettingsGroupHeaderStyle}" />
+
                 <toolkit:SettingsCard Header="{h:L Key=Settings_RefreshInterval}" Description="{h:L Key=Settings_RefreshIntervalHint}">
                     <toolkit:SettingsCard.HeaderIcon>
                         <FontIcon Glyph="&#xE72C;" />
@@ -197,16 +222,6 @@
                         <ComboBoxItem Content="{h:L Key=Settings_Every5Minutes}" />
                         <ComboBoxItem Content="{h:L Key=Settings_Every15Minutes}" />
                     </ComboBox>
-                </toolkit:SettingsCard>
-
-                <toolkit:SettingsCard Header="{h:L Key=Settings_RemoteImages}" Description="{h:L Key=Settings_RemoteImagesHint}">
-                    <toolkit:SettingsCard.HeaderIcon>
-                        <FontIcon Glyph="&#xE91B;" />
-                    </toolkit:SettingsCard.HeaderIcon>
-                    <ToggleSwitch
-                        IsOn="{x:Bind ViewModel.AlwaysShowRemoteImages, Mode=TwoWay}"
-                        OffContent="{h:L Key=Common_Off}"
-                        OnContent="{h:L Key=Common_On}" />
                 </toolkit:SettingsCard>
 
                 <toolkit:SettingsCard Header="{h:L Key=Settings_Notifications}" Description="{h:L Key=Settings_NotificationsHint}">
@@ -270,6 +285,8 @@
                     </toolkit:SettingsExpander.Items>
                 </toolkit:SettingsExpander>
 
+                <TextBlock AutomationProperties.HeadingLevel="Level2" Text="{h:L Key=Settings_GroupWriting}" Style="{StaticResource SettingsGroupHeaderStyle}" />
+
                 <toolkit:SettingsCard Header="{h:L Key=Settings_AttachmentReminder}" Description="{h:L Key=Settings_AttachmentReminderHint}">
                     <toolkit:SettingsCard.HeaderIcon>
                         <FontIcon Glyph="&#xE723;" />
@@ -328,71 +345,126 @@
 
                 <StackPanel x:Name="AutoRepliesSection" Spacing="{StaticResource SettingsCardSpacing}" Visibility="Collapsed">
 
-                <toolkit:SettingsExpander Header="{h:L Key=Settings_SendAutoReplies}" IsExpanded="{x:Bind ViewModel.AutoReply.IsEnabled, Mode=OneWay}">
-                    <toolkit:SettingsExpander.HeaderIcon>
+                <!--
+                    The switch on top, with what the server has; the rest always in view and editable, also while off (a
+                    reply can be written first and turned on later). Nothing reaches the server before Save.
+                -->
+                <toolkit:SettingsCard Header="{h:L Key=Settings_SendAutoReplies}" Description="{x:Bind ViewModel.AutoReply.StatusText, Mode=OneWay}">
+                    <toolkit:SettingsCard.HeaderIcon>
                         <FontIcon Glyph="&#xE8CA;" />
-                    </toolkit:SettingsExpander.HeaderIcon>
+                    </toolkit:SettingsCard.HeaderIcon>
                     <ToggleSwitch
                         IsOn="{x:Bind ViewModel.AutoReply.IsEnabled, Mode=TwoWay}"
+                        OffContent="{h:L Key=Common_Off}"
+                        OnContent="{h:L Key=Common_On}" />
+                </toolkit:SettingsCard>
+
+                <!--  Start and end on two rows, under their own switch.  -->
+                <toolkit:SettingsExpander Header="{h:L Key=Settings_OnlyDuringRange}" IsExpanded="{x:Bind ViewModel.AutoReply.IsScheduled, Mode=OneWay}">
+                    <toolkit:SettingsExpander.HeaderIcon>
+                        <FontIcon Glyph="&#xE787;" />
+                    </toolkit:SettingsExpander.HeaderIcon>
+                    <ToggleSwitch
+                        IsOn="{x:Bind ViewModel.AutoReply.IsScheduled, Mode=TwoWay}"
+                        OffContent="{h:L Key=Common_Off}"
+                        OnContent="{h:L Key=Common_On}" />
+                    <toolkit:SettingsExpander.Items>
+                        <toolkit:SettingsCard HorizontalContentAlignment="Left" ContentAlignment="Left">
+                            <Grid ColumnSpacing="12" RowSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock MinWidth="80" VerticalAlignment="Center" Text="{h:L Key=Common_Start}" />
+                                <CalendarDatePicker
+                                    Grid.Column="1"
+                                    AutomationProperties.Name="{h:L Key=Common_Start}"
+                                    Date="{x:Bind ViewModel.AutoReply.StartDate, Mode=TwoWay}" />
+                                <TimePicker
+                                    Grid.Column="2"
+                                    AutomationProperties.Name="{h:L Key=Common_Time}"
+                                    ClockIdentifier="24HourClock"
+                                    MinuteIncrement="30"
+                                    Time="{x:Bind ViewModel.AutoReply.StartTime, Mode=TwoWay}" />
+                                <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="{h:L Key=Common_End}" />
+                                <CalendarDatePicker
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    AutomationProperties.Name="{h:L Key=Common_End}"
+                                    Date="{x:Bind ViewModel.AutoReply.EndDate, Mode=TwoWay}" />
+                                <TimePicker
+                                    Grid.Row="1"
+                                    Grid.Column="2"
+                                    AutomationProperties.Name="{h:L Key=Common_Time}"
+                                    ClockIdentifier="24HourClock"
+                                    MinuteIncrement="30"
+                                    Time="{x:Bind ViewModel.AutoReply.EndTime, Mode=TwoWay}" />
+                            </Grid>
+                        </toolkit:SettingsCard>
+                    </toolkit:SettingsExpander.Items>
+                </toolkit:SettingsExpander>
+
+                <TextBlock AutomationProperties.HeadingLevel="Level2" Text="{h:L Key=Settings_GroupInternal}" Style="{StaticResource SettingsGroupHeaderStyle}" />
+                <toolkit:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
+                    <TextBox
+                        MinHeight="90"
+                        AcceptsReturn="True"
+                        AutomationProperties.Name="{h:L Key=Settings_InternalReply}"
+                        PlaceholderText="{h:L Key=Settings_InternalReplyPlaceholder}"
+                        Text="{x:Bind ViewModel.AutoReply.InternalMessage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        TextWrapping="Wrap" />
+                </toolkit:SettingsCard>
+
+                <!--  Outside the organization: its own switch; the audience and the text open with it.  -->
+                <TextBlock AutomationProperties.HeadingLevel="Level2" Text="{h:L Key=Settings_GroupExternal}" Style="{StaticResource SettingsGroupHeaderStyle}" />
+                <toolkit:SettingsExpander Header="{h:L Key=Settings_ReplyExternal}" IsExpanded="{x:Bind ViewModel.AutoReply.ReplyToExternal, Mode=OneWay}">
+                    <toolkit:SettingsExpander.HeaderIcon>
+                        <FontIcon Glyph="&#xE774;" />
+                    </toolkit:SettingsExpander.HeaderIcon>
+                    <ToggleSwitch
+                        IsOn="{x:Bind ViewModel.AutoReply.ReplyToExternal, Mode=TwoWay}"
                         OffContent="{h:L Key=Common_Off}"
                         OnContent="{h:L Key=Common_On}" />
                     <toolkit:SettingsExpander.Items>
                         <toolkit:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
                             <StackPanel Spacing="8">
-                                <CheckBox Content="{h:L Key=Settings_OnlyDuringRange}" IsChecked="{x:Bind ViewModel.AutoReply.IsScheduled, Mode=TwoWay}" />
-                                <StackPanel
-                                    Orientation="Horizontal"
-                                    Spacing="8"
-                                    Visibility="{x:Bind ViewModel.AutoReply.CanEditSchedule, Mode=OneWay}">
-                                    <CalendarDatePicker Header="{h:L Key=Common_Start}" Date="{x:Bind ViewModel.AutoReply.StartDate, Mode=TwoWay}" />
-                                    <TimePicker
-                                        Header="{h:L Key=Common_Time}"
-                                        ClockIdentifier="24HourClock"
-                                        MinuteIncrement="30"
-                                        Time="{x:Bind ViewModel.AutoReply.StartTime, Mode=TwoWay}" />
-                                    <CalendarDatePicker Margin="16,0,0,0" Header="{h:L Key=Common_End}" Date="{x:Bind ViewModel.AutoReply.EndDate, Mode=TwoWay}" />
-                                    <TimePicker
-                                        Header="{h:L Key=Common_Time}"
-                                        ClockIdentifier="24HourClock"
-                                        MinuteIncrement="30"
-                                        Time="{x:Bind ViewModel.AutoReply.EndTime, Mode=TwoWay}" />
-                                </StackPanel>
-                            </StackPanel>
-                        </toolkit:SettingsCard>
-                        <toolkit:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
-                            <TextBox
-                                MinHeight="90"
-                                AcceptsReturn="True"
-                                Header="{h:L Key=Settings_InternalReply}"
-                                PlaceholderText="{h:L Key=Settings_InternalReplyPlaceholder}"
-                                Text="{x:Bind ViewModel.AutoReply.InternalMessage, Mode=TwoWay}"
-                                TextWrapping="Wrap" />
-                        </toolkit:SettingsCard>
-                        <toolkit:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
-                            <StackPanel Spacing="8">
-                                <CheckBox Content="{h:L Key=Settings_ReplyExternal}" IsChecked="{x:Bind ViewModel.AutoReply.ReplyToExternal, Mode=TwoWay}" />
-                                <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.AutoReply.CanEditExternal, Mode=OneWay}">
+                                <Grid>
                                     <RadioButtons MaxColumns="2" SelectedIndex="{x:Bind ViewModel.AutoReply.ExternalAudienceIndex, Mode=TwoWay}">
                                         <RadioButton Content="{h:L Key=Settings_ExternalContactsOnly}" />
                                         <RadioButton Content="{h:L Key=Settings_ExternalEveryone}" />
                                     </RadioButtons>
-                                    <TextBox
-                                        MinHeight="90"
-                                        AcceptsReturn="True"
-                                        Header="{h:L Key=Settings_ExternalReply}"
-                                        Text="{x:Bind ViewModel.AutoReply.ExternalMessage, Mode=TwoWay}"
-                                        TextWrapping="Wrap" />
-                                </StackPanel>
-                            </StackPanel>
-                        </toolkit:SettingsCard>
-                        <toolkit:SettingsCard ContentAlignment="Left">
-                            <StackPanel Orientation="Horizontal" Spacing="12">
-                                <Button Content="{h:L Key=Settings_SaveAutoReplies}" Command="{x:Bind ViewModel.AutoReply.SaveCommand}" Style="{StaticResource AccentButtonStyle}" />
-                                <ProgressRing Width="20" Height="20" IsActive="{x:Bind ViewModel.AutoReply.IsBusy, Mode=OneWay}" />
+                                    <HyperlinkButton
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Bottom"
+                                        Command="{x:Bind ViewModel.AutoReply.CopyInternalReplyCommand}"
+                                        Content="{h:L Key=Settings_CopyInternalReply}" />
+                                </Grid>
+                                <TextBox
+                                    MinHeight="90"
+                                    AcceptsReturn="True"
+                                    AutomationProperties.Name="{h:L Key=Settings_ExternalReply}"
+                                    Text="{x:Bind ViewModel.AutoReply.ExternalMessage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    TextWrapping="Wrap" />
                             </StackPanel>
                         </toolkit:SettingsCard>
                     </toolkit:SettingsExpander.Items>
                 </toolkit:SettingsExpander>
+
+                <!--  Save waits for a change; while there is one, it says so.  -->
+                <StackPanel Margin="0,12,0,0" Orientation="Horizontal" Spacing="12">
+                    <Button Content="{h:L Key=Settings_SaveAutoReplies}" Command="{x:Bind ViewModel.AutoReply.SaveCommand}" Style="{StaticResource AccentButtonStyle}" />
+                    <ProgressRing Width="20" Height="20" IsActive="{x:Bind ViewModel.AutoReply.IsBusy, Mode=OneWay}" />
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Text="{h:L Key=AutoReply_Unsaved}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Visibility="{x:Bind ViewModel.AutoReply.HasChanges, Mode=OneWay}" />
+                </StackPanel>
                 <InfoBar
                     x:Name="AutoReplyErrorInfo"
                     Severity="Error"
@@ -422,6 +494,16 @@
                         OnContent="{h:L Key=Common_On}" />
                 </toolkit:SettingsCard>
 
+                <toolkit:SettingsCard Header="{h:L Key=Settings_MonochromeTrayIcon}" Description="{h:L Key=Settings_MonochromeTrayIconHint}">
+                    <toolkit:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE715;" />
+                    </toolkit:SettingsCard.HeaderIcon>
+                    <ToggleSwitch
+                        IsOn="{x:Bind ViewModel.MonochromeTrayIcon, Mode=TwoWay}"
+                        OffContent="{h:L Key=Common_Off}"
+                        OnContent="{h:L Key=Common_On}" />
+                </toolkit:SettingsCard>
+
                 <toolkit:SettingsCard
                     Header="{h:L Key=Settings_StartWithWindows}"
                     Description="{h:L Key=Settings_StartWithWindowsHint}"
@@ -445,6 +527,8 @@
                 </StackPanel>
 
                 <StackPanel x:Name="AppearanceSection" Spacing="{StaticResource SettingsCardSpacing}" Visibility="Collapsed">
+
+                <TextBlock AutomationProperties.HeadingLevel="Level2" Text="{h:L Key=Settings_GroupThemeColors}" Style="{StaticResource SettingsFirstGroupHeaderStyle}" />
 
                 <toolkit:SettingsCard Header="{h:L Key=Settings_Theme}">
                     <toolkit:SettingsCard.HeaderIcon>
@@ -470,7 +554,10 @@
                         SelectedItem="{x:Bind ViewModel.Colors.Selected, Mode=TwoWay}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="theming:ColorSet">
-                                <TextBlock Text="{x:Bind Name}" />
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <controls:ColorSetSwatches Set="{x:Bind}" />
+                                    <TextBlock Text="{x:Bind Name}" />
+                                </StackPanel>
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
@@ -490,6 +577,8 @@
                         OffContent="{h:L Key=Common_Off}"
                         OnContent="{h:L Key=Common_On}" />
                 </toolkit:SettingsCard>
+
+                <TextBlock AutomationProperties.HeadingLevel="Level2" Text="{h:L Key=Settings_GroupLists}" Style="{StaticResource SettingsGroupHeaderStyle}" />
 
                 <toolkit:SettingsCard Header="{h:L Key=Settings_MessageDensity}" Description="{h:L Key=Settings_MessageDensityHint}">
                     <toolkit:SettingsCard.HeaderIcon>
@@ -513,13 +602,15 @@
 
                 <toolkit:SettingsCard Header="{h:L Key=Settings_FolderDensity}" Description="{h:L Key=Settings_FolderDensityHint}">
                     <toolkit:SettingsCard.HeaderIcon>
-                        <FontIcon Glyph="&#xE8FD;" />
+                        <FontIcon Glyph="&#xE8B7;" />
                     </toolkit:SettingsCard.HeaderIcon>
                     <ComboBox MinWidth="200" SelectedIndex="{x:Bind ViewModel.FolderDensityIndex, Mode=TwoWay}">
                         <ComboBoxItem Content="{h:L Key=Settings_DensityCompact}" />
                         <ComboBoxItem Content="{h:L Key=Settings_DensityComfortable}" />
                     </ComboBox>
                 </toolkit:SettingsCard>
+
+                <TextBlock AutomationProperties.HeadingLevel="Level2" Text="{h:L Key=Settings_GroupLanguage}" Style="{StaticResource SettingsGroupHeaderStyle}" />
 
                 <toolkit:SettingsCard Header="{h:L Key=Settings_Language}" Description="{h:L Key=Settings_LanguageHint}">
                     <toolkit:SettingsCard.HeaderIcon>
@@ -564,12 +655,43 @@
                                 <ComboBoxItem Content="{h:L Key=Settings_SizeExtraLarge}" />
                             </ComboBox>
                         </toolkit:SettingsCard>
-                        <toolkit:SettingsCard ContentAlignment="Left">
-                            <TextBlock
-                                Text="{h:L Key=Settings_InterfaceSample}"
-                                FontFamily="{x:Bind h:Ui.Font(ViewModel.UiFontChoice), Mode=OneWay}"
-                                FontSize="{x:Bind h:Ui.UiPreviewSize(ViewModel.UiTextScaleIndex), Mode=OneWay}"
-                                TextWrapping="Wrap" />
+                        <!--  The sample as a message list row: initials, sender, subject and time, in the chosen font and size.  -->
+                        <toolkit:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
+                            <Border Style="{StaticResource FontSampleRowStyle}">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <PersonPicture
+                                        Width="32"
+                                        Height="32"
+                                        AutomationProperties.AccessibilityView="Raw"
+                                        DisplayName="{x:Bind SampleSender}"
+                                        Style="{x:Bind h:Ui.AvatarStyle(SampleSender)}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock
+                                            Text="{x:Bind SampleSender}"
+                                            FontFamily="{x:Bind h:Ui.Font(ViewModel.UiFontChoice), Mode=OneWay}"
+                                            FontSize="{x:Bind h:Ui.UiPreviewSize(ViewModel.UiTextScaleIndex), Mode=OneWay}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            Text="{h:L Key=Settings_SampleSubject}"
+                                            FontFamily="{x:Bind h:Ui.Font(ViewModel.UiFontChoice), Mode=OneWay}"
+                                            FontSize="{x:Bind h:Ui.UiPreviewSmallSize(ViewModel.UiTextScaleIndex), Mode=OneWay}"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <TextBlock
+                                        Grid.Column="2"
+                                        VerticalAlignment="Top"
+                                        Text="14:30"
+                                        FontFamily="{x:Bind h:Ui.Font(ViewModel.UiFontChoice), Mode=OneWay}"
+                                        FontSize="{x:Bind h:Ui.UiPreviewSmallSize(ViewModel.UiTextScaleIndex), Mode=OneWay}"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </Grid>
+                            </Border>
                         </toolkit:SettingsCard>
                     </toolkit:SettingsExpander.Items>
                 </toolkit:SettingsExpander>
@@ -594,16 +716,8 @@
                             <ComboBox Width="220" ItemsSource="{x:Bind ViewModel.FontChoices}" SelectedItem="{x:Bind ViewModel.ReadingFontChoice, Mode=TwoWay}" />
                         </toolkit:SettingsCard>
                         <toolkit:SettingsCard Header="{h:L Key=Settings_Zoom}">
-                            <ComboBox Width="220" SelectedIndex="{x:Bind ViewModel.ReadingZoomIndex, Mode=TwoWay}">
-                                <ComboBoxItem Content="%80" />
-                                <ComboBoxItem Content="%90" />
-                                <ComboBoxItem Content="%100" />
-                                <ComboBoxItem Content="%110" />
-                                <ComboBoxItem Content="%125" />
-                                <ComboBoxItem Content="%150" />
-                                <ComboBoxItem Content="%175" />
-                                <ComboBoxItem Content="%200" />
-                            </ComboBox>
+                            <!--  The percentages in the interface language's form ("%100", "100%"); filled in the constructor.  -->
+                            <ComboBox x:Name="ReadingZoomBox" Width="220" SelectedIndex="{x:Bind ViewModel.ReadingZoomIndex, Mode=TwoWay}" />
                         </toolkit:SettingsCard>
                         <toolkit:SettingsCard Header="{h:L Key=Settings_OverrideFonts}">
                             <ToggleSwitch
@@ -611,12 +725,15 @@
                                 OffContent="{h:L Key=Common_Off}"
                                 OnContent="{h:L Key=Common_On}" />
                         </toolkit:SettingsCard>
-                        <toolkit:SettingsCard ContentAlignment="Left">
-                            <TextBlock
-                                Text="{h:L Key=Settings_ReadingSample}"
-                                FontFamily="{x:Bind h:Ui.Font(ViewModel.ReadingFontChoice), Mode=OneWay}"
-                                FontSize="{x:Bind h:Ui.ReadingPreviewSize(ViewModel.ReadingZoomIndex), Mode=OneWay}"
-                                TextWrapping="Wrap" />
+                        <!--  The sample as a message, on the message's own page.  -->
+                        <toolkit:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
+                            <Border Style="{StaticResource FontSampleMessageStyle}">
+                                <TextBlock
+                                    Text="{h:L Key=Settings_ReadingSample}"
+                                    FontFamily="{x:Bind h:Ui.Font(ViewModel.ReadingFontChoice), Mode=OneWay}"
+                                    FontSize="{x:Bind h:Ui.ReadingPreviewSize(ViewModel.ReadingZoomIndex), Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                            </Border>
                         </toolkit:SettingsCard>
                     </toolkit:SettingsExpander.Items>
                 </toolkit:SettingsExpander>
@@ -640,12 +757,15 @@
                                 <ComboBoxItem Content="18 pt" />
                             </ComboBox>
                         </toolkit:SettingsCard>
-                        <toolkit:SettingsCard ContentAlignment="Left">
-                            <TextBlock
-                                Text="{h:L Key=Settings_ComposeSample}"
-                                FontFamily="{x:Bind h:Ui.Font(ViewModel.ComposeFontChoice), Mode=OneWay}"
-                                FontSize="{x:Bind h:Ui.ComposePreviewSize(ViewModel.ComposeFontSizeIndex), Mode=OneWay}"
-                                TextWrapping="Wrap" />
+                        <!--  The sample as the writing area.  -->
+                        <toolkit:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
+                            <Border Style="{StaticResource FontSampleMessageStyle}">
+                                <TextBlock
+                                    Text="{h:L Key=Settings_ComposeSample}"
+                                    FontFamily="{x:Bind h:Ui.Font(ViewModel.ComposeFontChoice), Mode=OneWay}"
+                                    FontSize="{x:Bind h:Ui.ComposePreviewSize(ViewModel.ComposeFontSizeIndex), Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                            </Border>
                         </toolkit:SettingsCard>
                     </toolkit:SettingsExpander.Items>
                 </toolkit:SettingsExpander>
@@ -654,7 +774,7 @@
 
                 <StackPanel x:Name="AccountSection" Spacing="{StaticResource SettingsCardSpacing}" Visibility="Collapsed">
 
-                <toolkit:SettingsCard Header="{x:Bind ViewModel.AccountEmail}" Description="{x:Bind ViewModel.SignInText}">
+                <toolkit:SettingsCard Header="{x:Bind ViewModel.AccountEmail}" Description="{x:Bind ViewModel.AccountDescription}">
                     <toolkit:SettingsCard.HeaderIcon>
                         <FontIcon Glyph="&#xE77B;" />
                     </toolkit:SettingsCard.HeaderIcon>
@@ -678,40 +798,34 @@
                         IsTextSelectionEnabled="True"
                         TextWrapping="Wrap" />
                 </toolkit:SettingsCard>
-                <TextBlock
-                    Margin="1,4,0,0"
-                    Text="{h:L Key=Settings_SignOutHint}"
-                    Style="{StaticResource CaptionTextBlockStyle}"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    TextWrapping="Wrap" />
 
                 </StackPanel>
 
+                <!--  Three cards in view: the section has nothing else, so nothing needs to be opened first.  -->
                 <StackPanel x:Name="AboutSection" Spacing="{StaticResource SettingsCardSpacing}" Visibility="Collapsed">
 
-                <toolkit:SettingsExpander Header="Postacı" Description="{x:Bind ViewModel.AppVersion}">
-                    <toolkit:SettingsExpander.HeaderIcon>
+                <toolkit:SettingsCard Header="Postacı" Description="{x:Bind ViewModel.AppVersion}">
+                    <toolkit:SettingsCard.HeaderIcon>
                         <BitmapIcon ShowAsMonochrome="False" UriSource="ms-appx:///Assets/Postaci-64.png" />
-                    </toolkit:SettingsExpander.HeaderIcon>
-                    <toolkit:SettingsExpander.Items>
-                        <toolkit:SettingsCard ContentAlignment="Left">
-                            <TextBlock
-                                Text="{h:L Key=Settings_PrivacyNote}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                TextWrapping="Wrap" />
-                        </toolkit:SettingsCard>
-                        <toolkit:SettingsCard
-                            Click="OnOpenDiagnostics"
-                            Header="{h:L Key=Settings_OpenDiagnostics}"
-                            Description="{h:L Key=Settings_OpenDiagnosticsHint}"
-                            IsClickEnabled="True">
-                            <toolkit:SettingsCard.ActionIcon>
-                                <FontIcon Glyph="&#xE8A7;" />
-                            </toolkit:SettingsCard.ActionIcon>
-                        </toolkit:SettingsCard>
-                    </toolkit:SettingsExpander.Items>
-                </toolkit:SettingsExpander>
+                    </toolkit:SettingsCard.HeaderIcon>
+                </toolkit:SettingsCard>
+                <toolkit:SettingsCard Header="{h:L Key=Settings_Privacy}" Description="{h:L Key=Settings_PrivacyNote}">
+                    <toolkit:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE72E;" />
+                    </toolkit:SettingsCard.HeaderIcon>
+                </toolkit:SettingsCard>
+                <toolkit:SettingsCard
+                    Click="OnOpenDiagnostics"
+                    Header="{h:L Key=Settings_OpenDiagnostics}"
+                    Description="{h:L Key=Settings_OpenDiagnosticsHint}"
+                    IsClickEnabled="True">
+                    <toolkit:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE9D9;" />
+                    </toolkit:SettingsCard.HeaderIcon>
+                    <toolkit:SettingsCard.ActionIcon>
+                        <FontIcon Glyph="&#xE8A7;" />
+                    </toolkit:SettingsCard.ActionIcon>
+                </toolkit:SettingsCard>
                 </StackPanel>
                 </StackPanel>
                 </Grid>

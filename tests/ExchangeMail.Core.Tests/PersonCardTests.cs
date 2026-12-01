@@ -140,4 +140,18 @@ public class PersonCardTests
             CultureInfo.CurrentCulture = previous;
         }
     }
+
+    [Fact]
+    public void Today_is_colored_by_what_the_person_is_doing_now()
+    {
+        var day = new DateTimeOffset(2026, 11, 30, 0, 0, 0, TimeSpan.Zero);
+        DateTimeOffset At(int hour) => day.AddHours(hour);
+        BusyInterval Block(int from, int to, FreeBusyStatus status = FreeBusyStatus.Busy) => new(At(from), At(to), status);
+
+        Assert.Equal(AttendanceKind.Accepted, PersonCardViewModel.TodayStatusKind([Block(16, 17)], At(11))); // free now, meeting later
+        Assert.Equal(AttendanceKind.Declined, PersonCardViewModel.TodayStatusKind([Block(10, 12)], At(11)));
+        Assert.Equal(AttendanceKind.Tentative, PersonCardViewModel.TodayStatusKind([Block(10, 12, FreeBusyStatus.Tentative)], At(11)));
+        Assert.Equal(AttendanceKind.NoResponse, PersonCardViewModel.TodayStatusKind([Block(0, 24, FreeBusyStatus.OOF), Block(10, 12)], At(11)));
+        Assert.Equal(AttendanceKind.Accepted, PersonCardViewModel.TodayStatusKind([Block(9, 18, FreeBusyStatus.WorkingElsewhere)], At(11)));
+    }
 }

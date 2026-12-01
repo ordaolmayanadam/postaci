@@ -29,10 +29,7 @@
     <value>Attendees</value>
   </data>
   <data name="Appointment_AttendeesHint" xml:space="preserve">
-    <value>Entering addresses sends a meeting invitation. Separate multiple addresses with ;.</value>
-  </data>
-  <data name="Appointment_AttendeesPlaceholder" xml:space="preserve">
-    <value>first.last@company.com; ...</value>
+    <value>Adding people sends a meeting invitation.</value>
   </data>
   <data name="Appointment_AvailabilityFailed" xml:space="preserve">
     <value>Could not get availability: {0}</value>
@@ -112,6 +109,24 @@
   <data name="Appointment_SubjectRequired" xml:space="preserve">
     <value>Enter a subject.</value>
   </data>
+  <data name="AutoReply_StatusEnded" xml:space="preserve">
+    <value>Ended · {0}</value>
+  </data>
+  <data name="AutoReply_StatusOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="AutoReply_StatusOn" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="AutoReply_StatusStarts" xml:space="preserve">
+    <value>Scheduled · starts {0}</value>
+  </data>
+  <data name="AutoReply_StatusUntil" xml:space="preserve">
+    <value>On · until {0}</value>
+  </data>
+  <data name="AutoReply_Unsaved" xml:space="preserve">
+    <value>You have unsaved changes</value>
+  </data>
   <data name="Autodiscover_AuthFailed" xml:space="preserve">
     <value>Autodiscover authentication failed. Check the user name and password.</value>
   </data>
@@ -157,11 +172,14 @@
   <data name="Availability_WorkingElsewhere" xml:space="preserve">
     <value>Working elsewhere</value>
   </data>
+  <data name="Availability_You" xml:space="preserve">
+    <value>You</value>
+  </data>
   <data name="Calendar_AllDay" xml:space="preserve">
     <value>All day</value>
   </data>
   <data name="Calendar_AttendeesLabel" xml:space="preserve">
-    <value>Attendees: </value>
+    <value>Attendees</value>
   </data>
   <data name="Calendar_CancelledPrefix" xml:space="preserve">
     <value>Cancelled: </value>
@@ -239,7 +257,7 @@
     <value>Could not open the event: {0}</value>
   </data>
   <data name="Calendar_OptionalLabel" xml:space="preserve">
-    <value>Optional: </value>
+    <value>Optional</value>
   </data>
   <data name="Calendar_OrganizerFormat" xml:space="preserve">
     <value>Organizer: {0}</value>
@@ -340,6 +358,9 @@
   <data name="Common_On" xml:space="preserve">
     <value>On</value>
   </data>
+  <data name="Common_Or" xml:space="preserve">
+    <value>or</value>
+  </data>
   <data name="Common_Refresh" xml:space="preserve">
     <value>Refresh</value>
   </data>
@@ -398,19 +419,25 @@
     <value>Cc</value>
   </data>
   <data name="Compose_DiscardQuestion" xml:space="preserve">
-    <value>What you wrote will be lost. Close the window? (To keep it, use "Save draft" first.)</value>
+    <value>Save it as a draft? You can continue it later from the Drafts folder.</value>
   </data>
   <data name="Compose_DiscardTitle" xml:space="preserve">
     <value>Message not sent</value>
   </data>
+  <data name="Compose_DontSave" xml:space="preserve">
+    <value>Don't save</value>
+  </data>
   <data name="Compose_DraftSavedAt" xml:space="preserve">
-    <value>Draft saved ({0}).</value>
+    <value>Draft saved · {0}</value>
   </data>
   <data name="Compose_DropCaption" xml:space="preserve">
     <value>Attach</value>
   </data>
   <data name="Compose_DropHere" xml:space="preserve">
     <value>You can drag files here</value>
+  </data>
+  <data name="Compose_DropToAttach" xml:space="preserve">
+    <value>Drop to attach</value>
   </data>
   <data name="Compose_EditorFailed" xml:space="preserve">
     <value>Could not start the editor (is the WebView2 Runtime installed?): {0}</value>
@@ -434,7 +461,7 @@
     <value>No subject</value>
   </data>
   <data name="Compose_OriginalAppended" xml:space="preserve">
-    <value>The original message will be added below when sent:</value>
+    <value>Original added when sent</value>
   </data>
   <data name="Compose_RecipientRequired" xml:space="preserve">
     <value>Enter at least one recipient.</value>
@@ -447,6 +474,9 @@
   </data>
   <data name="Compose_ReplyPrefix" xml:space="preserve">
     <value>RE: </value>
+  </data>
+  <data name="Compose_SaveAsDraft" xml:space="preserve">
+    <value>Save as draft</value>
   </data>
   <data name="Compose_SaveDraft" xml:space="preserve">
     <value>Save draft</value>
@@ -480,6 +510,9 @@
   </data>
   <data name="Contacts_BusinessPhone" xml:space="preserve">
     <value>Business phone</value>
+  </data>
+  <data name="Contacts_BusinessShort" xml:space="preserve">
+    <value>Business</value>
   </data>
   <data name="Contacts_Company" xml:space="preserve">
     <value>Company</value>
@@ -531,6 +564,9 @@
   </data>
   <data name="Contacts_MobilePhone" xml:space="preserve">
     <value>Mobile phone</value>
+  </data>
+  <data name="Contacts_MobileShort" xml:space="preserve">
+    <value>Mobile</value>
   </data>
   <data name="Contacts_NameRequired" xml:space="preserve">
     <value>Enter a first or last name.</value>
@@ -752,13 +788,16 @@
     <value>EWS URL</value>
   </data>
   <data name="Login_EwsUrlHint" xml:space="preserve">
-    <value>If left empty, it is found with Autodiscover.</value>
+    <value>If left empty, it is found with Autodiscover. On-premises Exchange Server 2016, 2019 and SE are supported (Exchange Web Services).</value>
   </data>
   <data name="Login_EwsUrlInvalid" xml:space="preserve">
     <value>The EWS URL must be a full address starting with https:// (e.g. https://mail.company.com/EWS/Exchange.asmx).</value>
   </data>
   <data name="Login_EwsUrlPlaceholder" xml:space="preserve">
     <value>https://mail.company.com/EWS/Exchange.asmx</value>
+  </data>
+  <data name="Login_Intro" xml:space="preserve">
+    <value>Sign in with your company's Exchange account.</value>
   </data>
   <data name="Login_Password" xml:space="preserve">
     <value>Password</value>
@@ -771,12 +810,6 @@
   </data>
   <data name="Login_SavedPasswordMissing" xml:space="preserve">
     <value>No saved password was found. Enter your password and connect; you won't be asked again next time.</value>
-  </data>
-  <data name="Login_Subtitle" xml:space="preserve">
-    <value>On-premises Exchange Server 2016 / 2019 / SE (Exchange Web Services)</value>
-  </data>
-  <data name="Login_Title" xml:space="preserve">
-    <value>Connect to your Exchange account</value>
   </data>
   <data name="Login_UserName" xml:space="preserve">
     <value>User name</value>
@@ -864,6 +897,9 @@
   </data>
   <data name="Mail_MeetingInvitationHint" xml:space="preserve">
     <value>Your response is sent to the organizer and the meeting is added to your calendar.</value>
+  </data>
+  <data name="Mail_MoreRecipients" xml:space="preserve">
+    <value>and {0} more</value>
   </data>
   <data name="Mail_Move" xml:space="preserve">
     <value>Move</value>
@@ -997,6 +1033,9 @@
   <data name="Notification_NewMessages_One" xml:space="preserve">
     <value>{0} new message</value>
   </data>
+  <data name="Person_AddressCopied" xml:space="preserve">
+    <value>Address copied</value>
+  </data>
   <data name="Person_AutomaticReply" xml:space="preserve">
     <value>Automatic reply</value>
   </data>
@@ -1111,6 +1150,12 @@
   <data name="Settings_AutoReplies" xml:space="preserve">
     <value>Automatic replies (out of office)</value>
   </data>
+  <data name="Settings_AutoRepliesShort" xml:space="preserve">
+    <value>Automatic replies</value>
+  </data>
+  <data name="Settings_CloseKeepsSignedIn" xml:space="preserve">
+    <value>Closing the window does not sign you out.</value>
+  </data>
   <data name="Settings_Compose" xml:space="preserve">
     <value>Writing new messages</value>
   </data>
@@ -1119,6 +1164,9 @@
   </data>
   <data name="Settings_ComposeSample" xml:space="preserve">
     <value>Hello Jane, here is the agenda for tomorrow's meeting.</value>
+  </data>
+  <data name="Settings_CopyInternalReply" xml:space="preserve">
+    <value>Copy the internal reply</value>
   </data>
   <data name="Settings_DarkBodies" xml:space="preserve">
     <value>Dark messages in dark theme</value>
@@ -1180,14 +1228,35 @@
   <data name="Settings_ForgetPassword" xml:space="preserve">
     <value>Delete saved password</value>
   </data>
+  <data name="Settings_GroupExternal" xml:space="preserve">
+    <value>People outside my organization</value>
+  </data>
+  <data name="Settings_GroupInternal" xml:space="preserve">
+    <value>People in my organization</value>
+  </data>
+  <data name="Settings_GroupLanguage" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Settings_GroupLists" xml:space="preserve">
+    <value>Lists</value>
+  </data>
+  <data name="Settings_GroupNewMail" xml:space="preserve">
+    <value>New mail</value>
+  </data>
+  <data name="Settings_GroupReading" xml:space="preserve">
+    <value>Reading</value>
+  </data>
+  <data name="Settings_GroupThemeColors" xml:space="preserve">
+    <value>Theme and colors</value>
+  </data>
+  <data name="Settings_GroupWriting" xml:space="preserve">
+    <value>Writing</value>
+  </data>
   <data name="Settings_Interface" xml:space="preserve">
     <value>Interface</value>
   </data>
   <data name="Settings_InterfaceHint" xml:space="preserve">
     <value>Menus, lists and buttons. Applied after the app restarts.</value>
-  </data>
-  <data name="Settings_InterfaceSample" xml:space="preserve">
-    <value>Sample: Inbox · Reply · Meeting 14:30</value>
   </data>
   <data name="Settings_InternalReply" xml:space="preserve">
     <value>Reply to people in my organization</value>
@@ -1240,6 +1309,12 @@
   <data name="Settings_MinimizeToTrayHint" xml:space="preserve">
     <value>When you close the window, Postacı keeps checking for new mail and showing notifications in the background. To quit completely, right-click the tray icon and choose Exit.</value>
   </data>
+  <data name="Settings_MonochromeTrayIcon" xml:space="preserve">
+    <value>Monochrome tray icon</value>
+  </data>
+  <data name="Settings_MonochromeTrayIconHint" xml:space="preserve">
+    <value>The tray icon is in one color like Windows' own icons and follows the taskbar's light or dark color. When off, Postacı's colored icon shows.</value>
+  </data>
   <data name="Settings_Notifications" xml:space="preserve">
     <value>New mail notifications</value>
   </data>
@@ -1260,6 +1335,9 @@
   </data>
   <data name="Settings_PasswordForgotten" xml:space="preserve">
     <value>The saved password was deleted. You will be asked for it next time.</value>
+  </data>
+  <data name="Settings_Privacy" xml:space="preserve">
+    <value>Privacy</value>
   </data>
   <data name="Settings_PrivacyNote" xml:space="preserve">
     <value>Data is sent only to the configured Exchange server; the app collects no telemetry.</value>
@@ -1297,6 +1375,12 @@
   <data name="Settings_RestartNow" xml:space="preserve">
     <value>Restart now</value>
   </data>
+  <data name="Settings_SampleSender" xml:space="preserve">
+    <value>Emma Clarke</value>
+  </data>
+  <data name="Settings_SampleSubject" xml:space="preserve">
+    <value>Weekly meeting agenda</value>
+  </data>
   <data name="Settings_SaveAutoReplies" xml:space="preserve">
     <value>Save automatic replies</value>
   </data>
@@ -1330,6 +1414,9 @@
   <data name="Settings_ShortcutsHint" xml:space="preserve">
     <value>The same shortcuts as in Outlook.</value>
   </data>
+  <data name="Settings_SignOutDeletesPassword" xml:space="preserve">
+    <value>"Sign out" also deletes the saved password.</value>
+  </data>
   <data name="Settings_Signature" xml:space="preserve">
     <value>Signature</value>
   </data>
@@ -1348,8 +1435,14 @@
   <data name="Settings_SignOut" xml:space="preserve">
     <value>Sign out</value>
   </data>
-  <data name="Settings_SignOutHint" xml:space="preserve">
-    <value>Closing the app window does not sign you out; it connects automatically next time. "Sign out" also deletes the saved password.</value>
+  <data name="Settings_SignedInAs" xml:space="preserve">
+    <value>Signed in as {0} with a password.</value>
+  </data>
+  <data name="Settings_SignedInPassword" xml:space="preserve">
+    <value>Signed in with user name and password.</value>
+  </data>
+  <data name="Settings_SignedInWindows" xml:space="preserve">
+    <value>Signed in with your Windows session (single sign-on).</value>
   </data>
   <data name="Settings_Size" xml:space="preserve">
     <value>Size</value>
@@ -1396,9 +1489,6 @@
   <data name="Settings_VersionFormat" xml:space="preserve">
     <value>Version {0}</value>
   </data>
-  <data name="Settings_WindowsSignIn" xml:space="preserve">
-    <value>Windows session (single sign-on)</value>
-  </data>
   <data name="Settings_Zoom" xml:space="preserve">
     <value>Zoom</value>
   </data>
@@ -1416,6 +1506,12 @@
   </data>
   <data name="Shortcuts_GoToMail" xml:space="preserve">
     <value>Go to Mail</value>
+  </data>
+  <data name="Shortcuts_GroupCompose" xml:space="preserve">
+    <value>New message</value>
+  </data>
+  <data name="Shortcuts_GroupNavigation" xml:space="preserve">
+    <value>Navigation</value>
   </data>
   <data name="Shortcuts_LeaveSelectMode" xml:space="preserve">
     <value>Leave select mode</value>
@@ -1672,14 +1768,8 @@
   <data name="Prep_Attendance" xml:space="preserve">
     <value>Attendance</value>
   </data>
-  <data name="Prep_Related" xml:space="preserve">
-    <value>Related messages</value>
-  </data>
   <data name="Prep_Attachments" xml:space="preserve">
     <value>Attachments</value>
-  </data>
-  <data name="Prep_Loading" xml:space="preserve">
-    <value>Loading…</value>
   </data>
   <data name="Reminder_Prepare" xml:space="preserve">
     <value>Prepare</value>

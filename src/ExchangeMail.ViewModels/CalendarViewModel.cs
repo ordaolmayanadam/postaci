@@ -27,6 +27,12 @@ public sealed partial class CalendarViewModel : ObservableObject
 
     public ObservableCollection<CalendarEntryViewModel> Events { get; } = [];
 
+    /// <summary>
+    /// <see cref="Events"/> by day, for the list (month) view: each day's name is a group header, outside the
+    /// selectable rows.
+    /// </summary>
+    public ObservableCollection<CalendarDay> Days { get; } = [];
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(RangeText))]
     private DateTime _anchorDate = DateTime.Today;
@@ -95,6 +101,14 @@ public sealed partial class CalendarViewModel : ObservableObject
     public Func<string, string, Task<RecurrenceScope?>>? AskScopeAsync { get; set; }
 
     public string AccountEmail => _session.Account.Email;
+    public EwsClient Client => _session.Client;
+
+    /// <summary>People for the attendee being typed in the event dialog (see <see cref="RecipientTokens.SuggestAsync"/>).</summary>
+    public Task<IReadOnlyList<MailboxAddress>> SuggestAttendeesAsync(string fieldText, CancellationToken ct) =>
+        RecipientTokens.SuggestAsync(_session.Client, fieldText, ct);
+
+    /// <summary>The directory's name for an attendee typed as an address (see <see cref="RecipientTokens.FindNameAsync"/>).</summary>
+    public Task<string?> FindNameAsync(string address, CancellationToken ct) => RecipientTokens.FindNameAsync(_session.Client, address, ct);
 
     public Task InitializeAsync()
     {
@@ -105,7 +119,10 @@ public sealed partial class CalendarViewModel : ObservableObject
 
     partial void OnAnchorDateChanged(DateTime value) => _ = LoadAsync();
     partial void OnRangeChanged(CalendarRange value) => _ = LoadAsync();
-    partial void OnSelectedEventChanged(CalendarEntryViewModel? value) => _ = LoadDetailAsync(value);
+    partial void OnSelectedEventChanged(CalendarEntryViewModel? value)
+    {
+        if (!_keepDetail) _ = LoadDetailAsync(value);
+    }
 
     public (DateTime Start, DateTime End) GetRange()
     {
@@ -157,20 +174,7 @@ public sealed partial class CalendarViewModel : ObservableObject
         {
             var events = await _session.Client.FindAppointmentsAsync(new DateTimeOffset(start), new DateTimeOffset(end), cts.Token);
             if (cts.IsCancellationRequested) return;
-
-            var selectedId = SelectedEvent?.Event.ItemId.Id;
-            Events.Clear();
-            DateTime? lastDay = null;
-            foreach (var e in events)
-            {
-                // Events that started before the visible range are listed under its first day.
-                var day = e.Start.ToLocalTime().Date < start ? start : e.Start.ToLocalTime().Date;
-                Events.Add(new CalendarEntryViewModel(e, day, showDayHeader: day != lastDay));
-                lastDay = day;
-            }
-            SelectedEvent = Events.FirstOrDefault(e => e.Event.ItemId.Id == selectedId);
-            StatusText = events.Count == 0 ? "" : Loc.Count(events.Count, Strings.Calendar_EventCount_One, Strings.Calendar_EventCount);
-            EventsReloaded?.Invoke(this, EventArgs.Empty);
+            Show(events, start);
         }
         catch (OperationCanceledException)
         {
@@ -183,6 +187,124 @@ public sealed partial class CalendarViewModel : ObservableObject
         {
             if (_loadCts == cts) IsLoading = false;
         }
+    }
+
+    /// <summary>
+    /// Shows the events of the range starting at <paramref name="start"/>, keeping the selected event selected. Its
+    /// details are read again only if the event changed.
+    /// </summary>
+    private void Show(IReadOnlyList<CalendarEvent> events, DateTime start)
+    {
+        var selected = SelectedEvent?.Event;
+        Events.Clear();
+        foreach (var e in events)
+        {
+            // Events that started before the visible range are listed under its first day.
+            var day = e.Start.ToLocalTime().Date < start ? start : e.Start.ToLocalTime().Date;
+            Events.Add(new CalendarEntryViewModel(e, day));
+        }
+        Days.Clear();
+        foreach (var day in Events.GroupBy(e => e.Day)) Days.Add(new CalendarDay(day.First().DayHeader, day));
+
+        var again = Events.FirstOrDefault(e => e.Event.ItemId.Id == selected?.ItemId.Id);
+        _keepDetail = again is not null && again.Event == selected; // unchanged (same change key): its details still hold
+        try
+        {
+            SelectedEvent = again;
+        }
+        finally
+        {
+            _keepDetail = false;
+        }
+        StatusText = events.Count == 0 ? "" : Loc.Count(events.Count, Strings.Calendar_EventCount_One, Strings.Calendar_EventCount);
+        EventsReloaded?.Invoke(this, EventArgs.Empty);
+    }
+
+    private bool _keepDetail;
+    private bool _backgroundRunning;
+    private bool _backgroundAgain;
+    private string? _calendarFolderId;
+
+    /// <summary>
+    /// Whether the view is in the middle of something a redraw would break (dragging an event); supplied by the view.
+    /// Changes found meanwhile are shown at the next check.
+    /// </summary>
+    public Func<bool>? IsBusy { get; set; }
+
+    /// <summary>
+    /// Checks the shown range for changes made elsewhere (Outlook, a phone, an invitation that arrived) and shows
+    /// them; nothing is redrawn when nothing changed. Called by the regular poll and when Exchange reports a calendar
+    /// change. Does nothing before the calendar was first opened; failures wait for the next check.
+    /// </summary>
+    public async Task BackgroundRefreshAsync()
+    {
+        if (!_initialized) return;
+        if (_backgroundRunning)
+        {
+            _backgroundAgain = true; // reported while a check is under way, which may have missed it
+            return;
+        }
+        _backgroundRunning = true;
+        try
+        {
+            if (IsLoading || IsBusy?.Invoke() == true) return;
+            var range = GetRange();
+            var loadCts = _loadCts;
+            IReadOnlyList<CalendarEvent> events;
+            try
+            {
+                events = await _session.Client.FindAppointmentsAsync(new DateTimeOffset(range.Start), new DateTimeOffset(range.End));
+            }
+            catch (Exception ex) when (ex is EwsException or HttpRequestException or TaskCanceledException)
+            {
+                Diagnostics.Log("Calendar background refresh", ex);
+                return;
+            }
+            // The user moved on (another week, a reload) or started dragging meanwhile: theirs wins.
+            if (_loadCts != loadCts || IsLoading || GetRange() != range || IsBusy?.Invoke() == true) return;
+            if (events.SequenceEqual(Events.Select(e => e.Event))) return;
+            Show(events, range.Start);
+        }
+        finally
+        {
+            _backgroundRunning = false;
+            if (_backgroundAgain)
+            {
+                _backgroundAgain = false;
+                _ = BackgroundRefreshAsync();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Whether streamed changes concern the calendar folder. An empty batch (after a reconnect) always does; so does
+    /// any batch while the folder's id can't be read.
+    /// </summary>
+    public async Task<bool> ConcernsCalendarAsync(IReadOnlyList<MailboxEvent> events)
+    {
+        if (!_initialized) return false;
+        if (events.Count == 0) return true;
+        try
+        {
+            _calendarFolderId ??= await _session.Client.GetFolderIdAsync("calendar");
+        }
+        catch (Exception ex) when (ex is EwsException or HttpRequestException or TaskCanceledException)
+        {
+            Diagnostics.Log("Calendar folder id", ex);
+            return true;
+        }
+        var id = _calendarFolderId;
+        return events.Any(e => e.ParentFolderId == id || e.OldParentFolderId == id || e.FolderId == id);
+    }
+
+    /// <summary>
+    /// The days from <paramref name="from"/> up to <paramref name="to"/> that have events, for the marks in the small
+    /// month (which shows more weeks than the range loaded here).
+    /// </summary>
+    public async Task<IReadOnlySet<DateTime>> FindBusyDaysAsync(DateTime from, DateTime to, CancellationToken ct = default)
+    {
+        var events = await _session.Client.FindAppointmentsAsync(new DateTimeOffset(from), new DateTimeOffset(to), ct);
+        return CalendarFormat.BusyDays(events, from, to);
     }
 
     private async Task LoadDetailAsync(CalendarEntryViewModel? entry)
@@ -199,11 +321,7 @@ public sealed partial class CalendarViewModel : ObservableObject
         try
         {
             var detail = await _session.Client.GetAppointmentAsync(entry.Event.ItemId, cts.Token);
-            if (!cts.IsCancellationRequested)
-            {
-                Detail = DetailOf(detail);
-                _ = LoadRelatedAsync(Detail, cts.Token);
-            }
+            if (!cts.IsCancellationRequested) Detail = DetailOf(detail);
         }
         catch (OperationCanceledException)
         {
@@ -219,29 +337,6 @@ public sealed partial class CalendarViewModel : ObservableObject
         finally
         {
             if (_detailCts == cts) IsLoadingDetail = false;
-        }
-    }
-
-    // The meeting's related messages, after the details; another selection cancels it, so they never land on the wrong one.
-    private async Task LoadRelatedAsync(CalendarDetailViewModel detail, CancellationToken ct)
-    {
-        if (!detail.HasAttendance) return;
-        detail.IsLoadingRelated = true;
-        try
-        {
-            var related = await MeetingPrep.FindRelatedAsync(_session.Client, detail.Source, _session.Account.Email, DateTimeOffset.Now, ct);
-            if (!ct.IsCancellationRequested) detail.Related = related.Select(r => new RelatedMessageViewModel(r)).ToList();
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            Diagnostics.Log("Related messages of a meeting", ex);
-        }
-        catch (OperationCanceledException)
-        {
-        }
-        finally
-        {
-            detail.IsLoadingRelated = false;
         }
     }
 
@@ -411,6 +506,17 @@ public sealed partial class CalendarViewModel : ObservableObject
         return await _session.Client.GetAvailabilityAsync(addresses, start, start.AddDays(1));
     }
 
+    /// <summary>
+    /// Names from the directory for the given addresses (attendees typed as plain addresses, and the user), for the
+    /// availability rows; an address without a name there is left out (its row keeps the address).
+    /// </summary>
+    public async Task<IReadOnlyDictionary<string, string>> FindNamesAsync(IReadOnlyList<string> addresses, CancellationToken ct = default)
+    {
+        async Task<(string Address, string? Name)> Find(string address) => (address, await RecipientTokens.FindNameAsync(_session.Client, address, ct));
+        var results = await Task.WhenAll(addresses.Distinct(StringComparer.OrdinalIgnoreCase).Select(Find));
+        return results.Where(r => r.Name is not null).ToDictionary(r => r.Address, r => r.Name!, StringComparer.OrdinalIgnoreCase);
+    }
+
     private bool CanDelete() => Detail?.CanDelete == true;
 
     [RelayCommand(CanExecute = nameof(CanDelete))]
@@ -477,18 +583,26 @@ public sealed partial class CalendarViewModel : ObservableObject
     }
 }
 
-public sealed class CalendarEntryViewModel(CalendarEvent e, DateTime day, bool showDayHeader)
+/// <summary>A day of the list view: its name and its events.</summary>
+public sealed class CalendarDay(string header, IEnumerable<CalendarEntryViewModel> events) : List<CalendarEntryViewModel>(events)
+{
+    public string Header { get; } = header;
+    public override string ToString() => Header;
+}
+
+public sealed class CalendarEntryViewModel(CalendarEvent e, DateTime day)
 {
     public CalendarEvent Event { get; } = e;
-    public bool ShowDayHeader { get; } = showDayHeader;
+    /// <summary>The day the event is listed under (the range's first day for one that started before it).</summary>
+    public DateTime Day { get; } = day;
 
     public string DayHeader
     {
         get
         {
-            var text = day.ToString("dddd", CultureInfo.CurrentCulture) + ", " + MailFormat.DayMonth(day);
-            if (day == DateTime.Today) return Strings.Calendar_Today + " · " + text;
-            if (day == DateTime.Today.AddDays(1)) return Strings.Calendar_Tomorrow + " · " + text;
+            var text = Day.ToString("dddd", CultureInfo.CurrentCulture) + ", " + MailFormat.DayMonth(Day);
+            if (Day == DateTime.Today) return Strings.Calendar_Today + " · " + text;
+            if (Day == DateTime.Today.AddDays(1)) return Strings.Calendar_Tomorrow + " · " + text;
             return text;
         }
     }
@@ -497,10 +611,21 @@ public sealed class CalendarEntryViewModel(CalendarEvent e, DateTime day, bool s
         ? Strings.Calendar_AllDay
         : $"{Event.Start.LocalDateTime.ToString("t", CultureInfo.CurrentCulture)} – {Event.End.LocalDateTime.ToString("t", CultureInfo.CurrentCulture)}";
 
+    /// <summary>
+    /// A week view block's time: the start only, as the block's height shows the end ("All day" for all-day events).
+    /// </summary>
+    public string StartText => Event.IsAllDay ? Strings.Calendar_AllDay : Event.Start.LocalDateTime.ToString("t", CultureInfo.CurrentCulture);
+
     public string Subject => (Event.IsCancelled ? Strings.Calendar_CancelledPrefix : "") + (string.IsNullOrWhiteSpace(Event.Subject) ? Strings.Common_NoSubject : Event.Subject);
     public string Location => Event.Location;
     public bool HasLocation => !string.IsNullOrWhiteSpace(Event.Location);
     public string ResponseText => CalendarFormat.Response(Event);
+
+    /// <summary>Your answer as a pill (accepted, tentative, not answered, declined); the organizer's line stays text.</summary>
+    public bool HasResponsePill => CalendarFormat.ResponseKind(Event) is not null;
+    public bool HasResponseLine => !HasResponsePill && ResponseText.Length > 0;
+    public string ResponsePillStyle => $"Attendance{CalendarFormat.ResponseKind(Event) ?? AttendanceKind.NoResponse}PillStyle";
+    public string ResponseDotStyle => $"Attendance{CalendarFormat.ResponseKind(Event) ?? AttendanceKind.NoResponse}DotStyle";
 
     public string AccessibleName => AccessibleText.Join(Subject, DayHeader, TimeText, Location, ResponseText);
     public override string ToString() => AccessibleName;
@@ -554,9 +679,13 @@ public sealed partial class CalendarDetailViewModel(CalendarEventDetail detail, 
     public string OrganizerText => Event.Organizer is { } o ? Loc.Format(Strings.Calendar_OrganizerFormat, o.Display) : "";
     public bool IsOrganizer => Event.MyResponse == ResponseType.Organizer || !Event.IsMeeting;
     public string ResponseText => CalendarFormat.Response(Event);
+    public bool HasResponse => ResponseText.Length > 0;
 
-    public string AttendeesText => string.Join(", ", detail.RequiredAttendees.Select(CalendarFormat.Attendee));
-    public string OptionalAttendeesText => string.Join(", ", detail.OptionalAttendees.Select(CalendarFormat.Attendee));
+    /// <summary>"Organizer: …" unless that is you, which the response already says ("You are the organizer").</summary>
+    public bool ShowOrganizer => Event.Organizer is not null && Event.MyResponse != ResponseType.Organizer;
+
+    public IReadOnlyList<AttendeeMark> AttendeeMarks => AttendeeMark.From(detail.RequiredAttendees);
+    public IReadOnlyList<AttendeeMark> OptionalAttendeeMarks => AttendeeMark.From(detail.OptionalAttendees);
     public bool HasAttendees => detail.RequiredAttendees.Count > 0;
     public bool HasOptionalAttendees => detail.OptionalAttendees.Count > 0;
 
@@ -581,18 +710,43 @@ public sealed partial class CalendarDetailViewModel(CalendarEventDetail detail, 
     public IReadOnlyList<AttachmentInfo> Attachments => detail.Attachments ?? [];
     public bool HasAttachments => Attachments.Count > 0;
 
-    /// <summary>Recent messages that belong to the meeting (see <see cref="MeetingPrep"/>), loaded after the details.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasRelated))]
-    private IReadOnlyList<RelatedMessageViewModel> _related = [];
+    // The card under the event's header: who is coming and the invitation's files, with a line between them when
+    // both are there. Without either there is no card.
 
-    public bool HasRelated => Related.Count > 0;
-
-    [ObservableProperty] private bool _isLoadingRelated;
+    /// <summary>The attendance part: meetings, or an event with attendees.</summary>
+    public bool HasPeople => Event.IsMeeting || HasAttendees || HasOptionalAttendees;
+    public bool ShowAttachmentsDivider => HasAttachments && HasPeople;
+    public bool HasPrepCard => HasPeople || HasAttachments;
 }
 
 public static class CalendarFormat
 {
+    /// <summary>
+    /// An availability row's label: "You" for the user, else the person's name when known, else the address.
+    /// </summary>
+    public static string AvailabilityLabel(string address, string selfAddress, IReadOnlyDictionary<string, string> names) =>
+        string.Equals(address, selfAddress, StringComparison.OrdinalIgnoreCase) ? Strings.Availability_You
+        : names.TryGetValue(address, out var name) ? name : address;
+
+    /// <summary>
+    /// The local days in [<paramref name="from"/>, <paramref name="to"/>) that an event covers; cancelled and recurring
+    /// events leave a day free (a weekly meeting would mark every week alike and say nothing). An event ending at
+    /// midnight does not cover the day it ends on.
+    /// </summary>
+    public static IReadOnlySet<DateTime> BusyDays(IEnumerable<CalendarEvent> events, DateTime from, DateTime to)
+    {
+        var days = new HashSet<DateTime>();
+        foreach (var e in events.Where(e => !e.IsCancelled && !e.IsRecurring))
+        {
+            var start = e.Start.LocalDateTime;
+            var end = e.End.LocalDateTime;
+            var last = end > start && end.TimeOfDay == TimeSpan.Zero ? end.Date.AddDays(-1) : end.Date;
+            for (var day = start.Date < from.Date ? from.Date : start.Date; day <= last && day < to.Date; day = day.AddDays(1))
+                days.Add(day);
+        }
+        return days;
+    }
+
     public static string Response(CalendarEvent e) => !e.IsMeeting ? "" : e.MyResponse switch
     {
         ResponseType.Organizer => Strings.Response_Organizer,
@@ -602,21 +756,16 @@ public static class CalendarFormat
         _ => Strings.Response_NotResponded,
     };
 
-    public static string Attendee(Attendee a) => a.Mailbox.Display + a.Response switch
+    /// <summary>
+    /// The color of <see cref="Response"/> as a pill (the attendance pills' kinds); null for no meeting and for the
+    /// organizer, whose line stays plain text.
+    /// </summary>
+    public static AttendanceKind? ResponseKind(CalendarEvent e) => !e.IsMeeting ? null : e.MyResponse switch
     {
-        ResponseType.Accept => " ✓",
-        ResponseType.Decline => " ✗",
-        ResponseType.Tentative => " ?",
-        _ => "",
+        ResponseType.Organizer => null,
+        ResponseType.Accept => AttendanceKind.Accepted,
+        ResponseType.Tentative => AttendanceKind.Tentative,
+        ResponseType.Decline => AttendanceKind.Declined,
+        _ => AttendanceKind.NoResponse,
     };
-}
-
-/// <summary>A related message in a meeting's details: subject, then sender and date.</summary>
-public sealed class RelatedMessageViewModel(RelatedMessage message)
-{
-    public RelatedMessage Source => message;
-    public string Subject => string.IsNullOrWhiteSpace(message.Mail.Subject) ? Strings.Common_NoSubject : message.Mail.Subject;
-    public string Meta => message.Mail.From is { } from
-        ? $"{from.Display} · {MailFormat.ListDate(message.Mail.Received)}"
-        : MailFormat.ListDate(message.Mail.Received);
 }

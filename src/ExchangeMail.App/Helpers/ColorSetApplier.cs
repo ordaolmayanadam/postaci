@@ -6,8 +6,8 @@ using Windows.UI.ViewManagement;
 namespace ExchangeMail.App.Helpers;
 
 /// <summary>
-/// Puts the color set in use into WinUI's resources: our own theme brushes (importance, now line) and, when the set has
-/// one, the accent. Code-built views read the set themselves (see <see cref="Palette"/>).
+/// Puts the color set in use into WinUI's resources: our own theme brushes (importance, now line, the message list's
+/// meeting icon and unread count) and, when the set has one, the accent. Code-built views read the set themselves (see <see cref="Palette"/>).
 /// </summary>
 /// <remarks>
 /// WinUI creates its accent brushes from the SystemAccentColor* resources once, when they are first used, and they keep
@@ -53,16 +53,33 @@ internal static class ColorSetApplier
         var set = ColorSetLibrary.Shared.Current;
         var resources = Application.Current.Resources;
         ApplyAccent(resources, set, runtime, systemAccentChanged);
-        SetBrushes(resources, "Light", set.Light);
-        SetBrushes(resources, "Default", set.Dark);
+        SetBrushes(resources, "Light", set.Light, dark: false);
+        SetBrushes(resources, "Default", set.Dark, dark: true);
     }
 
+    // Our own brushes the set colors (see App.xaml), left alone by the accent recoloring.
+    private static readonly string[] SetBrushKeys =
+        ["ImportanceBrush", "NowLineBrush", "MeetingIconBrush", "UnreadCountTextBrush", "UnreadCountFillBrush", "UnreadCountSolidBrush", "UnreadCountOnSolidBrush"];
+
     // The brush objects stay and only their color changes, so everything bound to them updates on its own.
-    private static void SetBrushes(ResourceDictionary resources, string theme, ColorSetValues values)
+    private static void SetBrushes(ResourceDictionary resources, string theme, ColorSetValues values, bool dark)
     {
         if (!resources.ThemeDictionaries.TryGetValue(theme, out var value) || value is not ResourceDictionary dictionary) return;
-        if (dictionary.TryGetValue("ImportanceBrush", out var importance) && importance is SolidColorBrush i) i.Color = Ui.Brush(values.Importance).Color;
-        if (dictionary.TryGetValue("NowLineBrush", out var nowLine) && nowLine is SolidColorBrush n) n.Color = Ui.Brush(values.NowLine).Color;
+        void Set(string key, string color)
+        {
+            if (dictionary.TryGetValue(key, out var brush) && brush is SolidColorBrush b) b.Color = Ui.Brush(color).Color;
+        }
+        Set("ImportanceBrush", values.Importance);
+        Set("NowLineBrush", values.NowLine);
+        // The message list's invitation mark and conversation counts in the busy color of the week view's events: an
+        // icon needs 3:1 against the page, a count's small text 4.5:1. A read conversation's count is that text on the
+        // color itself, faint; an unread one's is filled with the readable color, in white or black on it.
+        var readable = ColorMath.ReadableOnPage(values.StatusBusy, dark, 4.5);
+        Set("MeetingIconBrush", ColorMath.ReadableOnPage(values.StatusBusy, dark, 3));
+        Set("UnreadCountTextBrush", readable);
+        Set("UnreadCountFillBrush", values.StatusBusy);
+        Set("UnreadCountSolidBrush", readable);
+        Set("UnreadCountOnSolidBrush", ColorMath.TextOn(readable));
     }
 
     private static void ApplyAccent(ResourceDictionary resources, ColorSet set, bool runtime, bool systemAccentChanged = false)
@@ -123,8 +140,8 @@ internal static class ColorSetApplier
 
     /// <summary>
     /// Gives every opaque brush in the light and dark resources that has one of the old accent shades the matching new
-    /// shade (brush opacity, as in AccentFillColorSecondaryBrush, stays as it is). Our own importance and now line
-    /// brushes are left alone, as are high contrast resources.
+    /// shade (brush opacity, as in AccentFillColorSecondaryBrush, stays as it is). Our own brushes the set colors
+    /// (<see cref="SetBrushKeys"/>) are left alone, as are high contrast resources.
     /// </summary>
     private static void Recolor(ResourceDictionary dictionary, Windows.UI.Color[] from, Windows.UI.Color[] to)
     {
@@ -133,7 +150,7 @@ internal static class ColorSetApplier
         foreach (var merged in dictionary.MergedDictionaries) Recolor(merged, from, to);
         foreach (var (key, value) in dictionary)
         {
-            if (key is "ImportanceBrush" or "NowLineBrush" || value is not SolidColorBrush brush || brush.Color.A != 0xFF) continue;
+            if ((key is string name && SetBrushKeys.Contains(name)) || value is not SolidColorBrush brush || brush.Color.A != 0xFF) continue;
             var index = Array.IndexOf(from, brush.Color);
             if (index >= 0) brush.Color = to[index];
         }

@@ -29,10 +29,7 @@
     <value>Katılımcılar</value>
   </data>
   <data name="Appointment_AttendeesHint" xml:space="preserve">
-    <value>Adres girerseniz toplantı daveti gönderilir. Birden fazlasını ; ile ayırın.</value>
-  </data>
-  <data name="Appointment_AttendeesPlaceholder" xml:space="preserve">
-    <value>ad.soyad@sirket.com.tr; ...</value>
+    <value>Kişi eklerseniz toplantı daveti gönderilir.</value>
   </data>
   <data name="Appointment_AvailabilityFailed" xml:space="preserve">
     <value>Uygunluk alınamadı: {0}</value>
@@ -112,6 +109,24 @@
   <data name="Appointment_SubjectRequired" xml:space="preserve">
     <value>Konu girin.</value>
   </data>
+  <data name="AutoReply_StatusEnded" xml:space="preserve">
+    <value>Süresi doldu · bitiş: {0}</value>
+  </data>
+  <data name="AutoReply_StatusOff" xml:space="preserve">
+    <value>Kapalı</value>
+  </data>
+  <data name="AutoReply_StatusOn" xml:space="preserve">
+    <value>Açık</value>
+  </data>
+  <data name="AutoReply_StatusStarts" xml:space="preserve">
+    <value>Zamanlandı · başlangıç: {0}</value>
+  </data>
+  <data name="AutoReply_StatusUntil" xml:space="preserve">
+    <value>Açık · bitiş: {0}</value>
+  </data>
+  <data name="AutoReply_Unsaved" xml:space="preserve">
+    <value>Kaydedilmemiş değişiklikler var</value>
+  </data>
   <data name="Autodiscover_AuthFailed" xml:space="preserve">
     <value>Autodiscover kimlik doğrulaması başarısız. Kullanıcı adı ve parolayı kontrol edin.</value>
   </data>
@@ -157,11 +172,14 @@
   <data name="Availability_WorkingElsewhere" xml:space="preserve">
     <value>Başka yerde çalışıyor</value>
   </data>
+  <data name="Availability_You" xml:space="preserve">
+    <value>Siz</value>
+  </data>
   <data name="Calendar_AllDay" xml:space="preserve">
     <value>Tüm gün</value>
   </data>
   <data name="Calendar_AttendeesLabel" xml:space="preserve">
-    <value>Katılımcılar: </value>
+    <value>Katılımcılar</value>
   </data>
   <data name="Calendar_CancelledPrefix" xml:space="preserve">
     <value>İptal edildi: </value>
@@ -239,7 +257,7 @@
     <value>Etkinlik açılamadı: {0}</value>
   </data>
   <data name="Calendar_OptionalLabel" xml:space="preserve">
-    <value>İsteğe bağlı: </value>
+    <value>İsteğe bağlı</value>
   </data>
   <data name="Calendar_OrganizerFormat" xml:space="preserve">
     <value>Düzenleyen: {0}</value>
@@ -340,6 +358,9 @@
   <data name="Common_On" xml:space="preserve">
     <value>Açık</value>
   </data>
+  <data name="Common_Or" xml:space="preserve">
+    <value>veya</value>
+  </data>
   <data name="Common_Refresh" xml:space="preserve">
     <value>Yenile</value>
   </data>
@@ -398,19 +419,25 @@
     <value>Bilgi</value>
   </data>
   <data name="Compose_DiscardQuestion" xml:space="preserve">
-    <value>Yazdıklarınız kaybolacak. Pencere kapatılsın mı? (Saklamak için önce "Taslak kaydet"i kullanın.)</value>
+    <value>Taslak olarak kaydedilsin mi? Taslaklar klasöründen sonra devam edebilirsiniz.</value>
   </data>
   <data name="Compose_DiscardTitle" xml:space="preserve">
     <value>İleti gönderilmedi</value>
   </data>
+  <data name="Compose_DontSave" xml:space="preserve">
+    <value>Kaydetme</value>
+  </data>
   <data name="Compose_DraftSavedAt" xml:space="preserve">
-    <value>Taslak kaydedildi ({0}).</value>
+    <value>Taslak kaydedildi · {0}</value>
   </data>
   <data name="Compose_DropCaption" xml:space="preserve">
     <value>Ek olarak ekle</value>
   </data>
   <data name="Compose_DropHere" xml:space="preserve">
     <value>Dosyaları buraya sürükleyip bırakabilirsiniz</value>
+  </data>
+  <data name="Compose_DropToAttach" xml:space="preserve">
+    <value>Eklemek için bırakın</value>
   </data>
   <data name="Compose_EditorFailed" xml:space="preserve">
     <value>Düzenleyici başlatılamadı (WebView2 Runtime kurulu mu?): {0}</value>
@@ -434,7 +461,7 @@
     <value>Konu yok</value>
   </data>
   <data name="Compose_OriginalAppended" xml:space="preserve">
-    <value>Özgün ileti gönderilirken alta eklenecek:</value>
+    <value>Özgün ileti gönderilince eklenecek</value>
   </data>
   <data name="Compose_RecipientRequired" xml:space="preserve">
     <value>En az bir alıcı girin.</value>
@@ -447,6 +474,9 @@
   </data>
   <data name="Compose_ReplyPrefix" xml:space="preserve">
     <value>YNT: </value>
+  </data>
+  <data name="Compose_SaveAsDraft" xml:space="preserve">
+    <value>Taslak olarak kaydet</value>
   </data>
   <data name="Compose_SaveDraft" xml:space="preserve">
     <value>Taslak kaydet</value>
@@ -480,6 +510,9 @@
   </data>
   <data name="Contacts_BusinessPhone" xml:space="preserve">
     <value>İş telefonu</value>
+  </data>
+  <data name="Contacts_BusinessShort" xml:space="preserve">
+    <value>İş</value>
   </data>
   <data name="Contacts_Company" xml:space="preserve">
     <value>Şirket</value>
@@ -531,6 +564,9 @@
   </data>
   <data name="Contacts_MobilePhone" xml:space="preserve">
     <value>Cep telefonu</value>
+  </data>
+  <data name="Contacts_MobileShort" xml:space="preserve">
+    <value>Cep</value>
   </data>
   <data name="Contacts_NameRequired" xml:space="preserve">
     <value>Ad veya soyad girin.</value>
@@ -752,13 +788,16 @@
     <value>EWS adresi</value>
   </data>
   <data name="Login_EwsUrlHint" xml:space="preserve">
-    <value>Boş bırakılırsa Autodiscover ile bulunur.</value>
+    <value>Boş bırakılırsa Autodiscover ile bulunur. Şirket içi Exchange Server 2016, 2019 ve SE desteklenir (Exchange Web Services).</value>
   </data>
   <data name="Login_EwsUrlInvalid" xml:space="preserve">
     <value>EWS adresi https:// ile başlayan tam bir adres olmalı (ör. https://mail.sirket.com/EWS/Exchange.asmx).</value>
   </data>
   <data name="Login_EwsUrlPlaceholder" xml:space="preserve">
     <value>https://mail.sirket.com.tr/EWS/Exchange.asmx</value>
+  </data>
+  <data name="Login_Intro" xml:space="preserve">
+    <value>Şirketinizin Exchange hesabıyla oturum açın.</value>
   </data>
   <data name="Login_Password" xml:space="preserve">
     <value>Parola</value>
@@ -771,12 +810,6 @@
   </data>
   <data name="Login_SavedPasswordMissing" xml:space="preserve">
     <value>Kayıtlı parola bulunamadı. Parolanızı girip bağlanın; bir sonraki açılışta tekrar sorulmayacak.</value>
-  </data>
-  <data name="Login_Subtitle" xml:space="preserve">
-    <value>Şirket içi Exchange Server 2016 / 2019 / SE (Exchange Web Services)</value>
-  </data>
-  <data name="Login_Title" xml:space="preserve">
-    <value>Exchange hesabına bağlan</value>
   </data>
   <data name="Login_UserName" xml:space="preserve">
     <value>Kullanıcı adı</value>
@@ -864,6 +897,9 @@
   </data>
   <data name="Mail_MeetingInvitationHint" xml:space="preserve">
     <value>Yanıtınız düzenleyene gönderilir ve toplantı takviminize işlenir.</value>
+  </data>
+  <data name="Mail_MoreRecipients" xml:space="preserve">
+    <value>ve {0} kişi daha</value>
   </data>
   <data name="Mail_Move" xml:space="preserve">
     <value>Taşı</value>
@@ -997,6 +1033,9 @@
   <data name="Notification_NewMessages_One" xml:space="preserve">
     <value>{0} yeni ileti</value>
   </data>
+  <data name="Person_AddressCopied" xml:space="preserve">
+    <value>Adres kopyalandı</value>
+  </data>
   <data name="Person_AutomaticReply" xml:space="preserve">
     <value>Otomatik yanıt</value>
   </data>
@@ -1111,6 +1150,12 @@
   <data name="Settings_AutoReplies" xml:space="preserve">
     <value>Otomatik yanıtlar (ofis dışında)</value>
   </data>
+  <data name="Settings_AutoRepliesShort" xml:space="preserve">
+    <value>Otomatik yanıtlar</value>
+  </data>
+  <data name="Settings_CloseKeepsSignedIn" xml:space="preserve">
+    <value>Pencereyi kapatmak oturumu kapatmaz.</value>
+  </data>
   <data name="Settings_Compose" xml:space="preserve">
     <value>Yeni ileti yazma</value>
   </data>
@@ -1119,6 +1164,9 @@
   </data>
   <data name="Settings_ComposeSample" xml:space="preserve">
     <value>Merhaba Ayşe Hanım, yarınki toplantı için gündemi paylaşıyorum.</value>
+  </data>
+  <data name="Settings_CopyInternalReply" xml:space="preserve">
+    <value>İç yanıtı kopyala</value>
   </data>
   <data name="Settings_DarkBodies" xml:space="preserve">
     <value>Koyu temada iletiler de koyu</value>
@@ -1180,14 +1228,35 @@
   <data name="Settings_ForgetPassword" xml:space="preserve">
     <value>Kayıtlı parolayı sil</value>
   </data>
+  <data name="Settings_GroupExternal" xml:space="preserve">
+    <value>Kuruluş dışındaki kişilere</value>
+  </data>
+  <data name="Settings_GroupInternal" xml:space="preserve">
+    <value>Kuruluşumdaki kişilere</value>
+  </data>
+  <data name="Settings_GroupLanguage" xml:space="preserve">
+    <value>Dil</value>
+  </data>
+  <data name="Settings_GroupLists" xml:space="preserve">
+    <value>Listeler</value>
+  </data>
+  <data name="Settings_GroupNewMail" xml:space="preserve">
+    <value>Yeni posta</value>
+  </data>
+  <data name="Settings_GroupReading" xml:space="preserve">
+    <value>Okuma</value>
+  </data>
+  <data name="Settings_GroupThemeColors" xml:space="preserve">
+    <value>Tema ve renkler</value>
+  </data>
+  <data name="Settings_GroupWriting" xml:space="preserve">
+    <value>Yazma</value>
+  </data>
   <data name="Settings_Interface" xml:space="preserve">
     <value>Arayüz</value>
   </data>
   <data name="Settings_InterfaceHint" xml:space="preserve">
     <value>Menüler, listeler ve düğmeler. Uygulama yeniden başlatılınca uygulanır.</value>
-  </data>
-  <data name="Settings_InterfaceSample" xml:space="preserve">
-    <value>Örnek: Gelen Kutusu · Yanıtla · Toplantı 14:30</value>
   </data>
   <data name="Settings_InternalReply" xml:space="preserve">
     <value>Kuruluşumdaki kişilere gönderilecek yanıt</value>
@@ -1240,6 +1309,12 @@
   <data name="Settings_MinimizeToTrayHint" xml:space="preserve">
     <value>Pencereyi kapattığınızda Postacı arka planda yeni postaları denetlemeye ve bildirim göstermeye devam eder. Tamamen kapatmak için tepsi simgesine sağ tıklayıp Çıkış'ı seçin.</value>
   </data>
+  <data name="Settings_MonochromeTrayIcon" xml:space="preserve">
+    <value>Tek renkli tepsi simgesi</value>
+  </data>
+  <data name="Settings_MonochromeTrayIconHint" xml:space="preserve">
+    <value>Tepsi simgesi Windows'un kendi simgeleri gibi tek renkli olur ve görev çubuğunun açık ya da koyu rengine uyar. Kapalıyken Postacı'nın renkli simgesi görünür.</value>
+  </data>
   <data name="Settings_Notifications" xml:space="preserve">
     <value>Yeni posta bildirimleri</value>
   </data>
@@ -1260,6 +1335,9 @@
   </data>
   <data name="Settings_PasswordForgotten" xml:space="preserve">
     <value>Kayıtlı parola silindi. Bir sonraki açılışta parola sorulacak.</value>
+  </data>
+  <data name="Settings_Privacy" xml:space="preserve">
+    <value>Gizlilik</value>
   </data>
   <data name="Settings_PrivacyNote" xml:space="preserve">
     <value>Veriler yalnızca yapılandırılan Exchange sunucusuna gönderilir; uygulama telemetri toplamaz.</value>
@@ -1297,6 +1375,12 @@
   <data name="Settings_RestartNow" xml:space="preserve">
     <value>Şimdi yeniden başlat</value>
   </data>
+  <data name="Settings_SampleSender" xml:space="preserve">
+    <value>Ayşe Demir</value>
+  </data>
+  <data name="Settings_SampleSubject" xml:space="preserve">
+    <value>Haftalık toplantı gündemi</value>
+  </data>
   <data name="Settings_SaveAutoReplies" xml:space="preserve">
     <value>Otomatik yanıtları kaydet</value>
   </data>
@@ -1330,6 +1414,9 @@
   <data name="Settings_ShortcutsHint" xml:space="preserve">
     <value>Outlook&apos;takilerle aynı kısayollar.</value>
   </data>
+  <data name="Settings_SignOutDeletesPassword" xml:space="preserve">
+    <value>"Oturumu kapat" kayıtlı parolayı da siler.</value>
+  </data>
   <data name="Settings_Signature" xml:space="preserve">
     <value>İmza</value>
   </data>
@@ -1348,8 +1435,14 @@
   <data name="Settings_SignOut" xml:space="preserve">
     <value>Oturumu kapat</value>
   </data>
-  <data name="Settings_SignOutHint" xml:space="preserve">
-    <value>Uygulamayı pencereden kapatmak oturumu kapatmaz; bir sonraki açılışta otomatik bağlanılır. "Oturumu kapat" kayıtlı parolayı da siler.</value>
+  <data name="Settings_SignedInAs" xml:space="preserve">
+    <value>{0} kullanıcı adı ve parolayla oturum açıldı.</value>
+  </data>
+  <data name="Settings_SignedInPassword" xml:space="preserve">
+    <value>Kullanıcı adı ve parolayla oturum açıldı.</value>
+  </data>
+  <data name="Settings_SignedInWindows" xml:space="preserve">
+    <value>Windows oturumuyla (tek oturum açma) oturum açıldı.</value>
   </data>
   <data name="Settings_Size" xml:space="preserve">
     <value>Boyut</value>
@@ -1396,9 +1489,6 @@
   <data name="Settings_VersionFormat" xml:space="preserve">
     <value>Sürüm {0}</value>
   </data>
-  <data name="Settings_WindowsSignIn" xml:space="preserve">
-    <value>Windows oturumu (tek oturum açma)</value>
-  </data>
   <data name="Settings_Zoom" xml:space="preserve">
     <value>Yakınlaştırma</value>
   </data>
@@ -1416,6 +1506,12 @@
   </data>
   <data name="Shortcuts_GoToMail" xml:space="preserve">
     <value>Posta&apos;ya git</value>
+  </data>
+  <data name="Shortcuts_GroupCompose" xml:space="preserve">
+    <value>Yeni ileti</value>
+  </data>
+  <data name="Shortcuts_GroupNavigation" xml:space="preserve">
+    <value>Gezinme</value>
   </data>
   <data name="Shortcuts_LeaveSelectMode" xml:space="preserve">
     <value>Seç modundan çık</value>
@@ -1672,14 +1768,8 @@
   <data name="Prep_Attendance" xml:space="preserve">
     <value>Katılım</value>
   </data>
-  <data name="Prep_Related" xml:space="preserve">
-    <value>İlgili iletiler</value>
-  </data>
   <data name="Prep_Attachments" xml:space="preserve">
     <value>Davetteki ekler</value>
-  </data>
-  <data name="Prep_Loading" xml:space="preserve">
-    <value>Yükleniyor…</value>
   </data>
   <data name="Reminder_Prepare" xml:space="preserve">
     <value>Hazırlık</value>

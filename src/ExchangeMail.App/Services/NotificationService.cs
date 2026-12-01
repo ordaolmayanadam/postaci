@@ -174,7 +174,7 @@ public sealed class NotificationService
         builder.AddComboBox(snooze);
         if (due.JoinUrl is { } join)
             builder.AddButton(new AppNotificationButton(Strings.Meeting_Join).SetInvokeUri(new Uri(join)));
-        // Opens the meeting in the calendar, with its attendance, related messages and files.
+        // Opens the meeting in the calendar, with its attendance and files.
         if (r.IsCalendar)
             builder.AddButton(new AppNotificationButton(Strings.Reminder_Prepare)
                 .AddArgument("action", "prep").AddArgument("id", id.Id)

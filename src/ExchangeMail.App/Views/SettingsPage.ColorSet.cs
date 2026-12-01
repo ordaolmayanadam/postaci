@@ -11,7 +11,6 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Windows.Storage.Pickers;
-using Windows.UI.ViewManagement;
 
 namespace ExchangeMail.App.Views;
 
@@ -223,11 +222,7 @@ public sealed partial class SettingsPage
         return value ?? SystemAccent(dark);
     }
 
-    private static string SystemAccent(bool dark)
-    {
-        var color = new UISettings().GetColorValue(dark ? UIColorType.AccentLight2 : UIColorType.AccentDark1);
-        return Hex(color);
-    }
+    private static string SystemAccent(bool dark) => Palette.WindowsAccent(dark);
 
     private void PaintSwatches()
     {

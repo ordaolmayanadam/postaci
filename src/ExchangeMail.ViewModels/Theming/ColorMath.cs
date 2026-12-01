@@ -51,6 +51,26 @@ public static class ColorMath
         return (ratio >= c.Minimum, ratio);
     }
 
+    /// <summary>
+    /// <paramref name="color"/>, or as little darker (light theme) or lighter (dark theme) as it takes to reach
+    /// <paramref name="minimum"/> contrast with the page: a set's status color used for an icon (3) or small text (4.5).
+    /// </summary>
+    public static string ReadableOnPage(string color, bool dark, double minimum)
+    {
+        var page = dark ? DarkPage : LightPage;
+        var toward = dark ? "#FFFFFF" : "#000000";
+        for (var step = 0; step <= 20; step++)
+        {
+            var candidate = Mix(color, toward, step * 0.05);
+            if (Contrast(candidate, page) >= minimum) return candidate;
+        }
+        return Normalize(toward);
+    }
+
+    /// <summary>White or black, whichever reads better on <paramref name="fill"/>: text on a solid colored badge.</summary>
+    public static string TextOn(string fill) =>
+        Contrast(fill, "#FFFFFF") >= Contrast(fill, "#000000") ? "#FFFFFF" : "#000000";
+
     private static double Luminance(string hex)
     {
         var (r, g, b) = Rgb(hex);

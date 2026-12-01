@@ -65,19 +65,22 @@ public sealed partial class FolderViewModel(MailFolder folder, int depth) : Obse
 /// <summary>A row of the message list: a single message, or a conversation when <see cref="Conversation"/> is set.</summary>
 public sealed partial class MessageItemViewModel(MailSummary summary, bool showRecipients) : ObservableObject
 {
-    public MailSummary Summary { get; } = summary;
+    public MailSummary Summary { get; private set; } = summary;
 
     /// <summary>Current id; the change key is refreshed after updates. For a conversation, its newest item here.</summary>
     public EwsItemId Id { get; set; } = summary.ItemId;
 
     /// <summary>The conversation this row stands for; null for a plain message.</summary>
-    public ConversationSummary? Conversation { get; private init; }
+    public ConversationSummary? Conversation { get; private set; }
+
+    /// <summary>A conversation's newest message's sender in this folder, when known: whose initials its row shows.</summary>
+    public MailboxAddress? LatestSender { get; private set; }
 
     /// <summary>Every item the row covers in the current folder; actions (delete, move, read) apply to all of them.</summary>
     public IReadOnlyList<EwsItemId> ItemIds => Conversation?.ItemIds ?? [Id];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsUnread))]
+    [NotifyPropertyChangedFor(nameof(IsUnread), nameof(CountStyle), nameof(CountTextStyle))]
     private bool _isRead = summary.IsRead;
 
     public bool IsUnread => !IsRead;
@@ -98,11 +101,15 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
     /// Messages in the whole conversation (including sent replies, each message once however many folders hold a
     /// copy); for a plain message 1.
     /// </summary>
-    public int MessageCount { get; private init; } = 1;
+    public int MessageCount { get; private set; } = 1;
 
     /// <summary>The conversation's message count, shown when more than one.</summary>
     public string CountText => MessageCount > 1 ? MessageCount.ToString() : "";
     public bool HasCount => CountText.Length > 0;
+
+    /// <summary>The App.xaml styles of the count: in the accent color while the conversation has unread messages.</summary>
+    public string CountStyle => IsUnread ? "ConversationCountUnreadStyle" : "ConversationCountStyle";
+    public string CountTextStyle => IsUnread ? "ConversationCountUnreadTextStyle" : "ConversationCountTextStyle";
 
     /// <summary>Conversation rows keep a column for the chevron so their text lines up, opened or not.</summary>
     public bool HasExpanderColumn => Conversation is not null;
@@ -154,9 +161,26 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
         return new MessageItemViewModel(summary, showRecipients)
         {
             Conversation = c,
+            LatestSender = newest?.From,
             MessageCount = messageCount ?? c.GlobalMessageCount,
             _conversationUnread = c.UnreadCount,
         };
+    }
+
+    /// <summary>
+    /// Brings a conversation row up to date with <paramref name="fresh"/> (the same conversation as listed now) in
+    /// place, so a selected or opened row stays selected and opened while its count, preview and state change.
+    /// </summary>
+    public void UpdateConversation(MessageItemViewModel fresh)
+    {
+        Summary = fresh.Summary;
+        Id = fresh.Id;
+        Conversation = fresh.Conversation;
+        LatestSender = fresh.LatestSender;
+        MessageCount = fresh.MessageCount;
+        _conversationUnread = fresh._conversationUnread;
+        IsRead = fresh.IsRead;
+        OnPropertyChanged(string.Empty); // everything the row shows may have changed
     }
 
     /// <summary>One message of an opened conversation, shown under <paramref name="parent"/>.</summary>
@@ -171,10 +195,21 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
         : Summary.From?.Display ?? Strings.Mail_NoSender;
 
     /// <summary>
-    /// The address whose photo the row shows: the sender's. None in folders that list recipients, and none for a
-    /// conversation of several people (its row shows their names joined).
+    /// The address whose photo the row shows: the sender's; for a conversation of several people (whose row shows
+    /// their names joined), its newest message's sender. None in folders that list recipients.
     /// </summary>
-    public string? PhotoAddress => showRecipients || string.IsNullOrEmpty(Summary.From?.Address) ? null : Summary.From.Address;
+    public string? PhotoAddress => showRecipients ? null
+        : !string.IsNullOrEmpty(Summary.From?.Address) ? Summary.From.Address
+        : string.IsNullOrEmpty(LatestSender?.Address) ? null : LatestSender.Address;
+
+    /// <summary>
+    /// The name the row's initials come from: the sender, or a conversation's newest sender; not the joined names,
+    /// whose first and last words belong to two people.
+    /// </summary>
+    public string AvatarName => !showRecipients && !string.IsNullOrWhiteSpace(LatestSender?.Display) ? LatestSender.Display : Sender;
+
+    /// <summary>What picks the initials color: the sender's address, else the name the initials come from.</summary>
+    public string AvatarKey => PhotoAddress ?? AvatarName;
 
     public string Subject => string.IsNullOrWhiteSpace(Summary.Subject) ? Strings.Common_NoSubject : Summary.Subject;
     public string Preview => Summary.Preview.ReplaceLineEndings(" ");
@@ -204,12 +239,7 @@ public sealed class AttachmentViewModel(AttachmentInfo info)
     public string SizeText => Info.Size > 0 ? MailFormat.FileSize(Info.Size) : "";
     public override string ToString() => AccessibleText.Join(Name, SizeText);
 
-    public string Glyph => Info.IsItemAttachment ? "" : Path.GetExtension(Info.Name).ToLowerInvariant() switch
-    {
-        ".png" or ".jpg" or ".jpeg" or ".gif" or ".bmp" => "",
-        ".zip" or ".7z" or ".rar" => "",
-        _ => "",
-    };
+    public FileKind Kind => FileKinds.Of(Info.Name, Info.IsItemAttachment);
 }
 
 /// <summary>The message shown in the reading pane.</summary>
@@ -245,12 +275,17 @@ public sealed partial class MessageDetailViewModel : ObservableObject
 
     public MailDetail Detail { get; }
     public string Subject => string.IsNullOrWhiteSpace(Detail.Subject) ? Strings.Common_NoSubject : Detail.Subject;
+
+    /// <summary>The title over the reading pane: a conversation's topic as the list shows it (no "RE:" or "FW:").</summary>
+    public string HeaderSubject => IsThread ? MailFormat.ConversationTopic(Subject) : Subject;
     public string FromName => Detail.From?.Display ?? "";
     public string FromAddress => Detail.From?.Address ?? "";
+    public string AvatarKey => string.IsNullOrEmpty(Detail.From?.Address) ? FromName : Detail.From.Address;
     public string ToText => string.Join("; ", Detail.To.Select(m => m.Display));
     public string CcText => string.Join("; ", Detail.Cc.Select(m => m.Display));
     public bool HasCc => Detail.Cc.Count > 0;
     public string DateText => MailFormat.LongDate(Detail.Received ?? Detail.Sent);
+    public string HeaderDateText => MailFormat.HeaderDate(Detail.Received ?? Detail.Sent);
     public bool IsHighImportance => Detail.Importance == Importance.High;
     public IReadOnlyList<AttachmentViewModel> Attachments { get; }
     public bool HasAttachments => Attachments.Count > 0;

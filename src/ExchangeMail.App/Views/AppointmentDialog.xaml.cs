@@ -1,4 +1,5 @@
 using System.Globalization;
+using ExchangeMail.App.Controls;
 using ExchangeMail.Core.Models;
 using ExchangeMail.ViewModels;
 using Microsoft.UI.Xaml;
@@ -7,6 +8,13 @@ using Microsoft.UI.Xaml.Controls;
 namespace ExchangeMail.App.Views;
 
 public delegate Task<IReadOnlyList<AttendeeAvailability>> AvailabilityLookup(IReadOnlyList<string> attendees, DateTime day);
+
+/// <summary>A "Show as" choice: its name and the status color its event gets in the week view.</summary>
+public sealed record ShowAsChoice(StatusKind Status, string Text)
+{
+    /// <summary>What screen readers call the list item.</summary>
+    public override string ToString() => Text;
+}
 
 /// <summary>Creates a new appointment/meeting or edits an existing one.</summary>
 public sealed partial class AppointmentDialog : ContentDialog
@@ -18,15 +26,38 @@ public sealed partial class AppointmentDialog : ContentDialog
         [null, RecurrenceKind.Daily, RecurrenceKind.Weekdays, RecurrenceKind.Weekly, RecurrenceKind.Monthly, RecurrenceKind.Yearly];
 
     private readonly AvailabilityLookup? _availability;
+    private readonly CalendarViewModel? _calendar;
     private string _initialBody = "";
+    // The availability shown (its day and attendees), and a counter so that a slower, older load cannot replace a newer one.
+    private int _availabilityLoad;
+    private DateTime? _availabilityDay;
+    private string _availabilityAttendees = "";
     private string _initialAttendees = "";
 
+    /// <param name="calendar">Availability, attendee suggestions and person cards come from it; none without.</param>
     /// <param name="attendees">Invited from the start ("Elif Kaya &lt;elif@x&gt;; "), e.g. from a person card.</param>
-    public AppointmentDialog(DateTime suggestedStart, AvailabilityLookup? availability = null, string? attendees = null)
+    public AppointmentDialog(DateTime suggestedStart, CalendarViewModel? calendar = null, string? attendees = null)
     {
         InitializeComponent();
-        _availability = availability;
-        if (!string.IsNullOrEmpty(attendees)) AttendeesBox.Text = attendees;
+        _calendar = calendar;
+        if (calendar is not null)
+        {
+            _availability = calendar.GetAvailabilityAsync;
+            AttendeesBox.SuggestAsync = calendar.SuggestAttendeesAsync;
+            AttendeesBox.NameFor = calendar.FindNameAsync;
+            AttendeesBox.CardFor = CardFor;
+        }
+        if (!string.IsNullOrEmpty(attendees)) AttendeesBox.SetValue(attendees);
+
+        // As data with a template, so the closed box and the open list each draw their own swatch.
+        ShowAsBox.ItemsSource = new ShowAsChoice[]
+        {
+            new(StatusKind.Free, Strings.FreeBusy_Free),
+            new(StatusKind.Tentative, Strings.Response_Tentative),
+            new(StatusKind.Busy, Strings.FreeBusy_Busy),
+            new(StatusKind.Away, Strings.FreeBusy_Away),
+        };
+        ShowAsBox.SelectedIndex = Array.IndexOf(ShowAs, FreeBusyStatus.Busy);
 
         // Round up to the next half hour.
         var start = suggestedStart.Date.AddMinutes(Math.Ceiling(suggestedStart.TimeOfDay.TotalMinutes / 30) * 30);
@@ -38,6 +69,16 @@ public sealed partial class AppointmentDialog : ContentDialog
         UpdateRepeatChoices();
         StartDate.DateChanged += (_, _) => UpdateRepeatChoices();
         Loaded += (_, _) => SubjectBox.Focus(FocusState.Programmatic);
+
+        // Once shown, the availability follows the form: a changed time moves the proposed band, a changed day or
+        // attendee list loads it again.
+        StartTime.TimeChanged += (_, _) => FollowForm();
+        EndTime.TimeChanged += (_, _) => FollowForm();
+        EndDate.DateChanged += (_, _) => FollowForm();
+        StartDate.DateChanged += (_, _) => FollowForm();
+        AllDayCheck.Checked += (_, _) => FollowForm();
+        AllDayCheck.Unchecked += (_, _) => FollowForm();
+        AttendeesBox.ValueChanged += (_, _) => FollowForm();
     }
 
     /// <summary>The repeat choices name the start's weekday, day of the month and date, so they follow the start date.</summary>
@@ -60,10 +101,10 @@ public sealed partial class AppointmentDialog : ContentDialog
     private void OnRepeatChanged(object sender, SelectionChangedEventArgs e) => RepeatUntilDate.IsEnabled = RepeatBox.SelectedIndex > 0;
 
     /// <summary>Opens the dialog prefilled with an existing event.</summary>
-    public static AppointmentDialog ForEdit(CalendarDetailViewModel detail, AvailabilityLookup? availability = null)
+    public static AppointmentDialog ForEdit(CalendarDetailViewModel detail, CalendarViewModel? calendar = null)
     {
         var e = detail.Event;
-        var dialog = new AppointmentDialog(e.Start.LocalDateTime, availability)
+        var dialog = new AppointmentDialog(e.Start.LocalDateTime, calendar)
         {
             Title = detail.IsSeries ? Strings.Appointment_EditSeries
                 : e.IsMeeting ? Strings.Appointment_EditMeeting
@@ -86,8 +127,8 @@ public sealed partial class AppointmentDialog : ContentDialog
         dialog.EndDate.Date = new DateTimeOffset(e.IsAllDay ? end.Date.AddDays(-1) : end.Date);
         dialog.EndTime.Time = end.TimeOfDay;
 
-        dialog._initialAttendees = string.Join("; ", detail.Source.RequiredAttendees.Select(a => a.Mailbox.Address));
-        dialog.AttendeesBox.Text = dialog._initialAttendees;
+        dialog._initialAttendees = RecipientTokens.Join(detail.Source.RequiredAttendees.Select(a => a.Mailbox), null);
+        dialog.AttendeesBox.SetValue(dialog._initialAttendees);
         dialog._initialBody = MailFormat.HtmlToPlainText(detail.Source.Body);
         dialog.BodyBox.Text = dialog._initialBody;
 
@@ -105,8 +146,16 @@ public sealed partial class AppointmentDialog : ContentDialog
     /// <summary>When editing: the description text was changed (otherwise the original formatted body is kept).</summary>
     public bool BodyChanged => BodyBox.Text != _initialBody;
 
-    /// <summary>When editing: the attendee list was changed.</summary>
-    public bool AttendeesChanged => AttendeesBox.Text.Trim() != _initialAttendees;
+    /// <summary>When editing: the attendee list was changed (other addresses, not only their order or names).</summary>
+    public bool AttendeesChanged => !RecipientTokens.SameAddresses(AttendeesBox.Value, _initialAttendees);
+
+    private FrameworkElement? CardFor(MailboxAddress address)
+    {
+        if (_calendar is null) return null;
+        var card = new PersonCardViewModel(_calendar.Client, _calendar.AccountEmail);
+        _ = card.LoadAsync(address);
+        return new Controls.PersonCard(card, ActualTheme, compose: null);
+    }
 
     private void OnAllDayChanged(object sender, RoutedEventArgs e)
     {
@@ -115,26 +164,66 @@ public sealed partial class AppointmentDialog : ContentDialog
         EndTime.IsEnabled = timed;
     }
 
-    private async void OnShowAvailability(object sender, RoutedEventArgs e)
+    private async void OnShowAvailability(object sender, RoutedEventArgs e) => await LoadAvailabilityAsync(bringIntoView: true);
+
+    private async void FollowForm()
     {
-        if (_availability is null || StartDate.Date is not { } date) return;
-        var attendees = RecipientParser.Parse(AttendeesBox.Text, out _);
+        if (Availability.Visibility != Visibility.Visible) return;
+        if (StartDate.Date?.Date != _availabilityDay || AttendeesBox.Value != _availabilityAttendees)
+        {
+            await LoadAvailabilityAsync(bringIntoView: false);
+            return;
+        }
+        var (start, end) = SelectedTimes();
+        Availability.MoveProposal(start, end);
+    }
+
+    /// <summary>
+    /// Loads the day's free/busy of the user and the attendees, with each row named: by the name the attendee was
+    /// picked with, else (a typed address, and the user's own row) the directory's.
+    /// </summary>
+    private async Task LoadAvailabilityAsync(bool bringIntoView)
+    {
+        if (_availability is null || _calendar is null || StartDate.Date is not { } date) return;
+        var load = ++_availabilityLoad;
+        var day = date.Date;
+        var attendeesText = AttendeesBox.Value;
+        var attendees = RecipientParser.Parse(attendeesText, out _);
+        var self = _calendar.AccountEmail;
+        var names = AttendeesBox.People
+            .Where(p => !string.IsNullOrWhiteSpace(p.Name) && !string.Equals(p.Name, p.Address, StringComparison.OrdinalIgnoreCase))
+            .GroupBy(p => p.Address, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First().Name!, StringComparer.OrdinalIgnoreCase);
         AvailabilityRing.IsActive = true;
         try
         {
-            var people = await _availability(attendees, date.Date);
+            var unnamed = attendees.Prepend(self).Where(a => !names.ContainsKey(a)).ToList();
+            var peopleTask = _availability(attendees, day);
+            var foundTask = _calendar.FindNamesAsync(unnamed);
+            var people = await peopleTask;
+            var found = await foundTask;
+            if (load != _availabilityLoad) return; // a newer load has started
+            foreach (var (address, name) in found) names.TryAdd(address, name);
+            var rows = people.Select(p => new AvailabilityRow(p, CalendarFormat.AvailabilityLabel(p.Address, self, names),
+                names.TryGetValue(p.Address, out var n) ? n : p.Address)).ToList();
             var (start, end) = SelectedTimes();
-            Availability.Show(date.Date, people, start, end);
+            Availability.Show(day, rows, start, end);
             Availability.Visibility = Visibility.Visible;
-            AvailabilityHint.Text = date.Date.ToString("D") + " · 07:00–20:00";
+            AvailabilityHint.Text = day.ToString("D") + " · 07:00–20:00";
+            _availabilityDay = day;
+            _availabilityAttendees = attendeesText;
+            // It opens at the bottom of the form: bring it into view, once laid out.
+            if (bringIntoView)
+                DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low,
+                    () => Availability.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true }));
         }
         catch (Exception ex)
         {
-            AvailabilityHint.Text = Loc.Format(Strings.Appointment_AvailabilityFailed, ex.Message);
+            if (load == _availabilityLoad) AvailabilityHint.Text = Loc.Format(Strings.Appointment_AvailabilityFailed, ex.Message);
         }
         finally
         {
-            AvailabilityRing.IsActive = false;
+            if (load == _availabilityLoad) AvailabilityRing.IsActive = false;
         }
     }
 
@@ -164,7 +253,7 @@ public sealed partial class AppointmentDialog : ContentDialog
         if (string.IsNullOrWhiteSpace(SubjectBox.Text)) return Strings.Appointment_SubjectRequired;
         if (StartDate.Date is not { } startDate || EndDate.Date is not { } endDate) return Strings.AutoReply_PickDates;
 
-        var attendees = RecipientParser.Parse(AttendeesBox.Text, out var invalid);
+        var attendees = RecipientParser.Parse(AttendeesBox.Value, out var invalid);
         if (invalid.Count > 0) return Loc.Format(Strings.Appointment_InvalidAttendees, string.Join(", ", invalid));
 
         var allDay = AllDayCheck.IsChecked == true;

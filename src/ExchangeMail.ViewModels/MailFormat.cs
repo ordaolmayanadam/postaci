@@ -19,6 +19,21 @@ public static partial class MailFormat
     public static string LongDate(DateTimeOffset? value) =>
         value?.ToLocalTime().ToString("f", CultureInfo.CurrentCulture) ?? "";
 
+    /// <summary>
+    /// The date beside the sender in the reading pane, short enough for one line: "Pzt 30 Kasım, 20:00"; another
+    /// year's with the year: "30 Kasım 2025, 20:00". The full date is <see cref="LongDate"/>.
+    /// </summary>
+    public static string HeaderDate(DateTimeOffset? value, DateTimeOffset? now = null)
+    {
+        if (value is not { } v) return "";
+        var local = v.ToLocalTime();
+        var culture = CultureInfo.CurrentCulture;
+        var day = local.Year == (now ?? DateTimeOffset.Now).ToLocalTime().Year
+            ? local.ToString("ddd", culture) + " " + DayMonth(local.DateTime)
+            : DayMonthYear(local.DateTime);
+        return day + ", " + local.ToString("t", culture);
+    }
+
     /// <summary>Day and month in the culture's order: "3 Mart", "3 March" or "March 3".</summary>
     public static string DayMonth(DateTime value) => value.ToString("M", CultureInfo.CurrentCulture);
 
@@ -117,14 +132,20 @@ public static partial class MailFormat
         foreach (var m in messages)
         {
             var to = string.Join("; ", m.To.Select(a => a.Display));
+            var name = m.From?.Display ?? "";
+            var (fill, text) = AvatarColor.LightColors[AvatarColor.Index(string.IsNullOrEmpty(m.From?.Address) ? name : m.From.Address)];
             sb.Append("<div style=\"padding:12px 0 16px;border-bottom:1px solid rgba(128,128,128,.35)\">")
-              // The header takes the text color (dimmed, not a fixed gray), so it reads in the dark scheme too.
-              .Append("<div style=\"font-family:'Segoe UI',sans-serif;font-size:12px;margin-bottom:10px\">")
-              .Append("<b style=\"font-size:13px\">").Append(WebUtility.HtmlEncode(m.From?.Display ?? "")).Append("</b>")
+              // The sender's initials in their color, as in the list and on person cards, then the header text, which
+              // takes the text color (dimmed, not a fixed gray) so it reads in the dark scheme too.
+              .Append("<div style=\"display:flex;align-items:center;gap:10px;font-family:'Segoe UI',sans-serif;font-size:12px;margin-bottom:10px\">")
+              .Append("<span aria-hidden=\"true\" style=\"flex:none;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;")
+              .Append("background-color:").Append(fill).Append(";color:").Append(text).Append("\">")
+              .Append(WebUtility.HtmlEncode(AvatarColor.Initials(name))).Append("</span><div>")
+              .Append("<b style=\"font-size:13px\">").Append(WebUtility.HtmlEncode(name)).Append("</b>")
               .Append("<span style=\"opacity:.7\"> · ").Append(WebUtility.HtmlEncode(LongDate(m.Received)));
             if (to.Length > 0)
                 sb.Append("<br>").Append(WebUtility.HtmlEncode(Strings.Mail_ToLabel)).Append(' ').Append(WebUtility.HtmlEncode(to));
-            sb.Append("</span></div><div>");
+            sb.Append("</span></div></div><div>");
             if (m.Body.Length > 0)
                 sb.Append(m.IsHtml ? ExtractBodyHtml(m.Body) : WebUtility.HtmlEncode(m.Body).ReplaceLineEndings("<br>"));
             else
@@ -133,6 +154,25 @@ public static partial class MailFormat
         }
         return sb.Append("</div>").ToString();
     }
+
+    /// <summary>
+    /// A subject without the reply and forward prefixes clients add ("RE:", "FW:", Outlook's Turkish ones, German
+    /// "AW:"/"WG:", …), however many: a conversation's topic. The subject itself when nothing is left.
+    /// </summary>
+    public static string ConversationTopic(string subject)
+    {
+        var topic = ReplyPrefixes().Replace(subject, "").Trim();
+        return topic.Length > 0 ? topic : subject;
+    }
+
+    [GeneratedRegex(@"^\s*(?:(?:re|fw|fwd|ynt|ilt|\u0130lt|aw|wg|sv|vs)\s*(?:\[\d+\])?\s*:\s*)+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ReplyPrefixes();
+
+    /// <summary>
+    /// How many names a recipient line shows before "and N more": all of up to four, else the first three (so the rest
+    /// is always at least two people).
+    /// </summary>
+    public static int ShownRecipients(int count) => count > 4 ? 3 : count;
 
     public const string DefaultComposeFont = "Segoe UI";
     public const int DefaultComposeFontSize = 11;

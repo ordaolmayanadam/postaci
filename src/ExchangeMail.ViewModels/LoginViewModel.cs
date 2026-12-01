@@ -42,8 +42,15 @@ public sealed partial class LoginViewModel : ObservableObject
     private string _ewsUrl;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsPasswordLogin))]
+    [NotifyPropertyChangedFor(nameof(IsPasswordLogin), nameof(AuthMethodIndex))]
     private bool _useWindowsAuth;
+
+    /// <summary>The sign-in method's radio button: 0 the Windows session, 1 user name and password; -1 (none) is ignored.</summary>
+    public int AuthMethodIndex
+    {
+        get => UseWindowsAuth ? 0 : 1;
+        set { if (value is 0 or 1) UseWindowsAuth = value == 0; }
+    }
 
     [ObservableProperty]
     private bool _rememberPassword;

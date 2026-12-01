@@ -292,24 +292,74 @@ public sealed class ContactItemViewModel(ContactInfo contact)
     public string AccessibleName => AccessibleText.Join(DisplayName, ListSecondLine);
     public override string ToString() => AccessibleName;
     public bool HasEmail => !string.IsNullOrWhiteSpace(Contact.Email);
+
+    /// <summary>What picks the initials color: the address, else the name.</summary>
+    public string AvatarKey => HasEmail ? Contact.Email! : DisplayName;
     public bool IsDirectoryEntry => Contact.IsDirectoryEntry;
 
-    public string Subtitle => string.Join(" · ", new[] { Contact.JobTitle, Contact.Department, Contact.Company }
-        .Where(s => !string.IsNullOrWhiteSpace(s)));
+    /// <summary>A distribution list: drawn with the group picture instead of initials.</summary>
+    public bool IsGroup => Contact.IsDistributionList;
 
-    public string ListSecondLine => Contact.IsDistributionList ? Strings.Contacts_DistributionList : Email ?? Subtitle;
+    /// <summary>
+    /// The list's second line: who the person is (title and company; in the company directory, where everyone has the
+    /// same company, title and department), else the address. Addresses look alike and are on the card anyway.
+    /// </summary>
+    public string ListSecondLine
+    {
+        get
+        {
+            if (Contact.IsDistributionList) return Strings.Contacts_DistributionList;
+            var place = IsDirectoryEntry && !string.IsNullOrWhiteSpace(Contact.Department) ? Contact.Department : Contact.Company;
+            var who = ContactText.Organization(Contact.JobTitle, place);
+            return who.Length > 0 ? who : Email ?? "";
+        }
+    }
+
     public string BusinessPhone => Contact.BusinessPhone ?? "";
     public string MobilePhone => Contact.MobilePhone ?? "";
     public bool HasBusinessPhone => !string.IsNullOrWhiteSpace(Contact.BusinessPhone);
     public bool HasMobilePhone => !string.IsNullOrWhiteSpace(Contact.MobilePhone);
-    public bool HasSubtitle => Subtitle.Length > 0;
+    /// <summary>tel: links: a click hands the number to Windows' calling app.</summary>
+    public Uri? BusinessPhoneUri => ContactText.PhoneUri(Contact.BusinessPhone);
+    public Uri? MobilePhoneUri => ContactText.PhoneUri(Contact.MobilePhone);
 
-    // The contact card shows these on lines of their own.
+    // The card's one-line rows show no labels; screen readers still hear them.
+    public string EmailAccessibleName => AccessibleText.Join(Strings.Common_Email, Email);
+    public string BusinessPhoneAccessibleName => AccessibleText.Join(Strings.Contacts_BusinessPhone, BusinessPhone);
+    public string MobilePhoneAccessibleName => AccessibleText.Join(Strings.Contacts_MobilePhone, MobilePhone);
+
+    // The contact card: the title on a line of its own, department and company together under it.
     public string JobTitle => Contact.JobTitle ?? "";
-    public string Department => Contact.Department ?? "";
-    public string Company => Contact.Company ?? "";
     public bool HasJobTitle => !string.IsNullOrWhiteSpace(Contact.JobTitle);
-    public bool HasDepartment => !string.IsNullOrWhiteSpace(Contact.Department);
-    public bool HasCompany => !string.IsNullOrWhiteSpace(Contact.Company);
+    public string Organization => ContactText.Organization(Contact.Department, Contact.Company);
+    public bool HasOrganization => Organization.Length > 0;
     public bool HasContactDetails => HasEmail || HasBusinessPhone || HasMobilePhone;
+}
+
+/// <summary>Lines shared by the contact card and the person card.</summary>
+public static class ContactText
+{
+    /// <summary>"Department · Company", whichever are known ("" for neither).</summary>
+    public static string Organization(string? department, string? company) =>
+        string.Join(" · ", new[] { department, company }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()));
+
+    /// <summary>
+    /// The contact editor's initials: the name they come from (first and last name) and what picks their color, as the
+    /// list will (the address when it is one, else the name).
+    /// </summary>
+    public static (string Name, string Key) Preview(string? givenName, string? surname, string? email)
+    {
+        var name = $"{givenName?.Trim()} {surname?.Trim()}".Trim();
+        var address = string.IsNullOrWhiteSpace(email) ? null : RecipientParser.Parse(email, out _) is [var one] ? one : null;
+        return (name, address ?? name);
+    }
+
+    /// <summary>A "tel:" link for a phone number: its digits, with a leading "+" kept; null when it has no digits.</summary>
+    public static Uri? PhoneUri(string? number)
+    {
+        if (string.IsNullOrWhiteSpace(number)) return null;
+        var digits = new string([.. number.Where(char.IsAsciiDigit)]);
+        if (digits.Length == 0) return null;
+        return new Uri("tel:" + (number.TrimStart().StartsWith('+') ? "+" : "") + digits);
+    }
 }

@@ -23,6 +23,7 @@ public sealed partial class WeekGridView : UserControl
 {
     private const double HourHeight = 48;
     private const double TimeColumnWidth = 56;
+    private const double NowDotSize = 10;
     private const int SnapMinutes = 15;
     private const double DragThreshold = 4;
     /// <summary>Height of the strip at a block's lower edge that resizes instead of moving.</summary>
@@ -99,6 +100,9 @@ public sealed partial class WeekGridView : UserControl
 
     /// <summary>An event's lower edge was dragged to a new local end time.</summary>
     public event EventHandler<(CalendarEntryViewModel Entry, DateTime NewEnd)>? EventResized;
+
+    /// <summary>An event is held with the pointer (pressed, maybe being dragged); <see cref="Show"/> would drop it.</summary>
+    public bool IsInteracting => _drag is not null;
 
     public void Show(DateTime start, int days, IReadOnlyList<CalendarEntryViewModel> events, CalendarEntryViewModel? selected)
     {
@@ -230,10 +234,16 @@ public sealed partial class WeekGridView : UserControl
         if (isToday)
         {
             var now = DateTime.Now;
+            var top = now.TimeOfDay.TotalHours * HourHeight;
             var line = new Rectangle { Style = Ui.AppStyle("NowLineStyle"), IsHitTestVisible = false };
-            Canvas.SetTop(line, now.TimeOfDay.TotalHours * HourHeight);
+            Canvas.SetTop(line, top);
             canvas.Children.Add(line);
             canvas.SizeChanged += (_, _) => line.Width = canvas.ActualWidth;
+            // A dot at its start, centered on the column's edge, so the thin line is easy to find.
+            var dot = new Ellipse { Style = Ui.AppStyle("NowDotStyle"), IsHitTestVisible = false };
+            Canvas.SetTop(dot, top + 1 - NowDotSize / 2);
+            Canvas.SetLeft(dot, -NowDotSize / 2);
+            canvas.Children.Add(dot);
         }
         return column;
     }
@@ -326,7 +336,8 @@ public sealed partial class WeekGridView : UserControl
         {
             text.Children.Add(new TextBlock
             {
-                Text = entry.HasLocation ? $"{entry.TimeText} · {entry.Location}" : entry.TimeText,
+                // The start only: the block's height shows the end, and a range was cut off in narrow columns.
+                Text = entry.HasLocation ? $"{entry.StartText} · {entry.Location}" : entry.StartText,
                 FontSize = 11 * Ui.TextScale,
                 Opacity = 0.8,
                 TextTrimming = TextTrimming.CharacterEllipsis,

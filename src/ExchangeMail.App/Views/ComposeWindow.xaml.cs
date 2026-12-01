@@ -37,6 +37,7 @@ public sealed partial class ComposeWindow : Window
         ViewModel.AskAttachmentAsync = AskAttachmentAsync;
         ViewModel.AttachRequested += (_, _) => OnAttachClick(this, new RoutedEventArgs());
         SetUpRecipients();
+        ViewModel.MarkFieldsSaved(); // what the window opened with is no change to ask about on closing
         // Recipient warnings (MailTips) as recipients are typed, and right away for a reply's recipients.
         ViewModel.CheckRecipients = true;
         _ = ViewModel.RefreshMailTipsAsync();
@@ -91,7 +92,7 @@ public sealed partial class ComposeWindow : Window
 
         // The editor can only be read asynchronously, so cancel first and close again if nothing would be lost.
         args.Cancel = true;
-        var changed = ViewModel.HasAttachmentChanges;
+        var changed = ViewModel.HasAttachmentChanges || ViewModel.HasFieldChanges;
         try
         {
             changed |= _savedHtml is not null && await Editor.GetHtmlAsync() != _savedHtml;
@@ -101,12 +102,57 @@ public sealed partial class ComposeWindow : Window
             // editor never started; nothing typed
         }
 
-        if (!changed || await ConfirmAsync(Strings.Compose_DiscardTitle, Strings.Compose_DiscardQuestion))
+        switch (changed ? await AskSaveAsync() : ContentDialogResult.Secondary)
         {
-            _canClose = true;
-            _ = ViewModel.DiscardAsync(); // removes the draft made only to show the original
-            Close();
+            case ContentDialogResult.Primary:
+                if (!await SaveDraftAsync()) return; // the error shows; the window stays open
+                break;
+            case ContentDialogResult.Secondary:
+                break;
+            default:
+                return; // Cancel: keep writing
         }
+        _canClose = true;
+        _ = ViewModel.DiscardAsync(); // removes the draft made only to show the original (a saved one stays)
+        Close();
+    }
+
+    /// <summary>As in Outlook: Save as draft (the default), Don't save, or Cancel (also Escape).</summary>
+    private Task<ContentDialogResult> AskSaveAsync() => new ContentDialog
+    {
+        Title = Strings.Compose_DiscardTitle,
+        Content = new TextBlock { Text = Strings.Compose_DiscardQuestion, TextWrapping = TextWrapping.Wrap },
+        PrimaryButtonText = Strings.Compose_SaveAsDraft,
+        SecondaryButtonText = Strings.Compose_DontSave,
+        CloseButtonText = Strings.Common_Cancel,
+        DefaultButton = ContentDialogButton.Primary,
+        XamlRoot = Root.XamlRoot,
+        RequestedTheme = Root.ActualTheme,
+    }.ShowAsync().AsTask();
+
+    /// <summary>Saves the draft before closing; false when it could not be saved (busy, or an error that now shows).</summary>
+    private async Task<bool> SaveDraftAsync()
+    {
+        if (!ViewModel.SaveDraftCommand.CanExecute(null)) return false;
+        var saved = false;
+        void OnSaved(object? sender, EventArgs e) => saved = true;
+        ViewModel.DraftSaved += OnSaved;
+        try
+        {
+            await ViewModel.SaveDraftCommand.ExecuteAsync(null);
+        }
+        finally
+        {
+            ViewModel.DraftSaved -= OnSaved;
+        }
+        return saved;
+    }
+
+    /// <summary>Shows the Bcc field (and the button goes) with the cursor in it.</summary>
+    private void OnShowBcc(object sender, RoutedEventArgs e)
+    {
+        ViewModel.ShowBcc = true;
+        DispatcherQueue.TryEnqueue(() => BccBox.Focus(FocusState.Programmatic));
     }
 
     private async void OnAttachClick(object sender, RoutedEventArgs e)
@@ -148,18 +194,23 @@ public sealed partial class ComposeWindow : Window
         {
             e.AcceptedOperation = DataPackageOperation.Copy;
             e.DragUIOverride.Caption = Strings.Compose_DropCaption;
-            HighlightAttachmentArea(true);
+            DropOverlay.Visibility = Visibility.Visible;
         }
     }
 
-    private void OnDragLeave(object sender, DragEventArgs e) => HighlightAttachmentArea(false);
-
-    private void HighlightAttachmentArea(bool on) =>
-        AttachmentArea.Style = Ui.AppStyle(on ? "AttachmentAreaDropTargetStyle" : "AttachmentAreaStyle");
+    /// <summary>
+    /// Leaving a field for the overlay also reports a leave (bubbled from the field): the overlay goes only once the
+    /// pointer has left the window's content.
+    /// </summary>
+    private void OnDragLeave(object sender, DragEventArgs e)
+    {
+        var p = e.GetPosition(Root);
+        if (p.X <= 0 || p.Y <= 0 || p.X >= Root.ActualWidth || p.Y >= Root.ActualHeight) DropOverlay.Visibility = Visibility.Collapsed;
+    }
 
     private async void OnDrop(object sender, DragEventArgs e)
     {
-        HighlightAttachmentArea(false);
+        DropOverlay.Visibility = Visibility.Collapsed;
         if (!e.DataView.Contains(StandardDataFormats.StorageItems)) return;
         var items = await e.DataView.GetStorageItemsAsync();
         await AddFilesAsync(items.OfType<StorageFile>());
@@ -212,6 +263,7 @@ public sealed partial class ComposeWindow : Window
         {
             box.SetValue(get());
             box.SuggestAsync = ViewModel.SuggestRecipientsAsync;
+            box.NameFor = ViewModel.FindNameAsync;
             box.CardFor = CardFor;
             box.ValueChanged += (_, _) => set(box.Value);
         }

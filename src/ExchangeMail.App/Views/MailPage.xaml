@@ -3,6 +3,7 @@
     x:Class="ExchangeMail.App.Views.MailPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:ExchangeMail.App.Controls"
     xmlns:h="using:ExchangeMail.App.Helpers"
     xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
     xmlns:vm="using:ExchangeMail.ViewModels"
@@ -12,6 +13,8 @@
     <Page.KeyboardAccelerators>
         <KeyboardAccelerator Key="I" Modifiers="Control,Shift" Invoked="OnGoToInboxAccelerator" />
         <KeyboardAccelerator Key="Escape" Invoked="OnEscapeAccelerator" />
+        <!--  F5 reloads the folders and the list from scratch; the button for new mail is Send/Receive (F9).  -->
+        <KeyboardAccelerator Key="F5" Invoked="OnRefreshAccelerator" />
     </Page.KeyboardAccelerators>
 
     <Grid>
@@ -32,6 +35,7 @@
 
             <StackPanel Margin="4,4,4,12" Orientation="Horizontal" Spacing="8">
                 <Button
+                    AutomationProperties.Name="{h:L Key=Mail_New}"
                     Style="{StaticResource AccentButtonStyle}"
                     Command="{x:Bind ViewModel.NewMailCommand}"
                     ToolTipService.ToolTip="{h:L Key=Mail_NewTooltip}">
@@ -69,15 +73,22 @@
                     Height="32"
                     VerticalAlignment="Center"
                     AutomationProperties.AccessibilityView="Raw"
-                    DisplayName="{x:Bind ViewModel.AccountEmail}" />
+                    DisplayName="{x:Bind ViewModel.AccountTitle, Mode=OneWay}"
+                    Style="{x:Bind h:Ui.AvatarStyle(ViewModel.AccountEmail)}" />
+                <!--  The name from the company directory with the address under it; the address alone until the name is known.  -->
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock
-                        Text="{x:Bind ViewModel.AccountEmail}"
+                        Text="{x:Bind ViewModel.AccountTitle, Mode=OneWay}"
                         Style="{StaticResource BodyStrongTextBlockStyle}"
                         TextTrimming="CharacterEllipsis"
                         TextWrapping="NoWrap"
                         ToolTipService.ToolTip="{x:Bind ViewModel.AccountEmail}" />
-                    <TextBlock Text="{x:Bind ViewModel.ServerHost}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock
+                        Text="{x:Bind ViewModel.AccountEmail}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        TextTrimming="CharacterEllipsis"
+                        Visibility="{x:Bind ViewModel.HasAccountName, Mode=OneWay}" />
                 </StackPanel>
             </Grid>
 
@@ -113,12 +124,14 @@
                                 Text="{x:Bind DisplayName}"
                                 FontWeight="{x:Bind h:Ui.BoldIf(HasUnread), Mode=OneWay}"
                                 TextTrimming="CharacterEllipsis" />
-                            <TextBlock
+                            <!--  The unread count in the same faint blue pill as the message list's.  -->
+                            <Border
                                 Grid.Column="2"
                                 VerticalAlignment="Center"
-                                Text="{x:Bind UnreadText, Mode=OneWay}"
-                                FontWeight="SemiBold"
-                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                Style="{StaticResource ConversationCountUnreadStyle}"
+                                Visibility="{x:Bind HasUnread, Mode=OneWay}">
+                                <TextBlock Text="{x:Bind UnreadText, Mode=OneWay}" Style="{StaticResource ConversationCountUnreadTextStyle}" />
+                            </Border>
                         </Grid>
                     </DataTemplate>
                 </ListView.ItemTemplate>
@@ -310,7 +323,7 @@
                                     Click="OnToggleConversation"
                                     Tag="{x:Bind}"
                                     ToolTipService.ToolTip="{h:L Key=Mail_ShowConversation}"
-                                    Visibility="{x:Bind CanExpand}">
+                                    Visibility="{x:Bind CanExpand, Mode=OneWay}">
                                     <FontIcon Glyph="{x:Bind ExpandGlyph, Mode=OneWay}" FontSize="10" />
                                 </Button>
                             </Grid>
@@ -322,8 +335,9 @@
                                 Height="32"
                                 Margin="0,2,10,0"
                                 VerticalAlignment="Top"
+                                Style="{x:Bind h:Ui.AvatarStyle(AvatarKey), Mode=OneWay}"
                                 AutomationProperties.AccessibilityView="Raw"
-                                DisplayName="{x:Bind Sender}" />
+                                DisplayName="{x:Bind AvatarName, Mode=OneWay}" />
                             <StackPanel Grid.Column="3" Spacing="2">
                                 <Grid ColumnSpacing="6">
                                     <Grid.ColumnDefinitions>
@@ -335,59 +349,67 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock
-                                        Text="{x:Bind Sender}"
+                                        Text="{x:Bind Sender, Mode=OneWay}"
                                         FontWeight="{x:Bind h:Ui.BoldIf(IsUnread), Mode=OneWay}"
                                         TextTrimming="CharacterEllipsis" />
+                                    <!--  Color only where it says something: an invitation in the busy blue of the week view's events, importance red, attachments quiet.  -->
                                     <FontIcon
                                         Grid.Column="1"
                                         Glyph="&#xE787;"
                                         FontSize="12"
+                                        Foreground="{ThemeResource MeetingIconBrush}"
                                         ToolTipService.ToolTip="{h:L Key=Mail_Meeting}"
-                                        Visibility="{x:Bind IsMeeting}" />
+                                        Visibility="{x:Bind IsMeeting, Mode=OneWay}" />
                                     <FontIcon
                                         Grid.Column="2"
                                         Glyph="&#xE8C9;"
                                         FontSize="12"
                                         Foreground="{ThemeResource ImportanceBrush}"
                                         ToolTipService.ToolTip="{h:L Key=Mail_HighImportance}"
-                                        Visibility="{x:Bind IsHighImportance}" />
+                                        Visibility="{x:Bind IsHighImportance, Mode=OneWay}" />
                                     <FontIcon
                                         Grid.Column="3"
                                         Glyph="&#xE723;"
                                         FontSize="12"
+                                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                                         ToolTipService.ToolTip="{h:L Key=Mail_HasAttachment}"
-                                        Visibility="{x:Bind HasAttachments}" />
-                                    <!--  Number of messages in the conversation.  -->
+                                        Visibility="{x:Bind HasAttachments, Mode=OneWay}" />
+                                    <!--  Number of messages in the conversation; in the accent color while some are unread.  -->
                                     <Border
                                         Grid.Column="4"
-                                        Padding="6,0"
                                         VerticalAlignment="Center"
-                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                                        CornerRadius="8"
-                                        Visibility="{x:Bind HasCount}">
-                                        <TextBlock Text="{x:Bind CountText}" Style="{StaticResource CaptionTextBlockStyle}" />
+                                        Style="{x:Bind h:Ui.AppStyle(CountStyle), Mode=OneWay}"
+                                        Visibility="{x:Bind HasCount, Mode=OneWay}">
+                                        <TextBlock Text="{x:Bind CountText, Mode=OneWay}" Style="{x:Bind h:Ui.AppStyle(CountTextStyle), Mode=OneWay}" />
                                     </Border>
+                                    <!--  An opened conversation's row sums it up (people, topic, count): its newest message, with this time and preview, is the first row under it.  -->
                                     <TextBlock
                                         Grid.Column="5"
                                         VerticalAlignment="Center"
-                                        Text="{x:Bind DateText}"
+                                        Text="{x:Bind DateText, Mode=OneWay}"
                                         Style="{StaticResource CaptionTextBlockStyle}"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Visibility="{x:Bind h:Ui.VisibleIfNot(IsExpanded), Mode=OneWay}" />
                                 </Grid>
                                 <TextBlock
-                                    Text="{x:Bind Subject}"
+                                    Text="{x:Bind Subject, Mode=OneWay}"
                                     FontWeight="{x:Bind h:Ui.BoldIf(IsUnread), Mode=OneWay}"
                                     TextTrimming="CharacterEllipsis"
                                     Visibility="{x:Bind ShowSubject}" />
-                                <!--  Shown in OnMessageContainerContentChanging: not in the compact list.  -->
-                                <TextBlock
-                                    x:Name="PreviewText"
-                                    Text="{x:Bind Preview}"
-                                    MaxLines="1"
-                                    Style="{StaticResource CaptionTextBlockStyle}"
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    TextTrimming="CharacterEllipsis"
-                                    TextWrapping="NoWrap" />
+                                <!--
+                                    The area is shown in OnMessageContainerContentChanging: not in the compact list. The text
+                                    goes on an opened conversation's row (its first message, right under it, has the same).
+                                -->
+                                <Border x:Name="PreviewArea">
+                                    <TextBlock
+                                        Text="{x:Bind Preview, Mode=OneWay}"
+                                        MaxLines="1"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        TextTrimming="CharacterEllipsis"
+                                        TextWrapping="NoWrap"
+                                        Visibility="{x:Bind h:Ui.VisibleIfNot(IsExpanded), Mode=OneWay}" />
+                                </Border>
                             </StackPanel>
                         </Grid>
                     </DataTemplate>
@@ -459,11 +481,6 @@
                     </AppBarButton.KeyboardAccelerators>
                 </AppBarButton>
                 <AppBarButton Icon="Read" Label="{h:L Key=Mail_ToggleRead}" Command="{x:Bind ViewModel.ToggleReadCommand}" Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}" />
-                <AppBarButton Icon="Refresh" Label="{h:L Key=Common_Refresh}" Command="{x:Bind ViewModel.RefreshCommand}">
-                    <AppBarButton.KeyboardAccelerators>
-                        <KeyboardAccelerator Key="F5" />
-                    </AppBarButton.KeyboardAccelerators>
-                </AppBarButton>
                 <CommandBar.SecondaryCommands>
                     <AppBarButton Label="{h:L Key=Mail_MarkRead}" Command="{x:Bind ViewModel.MarkReadCommand}">
                         <AppBarButton.Icon>
@@ -553,62 +570,96 @@
 
                 <StackPanel Spacing="12">
                     <StackPanel Spacing="4">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <FontIcon
-                                Glyph="&#xE8C9;"
-                                FontSize="16"
-                                Foreground="{ThemeResource ImportanceBrush}"
-                                Visibility="{x:Bind ViewModel.Current.IsHighImportance, Mode=OneWay, FallbackValue=Collapsed}" />
-                            <TextBlock
-                                Text="{x:Bind ViewModel.Current.Subject, Mode=OneWay}"
-                                Style="{StaticResource SubtitleTextBlockStyle}"
-                                IsTextSelectionEnabled="True"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
+                        <Grid x:Name="SubjectLine" ColumnSpacing="12" SizeChanged="OnSubjectLineSizeChanged">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon
+                                    Glyph="&#xE8C9;"
+                                    FontSize="16"
+                                    Foreground="{ThemeResource ImportanceBrush}"
+                                    Visibility="{x:Bind ViewModel.Current.IsHighImportance, Mode=OneWay, FallbackValue=Collapsed}" />
+                                <TextBlock
+                                    Text="{x:Bind ViewModel.Current.HeaderSubject, Mode=OneWay}"
+                                    Style="{StaticResource SubtitleTextBlockStyle}"
+                                    IsTextSelectionEnabled="True"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                            <!--
+                                Only while messages are shown dark (see UpdateLightBackgroundButton); applies to the open
+                                message. Beside the subject, where it leaves the sender's line its full width; in a narrow
+                                pane only its icon (OnSubjectLineSizeChanged).
+                            -->
+                            <ToggleButton
+                                x:Name="LightBackgroundButton"
+                                Grid.Column="1"
+                                VerticalAlignment="Top"
+                                AutomationProperties.Name="{h:L Key=Mail_LightBackground}"
+                                Click="OnLightBackgroundClick"
+                                ToolTipService.ToolTip="{h:L Key=Mail_LightBackground}"
+                                Visibility="Collapsed">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon Glyph="&#xE706;" FontSize="14" />
+                                    <TextBlock x:Name="LightBackgroundLabel" Text="{h:L Key=Mail_LightBackground}" />
+                                </StackPanel>
+                            </ToggleButton>
+                        </Grid>
                         <TextBlock
                             Text="{x:Bind ViewModel.Current.ThreadText, Mode=OneWay}"
                             Style="{StaticResource CaptionTextBlockStyle}"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             Visibility="{x:Bind ViewModel.Current.IsThread, Mode=OneWay, FallbackValue=Collapsed}" />
                     </StackPanel>
-                    <Grid ColumnSpacing="12">
+                    <!--
+                        A conversation shows no sender line here: each of its messages has its own header, the newest
+                        first, which repeated it.
+                    -->
+                    <Grid ColumnSpacing="12" Visibility="{x:Bind h:Ui.VisibleIfNot(ViewModel.Current.IsThread), Mode=OneWay, FallbackValue=Collapsed}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <!--  Only while messages are shown dark (see UpdateLightBackgroundButton); applies to the open message.  -->
-                        <ToggleButton
-                            x:Name="LightBackgroundButton"
-                            Grid.Column="2"
-                            VerticalAlignment="Top"
-                            Click="OnLightBackgroundClick"
-                            ToolTipService.ToolTip="{h:L Key=Mail_LightBackground}"
-                            Visibility="Collapsed">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <FontIcon Glyph="&#xE706;" FontSize="14" />
-                                <TextBlock Text="{h:L Key=Mail_LightBackground}" />
-                            </StackPanel>
-                        </ToggleButton>
                         <PersonPicture
                             x:Name="SenderPicture"
                             Width="40"
                             Height="40"
                             VerticalAlignment="Top"
+                            Style="{x:Bind h:Ui.AvatarStyle(ViewModel.Current.AvatarKey), Mode=OneWay}"
                             Tapped="OnSenderPictureTapped"
                             DisplayName="{x:Bind ViewModel.Current.FromName, Mode=OneWay}" />
                         <StackPanel Grid.Column="1" Spacing="2">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
+                            <!--  The date on the sender's line, at the right: a long address gives way ("…"), the date stays.  -->
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
                                 <!--  Names are links (built in code-behind) that open a card with the person's place in the directory.  -->
                                 <HyperlinkButton
                                     x:Name="FromButton"
                                     Padding="0"
                                     Click="OnFromClicked"
                                     Foreground="{ThemeResource TextFillColorPrimaryBrush}">
-                                    <TextBlock Text="{x:Bind ViewModel.Current.FromName, Mode=OneWay}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{x:Bind ViewModel.Current.FromName, Mode=OneWay}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                 </HyperlinkButton>
-                                <TextBlock Text="{x:Bind ViewModel.Current.FromAddress, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" IsTextSelectionEnabled="True" />
-                            </StackPanel>
+                                <TextBlock
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    Text="{x:Bind ViewModel.Current.FromAddress, Mode=OneWay}"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    IsTextSelectionEnabled="True"
+                                    TextTrimming="CharacterEllipsis" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    VerticalAlignment="Center"
+                                    Text="{x:Bind ViewModel.Current.HeaderDateText, Mode=OneWay}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    ToolTipService.ToolTip="{x:Bind ViewModel.Current.DateText, Mode=OneWay}" />
+                            </Grid>
                             <Grid ColumnSpacing="8">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
@@ -625,7 +676,6 @@
                                 <TextBlock Text="{h:L Key=Mail_CcLabel}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <TextBlock x:Name="CcLine" Grid.Column="1" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" />
                             </Grid>
-                            <TextBlock Text="{x:Bind ViewModel.Current.DateText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
                     </Grid>
 
@@ -653,7 +703,7 @@
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <FontIcon Glyph="{x:Bind Glyph}" FontSize="20" />
+                                    <controls:FileIcon FileName="{x:Bind Name}" IsItem="{x:Bind Info.IsItemAttachment}" />
                                     <StackPanel Grid.Column="1">
                                         <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
                                         <TextBlock Text="{x:Bind SizeText}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />

@@ -35,6 +35,7 @@ public sealed partial class CalendarPage : Page
         WeekGrid.SlotDoubleTapped += async (_, start) => await CreateEventAsync(start);
         WeekGrid.EventMoved += async (_, move) => await ViewModel.MoveAsync(move.Entry, move.NewStart);
         WeekGrid.EventResized += async (_, resize) => await ViewModel.ResizeAsync(resize.Entry, resize.NewEnd);
+        SetUpBusyDays();
     }
 
     public CalendarViewModel ViewModel { get; private set; } = null!;
@@ -47,8 +48,13 @@ public sealed partial class CalendarPage : Page
         ViewModel = vm;
         ViewModel.ConfirmAsync = (title, message) => Dialogs.ConfirmAsync(XamlRoot, title, message);
         ViewModel.AskScopeAsync = (title, message) => Dialogs.AskScopeAsync(XamlRoot, title, message);
+        ViewModel.IsBusy = () => WeekGrid.IsInteracting;
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
-        ViewModel.EventsReloaded += (_, _) => ShowGrid();
+        ViewModel.EventsReloaded += (_, _) =>
+        {
+            ShowGrid();
+            RefreshBusyDays();
+        };
         ViewModel.EditRequested += async (_, detail) => await EditEventAsync(detail);
         Bindings.Update();
         SyncMonthView();
@@ -117,14 +123,14 @@ public sealed partial class CalendarPage : Page
 
     private async Task CreateEventAsync(DateTime start)
     {
-        var dialog = new AppointmentDialog(start, ViewModel.GetAvailabilityAsync) { XamlRoot = XamlRoot, RequestedTheme = ActualTheme };
+        var dialog = new AppointmentDialog(start, ViewModel) { XamlRoot = XamlRoot, RequestedTheme = ActualTheme };
         if (await dialog.ShowAsync() == ContentDialogResult.Primary && dialog.Result is { } appointment)
             await ViewModel.CreateAsync(appointment);
     }
 
     private async Task EditEventAsync(CalendarDetailViewModel detail)
     {
-        var dialog = AppointmentDialog.ForEdit(detail, ViewModel.GetAvailabilityAsync);
+        var dialog = AppointmentDialog.ForEdit(detail, ViewModel);
         dialog.XamlRoot = XamlRoot;
         dialog.RequestedTheme = ActualTheme;
         if (await dialog.ShowAsync() == ContentDialogResult.Primary && dialog.Result is { } changes)
@@ -150,12 +156,6 @@ public sealed partial class CalendarPage : Page
     private void OnJoinMeeting(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
     {
         if (ViewModel.Detail?.JoinUrl is { } url) _ = Windows.System.Launcher.LaunchUriAsync(new Uri(url));
-    }
-
-    /// <summary>A related message of the meeting: shown in Mail, in the folder it was found in.</summary>
-    private void OnRelatedClick(object sender, ItemClickEventArgs e)
-    {
-        if (e.ClickedItem is RelatedMessageViewModel related) _ = ShellPage.Current?.OpenMessageAsync(related.Source);
     }
 
     /// <summary>A file of the invitation: saved where the user picks, like a message attachment.</summary>

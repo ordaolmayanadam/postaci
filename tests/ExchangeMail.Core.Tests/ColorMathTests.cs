@@ -57,4 +57,30 @@ public class ColorMathTests
     [InlineData("statusBusy")]
     [InlineData("statusFree")]
     public void Status_colors_get_no_note(string key) => Assert.Null(ColorMath.Readability(key, false, "#FFFF00"));
+
+    [Theory]
+    [InlineData("#1A7ACF", false, 3)]
+    [InlineData("#1A7ACF", false, 4.5)]
+    [InlineData("#1A7ACF", true, 3)]
+    [InlineData("#1A7ACF", true, 4.5)]
+    [InlineData("#C19C00", false, 4.5)]
+    public void A_status_color_is_moved_only_as_far_as_it_takes_to_read(string color, bool dark, double minimum)
+    {
+        var readable = ColorMath.ReadableOnPage(color, dark, minimum);
+
+        Assert.True(ColorMath.Contrast(readable, dark ? "#202020" : "#F3F3F3") >= minimum);
+        // A color that already reads stays as it is.
+        Assert.Equal(readable, ColorMath.ReadableOnPage(readable, dark, minimum));
+    }
+
+    [Theory]
+    [InlineData("#0F6CBD", "#FFFFFF")] // the light theme's unread badge
+    [InlineData("#4B98DB", "#000000")] // the dark theme's
+    [InlineData("#C19C00", "#000000")]
+    [InlineData("#7A1F2B", "#FFFFFF")]
+    public void A_solid_badge_gets_the_text_color_that_reads_best(string fill, string text)
+    {
+        Assert.Equal(text, ColorMath.TextOn(fill));
+        Assert.True(ColorMath.Contrast(fill, text) >= 4.5);
+    }
 }

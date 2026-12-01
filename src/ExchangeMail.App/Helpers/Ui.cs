@@ -36,6 +36,12 @@ public static class Ui
     /// </summary>
     public static Style AppStyle(string key) => (Style)Application.Current.Resources[key];
 
+    /// <summary>The importance mark: red while on (as in the message list), the button's own color while off.</summary>
+    public static Style ImportanceIconStyle(bool on) => AppStyle(on ? "ImportanceOnIconStyle" : "ImportanceOffIconStyle");
+
+    /// <summary>A person picture's initials color for an address (or a name), see <see cref="ViewModels.AvatarColor"/>.</summary>
+    public static Style AvatarStyle(string? key) => AppStyle("AvatarStyle" + ViewModels.AvatarColor.Index(key));
+
     /// <summary>The theme an element is shown in (its own, else the window's).</summary>
     public static ElementTheme ThemeOf(FrameworkElement element) =>
         element.ActualTheme != ElementTheme.Default ? element.ActualTheme
@@ -77,6 +83,9 @@ public static class Ui
 
     public static double UiPreviewSize(int scaleIndex) =>
         14 * ViewModels.SettingsViewModel.UiTextScales[Math.Clamp(scaleIndex, 0, ViewModels.SettingsViewModel.UiTextScales.Length - 1)] / 100.0;
+
+    /// <summary>The interface sample's second line and time: caption size (12) at the chosen scale.</summary>
+    public static double UiPreviewSmallSize(int scaleIndex) => UiPreviewSize(scaleIndex) * 12 / 14;
 
     public static double ReadingPreviewSize(int zoomIndex) =>
         10.5 * 96 / 72 * ViewModels.SettingsViewModel.ReadingZooms[Math.Clamp(zoomIndex, 0, ViewModels.SettingsViewModel.ReadingZooms.Length - 1)] / 100.0;

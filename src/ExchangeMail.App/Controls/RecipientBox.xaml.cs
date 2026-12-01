@@ -5,6 +5,7 @@ using ExchangeMail.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Media;
 
 namespace ExchangeMail.App.Controls;
 
@@ -21,14 +22,23 @@ public sealed partial class RecipientBox : UserControl
     public RecipientBox()
     {
         InitializeComponent();
+        Header = null; // no label until one is set (see Header)
         Box.ItemsSource = _pills;
+        // The template's text boxes exist once the box has been laid out (a hidden Bcc box only when shown), and new
+        // ones as pills change.
+        Box.SizeChanged += (_, _) => NameTextInputs();
+        Box.GotFocus += OnBoxGotFocus;
+        _pills.CollectionChanged += (_, _) => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, NameTextInputs);
         _pills.CollectionChanged += (_, e) =>
         {
             foreach (var pill in e.NewItems?.OfType<RecipientPillViewModel>() ?? [])
+            {
                 pill.PropertyChanged += (_, args) =>
                 {
                     if (args.PropertyName == nameof(RecipientPillViewModel.HasWarning)) Paint(pill);
                 };
+                if (pill.NeedsName) _ = NamePillAsync(pill);
+            }
         };
         // The warning fill is this control's theme's; repaint when that changes.
         ActualThemeChanged += (_, _) =>
@@ -64,6 +74,22 @@ public sealed partial class RecipientBox : UserControl
     /// <summary>Recipients found for the typed text (directory and recent addresses).</summary>
     public Func<string, CancellationToken, Task<IReadOnlyList<MailboxAddress>>>? SuggestAsync { get; set; }
 
+    /// <summary>
+    /// The directory's name for an address, or null: a pill typed as a plain address then shows the person's name
+    /// (the address stays in its tooltip and in <see cref="Value"/>).
+    /// </summary>
+    public Func<string, CancellationToken, Task<string?>>? NameFor { get; set; }
+
+    private async Task NamePillAsync(RecipientPillViewModel pill)
+    {
+        if (NameFor is null) return;
+        var name = await NameFor(pill.Address.Address, CancellationToken.None);
+        // The pill may have been removed meanwhile.
+        if (name is null || !_pills.Contains(pill)) return;
+        pill.SetName(name);
+        ValueChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>The person card for a pill, or null for none.</summary>
     public Func<MailboxAddress, FrameworkElement?>? CardFor { get; set; }
 
@@ -79,8 +105,57 @@ public sealed partial class RecipientBox : UserControl
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Box, value);
             // The toolkit's automation peer reads the element's Name before AutomationProperties.Name.
             Box.Name = value;
+            if (Box.IsLoaded) NameTextInputs();
         }
     }
+
+    /// <summary>
+    /// Gives the text boxes recipients are typed in the field's name too: a screen reader announces it when the cursor
+    /// gets there, and without it reads nothing (or the placeholder). They are parts of the toolkit's template, made
+    /// as the box loads and as pills come and go, so they are found in the visual tree then (a style through
+    /// AutoSuggestBoxTextBoxStyle is refused by the toolkit at run time).
+    /// </summary>
+    private void NameTextInputs()
+    {
+        var name = FieldName;
+        if (string.IsNullOrEmpty(name)) return;
+        foreach (var box in TextBoxesIn(Box)) Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, name);
+    }
+
+    private static IEnumerable<TextBox> TextBoxesIn(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is TextBox box) yield return box;
+            else foreach (var inner in TextBoxesIn(child)) yield return inner;
+        }
+    }
+
+    /// <summary>A text box getting the cursor is named right away, in case it was made after the last look.</summary>
+    private void OnBoxGotFocus(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource is TextBox box && !string.IsNullOrEmpty(FieldName))
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, FieldName);
+    }
+
+    /// <summary>
+    /// A label above the field, laid out as a text box's header (the toolkit's template has the same part). That part
+    /// keeps its 8 px bottom margin even when empty, which pushes the field below a label beside it (a new message's
+    /// "Kime"); without a header the margin is set to zero through the template's own resource (lightweight styling).
+    /// </summary>
+    public object? Header
+    {
+        get => Box.Header;
+        set
+        {
+            Box.Header = value;
+            if (value is null) Box.Resources[HeaderMarginKey] = new Thickness(0);
+            else Box.Resources.Remove(HeaderMarginKey);
+        }
+    }
+
+    private const string HeaderMarginKey = "TextBoxTopHeaderMargin";
 
     public string PlaceholderText
     {
@@ -90,6 +165,9 @@ public sealed partial class RecipientBox : UserControl
 
     /// <summary>The recipients as text: "Elif Kaya &lt;elif@x&gt;; ali@y; still typing".</summary>
     public string Value => RecipientTokens.Join(_pills.Select(p => p.Address), Box.Text);
+
+    /// <summary>The people added as tokens, with the names they were picked with (an address typed in has none).</summary>
+    public IReadOnlyList<MailboxAddress> People => [.. _pills.Select(p => p.Address)];
 
     /// <summary>Shows the recipients of a text (a reply's, a draft's): addresses as pills, the rest as typed text.</summary>
     public void SetValue(string text)

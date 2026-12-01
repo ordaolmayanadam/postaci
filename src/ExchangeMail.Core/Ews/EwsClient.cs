@@ -149,6 +149,17 @@ public sealed partial class EwsClient : IDisposable
         return result;
     }
 
+    /// <summary>The id of one distinguished folder ("calendar", "contacts"…), e.g. to tell its changes in notifications.</summary>
+    public async Task<string> GetFolderIdAsync(string distinguishedId, CancellationToken ct = default)
+    {
+        var request = M("GetFolder",
+            M("FolderShape", T("BaseShape", "IdOnly")),
+            M("FolderIds", DistinguishedFolder(distinguishedId)));
+        var message = Single(await ExecuteAsync(request, ct));
+        return (string?)message.Element(MNs + "Folders")?.Elements().FirstOrDefault()?.Element(TNs + "FolderId")?.Attribute("Id")
+            ?? throw new EwsException($"No id for the {distinguishedId} folder.");
+    }
+
     /// <summary>Returns (unread, total) counts for the given folders.</summary>
     public async Task<IReadOnlyDictionary<string, (int Unread, int Total)>> GetFolderCountsAsync(IEnumerable<string> folderIds, CancellationToken ct = default)
     {

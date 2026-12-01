@@ -15,8 +15,8 @@
                 accent fill turns into the window color, so these use the highlight color there instead. High contrast
                 themes take no translucent tints, and the timeline track is the window color so text on it stays
                 readable. Status colors come from the color set (ViewModels/Theming), see Helpers/Palette. The
-                importance and now line brushes start with the "Windows" set's colors; Helpers/ColorSetApplier sets
-                them from the set in use (Default is the dark theme).
+                importance, now line, meeting icon and unread count brushes start with the "Windows" set's colors;
+                Helpers/ColorSetApplier sets them from the set in use (Default is the dark theme).
             -->
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Default">
@@ -28,6 +28,28 @@
                     <SolidColorBrush x:Key="AvailabilityTrackBrush" Color="{ThemeResource DividerStrokeColorDefault}" />
                     <x:Double x:Key="TodayColumnWashOpacity">0.08</x:Double>
                     <x:Double x:Key="ProposalFillOpacity">0.2</x:Double>
+                    <SolidColorBrush x:Key="AvatarFill0" Color="#1F3550" />
+                    <SolidColorBrush x:Key="AvatarText0" Color="#C7DCF5" />
+                    <SolidColorBrush x:Key="AvatarFill1" Color="#1E3B27" />
+                    <SolidColorBrush x:Key="AvatarText1" Color="#BFE6CB" />
+                    <SolidColorBrush x:Key="AvatarFill2" Color="#45301C" />
+                    <SolidColorBrush x:Key="AvatarText2" Color="#F5D3B3" />
+                    <SolidColorBrush x:Key="AvatarFill3" Color="#392A4A" />
+                    <SolidColorBrush x:Key="AvatarText3" Color="#DFCBF0" />
+                    <SolidColorBrush x:Key="AvatarFill4" Color="#48262D" />
+                    <SolidColorBrush x:Key="AvatarText4" Color="#F4C7D0" />
+                    <SolidColorBrush x:Key="AvatarFill5" Color="#3F3615" />
+                    <SolidColorBrush x:Key="AvatarText5" Color="#EADBA0" />
+                    <SolidColorBrush x:Key="FileExcelBrush" Color="#107C41" />
+                    <SolidColorBrush x:Key="FileWordBrush" Color="#185ABD" />
+                    <SolidColorBrush x:Key="FilePowerPointBrush" Color="#C43E1C" />
+                    <SolidColorBrush x:Key="FilePdfBrush" Color="#C42B1C" />
+                    <SolidColorBrush x:Key="FileTagTextBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="MeetingIconBrush" Color="#1A7ACF" />
+                    <SolidColorBrush x:Key="UnreadCountTextBrush" Color="#4B98DB" />
+                    <SolidColorBrush x:Key="UnreadCountFillBrush" Color="#1A7ACF" Opacity="0.22" />
+                    <SolidColorBrush x:Key="UnreadCountSolidBrush" Color="#4B98DB" />
+                    <SolidColorBrush x:Key="UnreadCountOnSolidBrush" Color="#000000" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="AttendancePillBorderBrush" Color="Transparent" />
@@ -38,6 +60,28 @@
                     <SolidColorBrush x:Key="AvailabilityTrackBrush" Color="{ThemeResource DividerStrokeColorDefault}" />
                     <x:Double x:Key="TodayColumnWashOpacity">0.08</x:Double>
                     <x:Double x:Key="ProposalFillOpacity">0.2</x:Double>
+                    <SolidColorBrush x:Key="AvatarFill0" Color="#DBE7F6" />
+                    <SolidColorBrush x:Key="AvatarText0" Color="#1D4A85" />
+                    <SolidColorBrush x:Key="AvatarFill1" Color="#DCF1E2" />
+                    <SolidColorBrush x:Key="AvatarText1" Color="#1A6634" />
+                    <SolidColorBrush x:Key="AvatarFill2" Color="#FBE6D2" />
+                    <SolidColorBrush x:Key="AvatarText2" Color="#874710" />
+                    <SolidColorBrush x:Key="AvatarFill3" Color="#ECE1F6" />
+                    <SolidColorBrush x:Key="AvatarText3" Color="#682D8C" />
+                    <SolidColorBrush x:Key="AvatarFill4" Color="#F9DEE3" />
+                    <SolidColorBrush x:Key="AvatarText4" Color="#982236" />
+                    <SolidColorBrush x:Key="AvatarFill5" Color="#F5ECC8" />
+                    <SolidColorBrush x:Key="AvatarText5" Color="#6E5600" />
+                    <SolidColorBrush x:Key="FileExcelBrush" Color="#107C41" />
+                    <SolidColorBrush x:Key="FileWordBrush" Color="#185ABD" />
+                    <SolidColorBrush x:Key="FilePowerPointBrush" Color="#C43E1C" />
+                    <SolidColorBrush x:Key="FilePdfBrush" Color="#C42B1C" />
+                    <SolidColorBrush x:Key="FileTagTextBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="MeetingIconBrush" Color="#0F6CBD" />
+                    <SolidColorBrush x:Key="UnreadCountTextBrush" Color="#0F6CBD" />
+                    <SolidColorBrush x:Key="UnreadCountFillBrush" Color="#0F6CBD" Opacity="0.12" />
+                    <SolidColorBrush x:Key="UnreadCountSolidBrush" Color="#0F6CBD" />
+                    <SolidColorBrush x:Key="UnreadCountOnSolidBrush" Color="#FFFFFF" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="HighContrast">
                     <SolidColorBrush x:Key="AttendancePillBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
@@ -48,6 +92,28 @@
                     <SolidColorBrush x:Key="AvailabilityTrackBrush" Color="{ThemeResource SystemColorWindowColor}" />
                     <x:Double x:Key="TodayColumnWashOpacity">0</x:Double>
                     <x:Double x:Key="ProposalFillOpacity">0</x:Double>
+                    <SolidColorBrush x:Key="AvatarFill0" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                    <SolidColorBrush x:Key="AvatarText0" Color="{ThemeResource SystemColorButtonTextColor}" />
+                    <SolidColorBrush x:Key="AvatarFill1" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                    <SolidColorBrush x:Key="AvatarText1" Color="{ThemeResource SystemColorButtonTextColor}" />
+                    <SolidColorBrush x:Key="AvatarFill2" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                    <SolidColorBrush x:Key="AvatarText2" Color="{ThemeResource SystemColorButtonTextColor}" />
+                    <SolidColorBrush x:Key="AvatarFill3" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                    <SolidColorBrush x:Key="AvatarText3" Color="{ThemeResource SystemColorButtonTextColor}" />
+                    <SolidColorBrush x:Key="AvatarFill4" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                    <SolidColorBrush x:Key="AvatarText4" Color="{ThemeResource SystemColorButtonTextColor}" />
+                    <SolidColorBrush x:Key="AvatarFill5" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                    <SolidColorBrush x:Key="AvatarText5" Color="{ThemeResource SystemColorButtonTextColor}" />
+                    <SolidColorBrush x:Key="FileExcelBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                    <SolidColorBrush x:Key="FileWordBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                    <SolidColorBrush x:Key="FilePowerPointBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                    <SolidColorBrush x:Key="FilePdfBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                    <SolidColorBrush x:Key="FileTagTextBrush" Color="{ThemeResource SystemColorButtonTextColor}" />
+                    <SolidColorBrush x:Key="MeetingIconBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="UnreadCountTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="UnreadCountFillBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="UnreadCountSolidBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="UnreadCountOnSolidBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 
@@ -78,13 +144,59 @@
                 <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
             </Style>
-            <Style x:Key="AttachmentAreaDropTargetStyle" TargetType="Border">
-                <Setter Property="BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}" />
-                <Setter Property="BorderThickness" Value="2" />
-            </Style>
 
             <Style x:Key="SecondaryTextStyle" TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Style>
+            <Style x:Key="SecondaryIconStyle" TargetType="FontIcon">
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Style>
+            <!--
+                A conversation's message count in the message list, in the busy blue of the week view's events (the
+                color set's, not the accent): a faint wash under blue text, filled with white or black text on it
+                while the conversation has unread messages (high contrast: window text on nothing, highlight filled).
+            -->
+            <Style x:Key="ConversationCountStyle" TargetType="Border">
+                <Setter Property="Padding" Value="6,0" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Background" Value="{ThemeResource UnreadCountFillBrush}" />
+            </Style>
+            <Style x:Key="ConversationCountUnreadStyle" TargetType="Border" BasedOn="{StaticResource ConversationCountStyle}">
+                <Setter Property="Background" Value="{ThemeResource UnreadCountSolidBrush}" />
+            </Style>
+            <Style x:Key="ConversationCountTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                <Setter Property="Foreground" Value="{ThemeResource UnreadCountTextBrush}" />
+            </Style>
+            <Style x:Key="ConversationCountUnreadTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                <Setter Property="Foreground" Value="{ThemeResource UnreadCountOnSolidBrush}" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+            </Style>
+
+            <!--  The high importance button's mark: red while on, the button's foreground while off.  -->
+            <Style x:Key="ImportanceOnIconStyle" TargetType="FontIcon">
+                <Setter Property="Foreground" Value="{ThemeResource ImportanceBrush}" />
+            </Style>
+            <Style x:Key="ImportanceOffIconStyle" TargetType="FontIcon" />
+
+            <!--
+                A card that groups details in a pane: a contact's ways to reach them, a meeting's attendance and files.
+                Corners as the other cards in a page (settings cards, the message body's frame); 8 is for windows and flyouts.
+            -->
+            <Style x:Key="DetailCardStyle" TargetType="Border">
+                <Setter Property="Padding" Value="20" />
+                <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+            </Style>
+            <!--  The line between the parts of a detail card.  -->
+            <Style x:Key="CardDividerStyle" TargetType="Border">
+                <Setter Property="Height" Value="1" />
+                <Setter Property="Background" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+            </Style>
+            <!--  Rows of a list inside a detail card: the text lines up with the card's headings.  -->
+            <Style x:Key="CardListItemStyle" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                <Setter Property="Padding" Value="4,0" />
             </Style>
 
             <!--  The person a card is about, in its organization chain.  -->
@@ -141,6 +253,22 @@
                 <Setter Property="Fill" Value="{ThemeResource NowLineBrush}" />
                 <Setter Property="Height" Value="2" />
             </Style>
+            <!--
+                The small month's busy dot (CalendarPage.BusyDays): the unread count's blue, which stays readable on the
+                page in both themes; on today's accent circle the text-on-accent color.
+            -->
+            <Style x:Key="CalendarBusyDotStyle" TargetType="Ellipse">
+                <Setter Property="Fill" Value="{ThemeResource UnreadCountTextBrush}" />
+            </Style>
+            <Style x:Key="CalendarTodayDotStyle" TargetType="Ellipse">
+                <Setter Property="Fill" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+            </Style>
+            <!--  The dot at the now line's start (WeekGridView.NowDotSize).  -->
+            <Style x:Key="NowDotStyle" TargetType="Ellipse">
+                <Setter Property="Fill" Value="{ThemeResource NowLineBrush}" />
+                <Setter Property="Width" Value="10" />
+                <Setter Property="Height" Value="10" />
+            </Style>
 
             <!--  Scheduling timeline: each attendee's track, and the proposed time as an accent band.  -->
             <Style x:Key="AvailabilityTrackStyle" TargetType="Canvas">
@@ -153,6 +281,39 @@
             <Style x:Key="ProposalFillStyle" TargetType="Rectangle">
                 <Setter Property="Fill" Value="{ThemeResource CalendarAccentBrush}" />
                 <Setter Property="Opacity" Value="{ThemeResource ProposalFillOpacity}" />
+            </Style>
+            <!--  A key in the keyboard shortcut list (Settings): a small key cap, deeper at the bottom, and the list's group names.  -->
+            <Style x:Key="KeyCapStyle" TargetType="Border">
+                <Setter Property="MinWidth" Value="24" />
+                <Setter Property="Padding" Value="6,1,6,1" />
+                <Setter Property="Background" Value="{ThemeResource ControlFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1,1,1,2" />
+                <Setter Property="CornerRadius" Value="4" />
+            </Style>
+            <Style x:Key="KeyCapTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                <Setter Property="HorizontalAlignment" Value="Center" />
+            </Style>
+            <Style x:Key="ShortcutGroupHeaderStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}" />
+            <!--  Font samples in Settings: a message list row, and a message (or the writing area) on its page.  -->
+            <Style x:Key="FontSampleRowStyle" TargetType="Border">
+                <Setter Property="Padding" Value="12,8" />
+                <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+                <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+            </Style>
+            <Style x:Key="FontSampleMessageStyle" TargetType="Border">
+                <Setter Property="Padding" Value="14,12" />
+                <Setter Property="Background" Value="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+            </Style>
+            <!--  The proposed time's start and end over its band, and the timeline's faint hour lines.  -->
+            <Style x:Key="ProposalLabelStyle" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+            </Style>
+            <Style x:Key="AvailabilityHourLineStyle" TargetType="Rectangle">
+                <Setter Property="Fill" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
             </Style>
 
             <!--
@@ -176,6 +337,64 @@
             </Style>
             <Style x:Key="AttendanceDeclinedPillStyle" TargetType="Border" BasedOn="{StaticResource AttendancePillStyle}">
                 <Setter Property="Background" Value="{ThemeResource SystemFillColorCriticalBackgroundBrush}" />
+            </Style>
+
+            <!--
+                Initials of a person without a photo on a soft color of their own (AvatarColor picks it from the
+                address), the same in every list and card. High contrast keeps the system colors.
+            -->
+            <Style x:Key="AvatarStyle0" TargetType="PersonPicture">
+                <Setter Property="Background" Value="{ThemeResource AvatarFill0}" />
+                <Setter Property="Foreground" Value="{ThemeResource AvatarText0}" />
+            </Style>
+            <Style x:Key="AvatarStyle1" TargetType="PersonPicture">
+                <Setter Property="Background" Value="{ThemeResource AvatarFill1}" />
+                <Setter Property="Foreground" Value="{ThemeResource AvatarText1}" />
+            </Style>
+            <Style x:Key="AvatarStyle2" TargetType="PersonPicture">
+                <Setter Property="Background" Value="{ThemeResource AvatarFill2}" />
+                <Setter Property="Foreground" Value="{ThemeResource AvatarText2}" />
+            </Style>
+            <Style x:Key="AvatarStyle3" TargetType="PersonPicture">
+                <Setter Property="Background" Value="{ThemeResource AvatarFill3}" />
+                <Setter Property="Foreground" Value="{ThemeResource AvatarText3}" />
+            </Style>
+            <Style x:Key="AvatarStyle4" TargetType="PersonPicture">
+                <Setter Property="Background" Value="{ThemeResource AvatarFill4}" />
+                <Setter Property="Foreground" Value="{ThemeResource AvatarText4}" />
+            </Style>
+            <Style x:Key="AvatarStyle5" TargetType="PersonPicture">
+                <Setter Property="Background" Value="{ThemeResource AvatarFill5}" />
+                <Setter Property="Foreground" Value="{ThemeResource AvatarText5}" />
+            </Style>
+
+            <!--
+                An attachment's type as a small tag in the Office and PDF colors (Controls/FileIcon); high contrast shows
+                it framed in the system colors.
+            -->
+            <Style x:Key="FileTagStyle" TargetType="Border">
+                <Setter Property="CornerRadius" Value="3" />
+                <Setter Property="Padding" Value="0,0,0,2" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="BorderBrush" Value="{ThemeResource AttendancePillBorderBrush}" />
+            </Style>
+            <Style x:Key="FileTagExcelStyle" TargetType="Border" BasedOn="{StaticResource FileTagStyle}">
+                <Setter Property="Background" Value="{ThemeResource FileExcelBrush}" />
+            </Style>
+            <Style x:Key="FileTagWordStyle" TargetType="Border" BasedOn="{StaticResource FileTagStyle}">
+                <Setter Property="Background" Value="{ThemeResource FileWordBrush}" />
+            </Style>
+            <Style x:Key="FileTagPowerPointStyle" TargetType="Border" BasedOn="{StaticResource FileTagStyle}">
+                <Setter Property="Background" Value="{ThemeResource FilePowerPointBrush}" />
+            </Style>
+            <Style x:Key="FileTagPdfStyle" TargetType="Border" BasedOn="{StaticResource FileTagStyle}">
+                <Setter Property="Background" Value="{ThemeResource FilePdfBrush}" />
+            </Style>
+            <Style x:Key="FileTagTextStyle" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{ThemeResource FileTagTextBrush}" />
+                <Setter Property="FontWeight" Value="Bold" />
+                <Setter Property="HorizontalAlignment" Value="Center" />
+                <Setter Property="VerticalAlignment" Value="Bottom" />
             </Style>
             <Style x:Key="AttendanceDotStyle" TargetType="Ellipse">
                 <Setter Property="Width" Value="7" />

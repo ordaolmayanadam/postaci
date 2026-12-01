@@ -1,32 +1,56 @@
 namespace ExchangeMail.App.Helpers;
 
 /// <summary>
+/// A keyboard shortcut for the list in Settings: what it does and its keys, as one or more alternatives (each a key
+/// sequence pressed together); <see cref="Separator"/> is what the list shows between alternatives ("or" by default,
+/// "/" for a pair of opposite keys).
+/// </summary>
+public sealed record Shortcut(string Action, IReadOnlyList<IReadOnlyList<string>> Alternatives, string? Separator = null);
+
+/// <summary>A group of shortcuts in the list ("Mail", "Calendar"…), so a key used in two places says where.</summary>
+public sealed record ShortcutGroup(string Name, IReadOnlyList<Shortcut> Shortcuts);
+
+/// <summary>
 /// The keyboard shortcuts, for the list in Settings. The shortcuts themselves are KeyboardAccelerators on the
 /// buttons and pages; keep this list in step when one is added or changed.
 /// </summary>
 public static class Shortcuts
 {
-    public static IReadOnlyList<(string Keys, string Action)> All =>
+    private static Shortcut S(string action, params string[][] alternatives) => new(action, alternatives);
+
+    public static IReadOnlyList<ShortcutGroup> Groups =>
     [
-        ("Ctrl+N", Strings.Mail_New),
-        ("Ctrl+R", Strings.Mail_Reply),
-        ("Ctrl+Shift+R", Strings.Mail_ReplyAll),
-        ("Ctrl+F", Strings.Mail_Forward),
-        ("Ctrl+D, Delete", Strings.Common_Delete),
-        ("Ctrl+Shift+V", Strings.Mail_Move),
-        ("Ctrl+Q", Strings.Mail_MarkRead),
-        ("Ctrl+U", Strings.Mail_MarkUnread),
-        ("Ctrl+E", Strings.Shortcuts_Search),
-        ("Ctrl+A", Strings.Shortcuts_SelectAll),
-        ("→ / ←", Strings.Shortcuts_Conversation),
-        ("Esc", Strings.Shortcuts_LeaveSelectMode),
-        ("Ctrl+Shift+I", Strings.Shortcuts_GoToInbox),
-        ("F9", Strings.Mail_SendReceive),
-        ("F5", Strings.Common_Refresh),
-        ("Ctrl+Enter, Ctrl+S", Strings.Shortcuts_SendDraft),
-        ("Ctrl+1", Strings.Shortcuts_GoToMail),
-        ("Ctrl+2", Strings.Shortcuts_GoToCalendar),
-        ("Ctrl+3", Strings.Shortcuts_GoToContacts),
-        ("Ctrl+N", Strings.Shortcuts_NewEvent),
+        new(Strings.Shortcuts_GroupNavigation,
+        [
+            S(Strings.Shortcuts_GoToMail, ["Ctrl", "1"]),
+            S(Strings.Shortcuts_GoToCalendar, ["Ctrl", "2"]),
+            S(Strings.Shortcuts_GoToContacts, ["Ctrl", "3"]),
+            S(Strings.Shortcuts_GoToInbox, ["Ctrl", "Shift", "I"]),
+        ]),
+        new(Strings.Nav_Mail,
+        [
+            S(Strings.Mail_New, ["Ctrl", "N"]),
+            S(Strings.Mail_Reply, ["Ctrl", "R"]),
+            S(Strings.Mail_ReplyAll, ["Ctrl", "Shift", "R"]),
+            S(Strings.Mail_Forward, ["Ctrl", "F"]),
+            S(Strings.Common_Delete, ["Ctrl", "D"], ["Delete"]),
+            S(Strings.Mail_Move, ["Ctrl", "Shift", "V"]),
+            S(Strings.Mail_MarkRead, ["Ctrl", "Q"]),
+            S(Strings.Mail_MarkUnread, ["Ctrl", "U"]),
+            S(Strings.Shortcuts_Search, ["Ctrl", "E"]),
+            S(Strings.Shortcuts_SelectAll, ["Ctrl", "A"]),
+            new(Strings.Shortcuts_Conversation, [["→"], ["←"]], "/"),
+            S(Strings.Shortcuts_LeaveSelectMode, ["Esc"]),
+            S(Strings.Mail_SendReceive, ["F9"]),
+            S(Strings.Common_Refresh, ["F5"]),
+        ]),
+        new(Strings.Shortcuts_GroupCompose,
+        [
+            S(Strings.Shortcuts_SendDraft, ["Ctrl", "Enter"], ["Ctrl", "S"]),
+        ]),
+        new(Strings.Nav_Calendar,
+        [
+            S(Strings.Shortcuts_NewEvent, ["Ctrl", "N"]),
+        ]),
     ];
 }

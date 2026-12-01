@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using CommunityToolkit.WinUI.Controls;
 using ExchangeMail.App.Helpers;
 using ExchangeMail.Core.Models;
 using ExchangeMail.ViewModels;
@@ -19,6 +20,10 @@ namespace ExchangeMail.App.Controls;
 public sealed partial class PersonCard : UserControl
 {
     private const double IndentStep = 14;
+    private const double LinkPadding = 4;
+
+    /// <summary>The flyout card's width (embedded in the Contacts page it takes the page's).</summary>
+    private static double CardWidth => 440 * Ui.TextScale;
 
     private readonly PersonCardViewModel _vm;
     private readonly Action<MailboxAddress>? _compose;
@@ -51,8 +56,8 @@ public sealed partial class PersonCard : UserControl
         }
         else
         {
-            // Wide enough for its four buttons on one line, at any interface text size.
-            _root.Width = 520 * Ui.TextScale;
+            // Wide enough for its three buttons on one line at the usual text size; larger text wraps them.
+            _root.Width = CardWidth;
             Content = new ScrollViewer { Content = _root, MaxHeight = 560, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 8, 0) };
         }
         _vm.PropertyChanged += OnChanged;
@@ -82,7 +87,7 @@ public sealed partial class PersonCard : UserControl
             return;
         }
 
-        if (_embedded) AddLine(_root, "\uE787", _vm.TodayStatus);
+        if (_embedded) AddPillLine(_root, "\uE787", _vm.TodayPill);
         else AddContactLines(person, address);
 
         if (person is null)
@@ -135,12 +140,19 @@ public sealed partial class PersonCard : UserControl
 
     private void AddHeader(DirectoryPerson? person, MailboxAddress? address)
     {
-        var picture = new PersonPicture { Width = 56, Height = 56, DisplayName = person?.DisplayName ?? address?.Display ?? "" };
+        var picture = new PersonPicture
+        {
+            Width = 56,
+            Height = 56,
+            DisplayName = person?.DisplayName ?? address?.Display ?? "",
+            Style = Ui.AvatarStyle(person?.Email ?? address?.Address ?? address?.Display),
+        };
         if (person?.Photo is { } photo) _ = SetPhotoAsync(picture, photo);
         var names = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
         names.Children.Add(Text(person?.DisplayName ?? address?.Display ?? "", 16 * Ui.TextScale, FontWeights.SemiBold, selectable: true));
-        if (_vm.Title.Length > 0) names.Children.Add(Secondary(_vm.Title));
-        if (person?.Company is { } company) names.Children.Add(Secondary(company));
+        // As the Contacts card: the title, then department and company together on one line.
+        if (_vm.Title.Length > 0) names.Children.Add(Text(_vm.Title, 14 * Ui.TextScale, FontWeights.Normal, wrap: true));
+        if (_vm.Organization.Length > 0) names.Children.Add(Secondary(_vm.Organization));
         var header = new Grid { ColumnSpacing = 12, ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition() } };
         header.Children.Add(picture);
         Grid.SetColumn(names, 1);
@@ -148,48 +160,122 @@ public sealed partial class PersonCard : UserControl
         _root.Children.Add(header);
     }
 
-    /// <summary>Today's status, the address, office and phones, and the Send email and Copy address buttons.</summary>
+    /// <summary>
+    /// Today's status, the address (with its copy button right beside it), office and phones (links that call, as on
+    /// the Contacts page), then Send email, Send file and Schedule meeting.
+    /// </summary>
     private void AddContactLines(DirectoryPerson? person, MailboxAddress? address)
     {
         var email = person?.Email ?? address?.Address;
+        var canWrite = !string.IsNullOrEmpty(email) && email.Contains('@');
         var lines = new StackPanel { Spacing = 6 };
-        AddLine(lines, "\uE787", _vm.TodayStatus);
-        AddLine(lines, "\uE715", email);
+        AddPillLine(lines, "\uE787", _vm.TodayPill);
+        if (canWrite) AddEmailLine(lines, email!);
+        else AddLine(lines, "\uE715", email);
         AddLine(lines, "\uE821", person?.Office);
-        AddLine(lines, "\uE717", person?.BusinessPhone);
-        AddLine(lines, "\uE8EA", person?.MobilePhone);
+        AddPhoneLine(lines, "\uE717", person?.BusinessPhone, Strings.Contacts_BusinessPhone);
+        AddPhoneLine(lines, "\uE8EA", person?.MobilePhone, Strings.Contacts_MobilePhone);
         if (lines.Children.Count > 0) _root.Children.Add(lines);
 
-        if (string.IsNullOrEmpty(email) || !email.Contains('@')) return;
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        if (_compose is not null)
-        {
-            var send = new Button { Content = Strings.Contacts_SendEmail, Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
-            send.Click += (_, _) => _compose(new MailboxAddress(person?.DisplayName ?? address?.Name, email));
-            actions.Children.Add(send);
-        }
+        if (!canWrite) return;
+        // Wraps to a second line rather than widening the card at a large text size.
+        var actions = new WrapPanel { HorizontalSpacing = 8, VerticalSpacing = 8 };
         var target = new MailboxAddress(person?.DisplayName ?? address?.Name, email);
-        if (_sendFile is not null)
+        if (_compose is not null) actions.Children.Add(ActionButton("\uE715", Strings.Contacts_SendEmail, () => _compose(target), accent: true));
+        if (_sendFile is not null) actions.Children.Add(ActionButton("\uE723", Strings.Person_SendFile, () => _sendFile(target)));
+        if (_schedule is not null) actions.Children.Add(ActionButton("\uE787", Strings.Person_ScheduleMeeting, () => _schedule(target)));
+        if (actions.Children.Count == 0) return;
+        _root.Children.Add(actions);
+    }
+
+    private static Button ActionButton(string glyph, string text, Action click, bool accent = false)
+    {
+        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        content.Children.Add(new FontIcon { Glyph = glyph, FontSize = 14 * Ui.TextScale });
+        content.Children.Add(new TextBlock { Text = text });
+        var button = new Button { Content = content };
+        if (accent) button.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
+        // Icon and text in a panel: the button's own name for screen readers.
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, text);
+        button.Click += (_, _) => click();
+        return button;
+    }
+
+    /// <summary>The address, with a copy button right beside it (not at the line's far end, where it reads as apart).</summary>
+    private void AddEmailLine(Panel lines, string email)
+    {
+        var row = new Grid { ColumnSpacing = 12, ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition() } };
+        row.Children.Add(new FontIcon { Glyph = "", FontSize = 16 * Ui.TextScale, VerticalAlignment = VerticalAlignment.Center, Style = Ui.AppStyle("SecondaryIconStyle") });
+        var value = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
+        var text = Text(email, 14 * Ui.TextScale, FontWeights.Normal, selectable: true);
+        text.VerticalAlignment = VerticalAlignment.Center;
+        // Room left for the icon column and the copy button; a longer address ends in "…".
+        text.MaxWidth = CardWidth - 80 * Ui.TextScale;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(text, $"{Strings.Common_Email}, {email}");
+        value.Children.Add(text);
+        value.Children.Add(CopyButton(email));
+        Grid.SetColumn(value, 1);
+        row.Children.Add(value);
+        lines.Children.Add(row);
+    }
+
+    /// <summary>Copies the address; for two seconds the icon turns into a check mark and the tooltip says it was copied.</summary>
+    private static Button CopyButton(string email)
+    {
+        var icon = new FontIcon { Glyph = "", FontSize = 13 * Ui.TextScale };
+        var button = new Button
         {
-            var file = new Button { Content = Strings.Person_SendFile };
-            file.Click += (_, _) => _sendFile(target);
-            actions.Children.Add(file);
-        }
-        if (_schedule is not null)
-        {
-            var meeting = new Button { Content = Strings.Person_ScheduleMeeting };
-            meeting.Click += (_, _) => _schedule(target);
-            actions.Children.Add(meeting);
-        }
-        var copy = new Button { Content = Strings.Person_CopyAddress };
-        copy.Click += (_, _) =>
+            Content = icon,
+            Padding = new Thickness(5, 3, 5, 3),
+            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            BorderThickness = new Thickness(0),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, Strings.Person_CopyAddress);
+        ToolTipService.SetToolTip(button, Strings.Person_CopyAddress);
+        button.Click += (_, _) =>
         {
             var package = new DataPackage();
             package.SetText(email);
             Clipboard.SetContent(package);
+
+            icon.Glyph = "";
+            ToolTipService.SetToolTip(button, Strings.Person_AddressCopied);
+            var peer = Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.FromElement(button)
+                       ?? Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.CreatePeerForElement(button);
+            peer?.RaiseNotificationEvent(Microsoft.UI.Xaml.Automation.Peers.AutomationNotificationKind.ActionCompleted,
+                Microsoft.UI.Xaml.Automation.Peers.AutomationNotificationProcessing.ImportantMostRecent, Strings.Person_AddressCopied, "PersonCardCopy");
+            var timer = button.DispatcherQueue.CreateTimer();
+            timer.Interval = TimeSpan.FromSeconds(2);
+            timer.IsRepeating = false;
+            timer.Tick += (_, _) =>
+            {
+                icon.Glyph = "";
+                ToolTipService.SetToolTip(button, Strings.Person_CopyAddress);
+            };
+            timer.Start();
         };
-        actions.Children.Add(copy);
-        _root.Children.Add(actions);
+        return button;
+    }
+
+    /// <summary>A phone number as a link that calls it (the phone app Windows offers), as on the Contacts page.</summary>
+    private static void AddPhoneLine(Panel lines, string glyph, string? number, string label)
+    {
+        if (ContactText.PhoneUri(number) is not { } uri)
+        {
+            AddLine(lines, glyph, number);
+            return;
+        }
+        var row = new Grid { ColumnSpacing = 12, ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition() } };
+        row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16 * Ui.TextScale, Style = Ui.AppStyle("SecondaryIconStyle") });
+        var link = new Microsoft.UI.Xaml.Documents.Hyperlink { NavigateUri = uri, UnderlineStyle = Microsoft.UI.Xaml.Documents.UnderlineStyle.None };
+        link.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = number });
+        var text = Text("", 14 * Ui.TextScale, FontWeights.Normal, selectable: true);
+        text.Inlines.Add(link);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(text, $"{label}, {number}");
+        Grid.SetColumn(text, 1);
+        row.Children.Add(text);
+        lines.Children.Add(row);
     }
     /// <summary>A distribution list's members; each opens its card in place (a nested list shows its own members).</summary>
     private void AddMembers()
@@ -204,7 +290,7 @@ public sealed partial class PersonCard : UserControl
         _root.Children.Add(Section(Loc.Format(Strings.Person_Members, list.TotalCount)));
         var members = new StackPanel { Spacing = 0 };
         foreach (var member in list.Members.OrderBy(m => !m.IsGroup).ThenBy(m => m.Address.Display, StringComparer.CurrentCultureIgnoreCase).Take(Shown))
-            members.Children.Add(Link(member.Address.Display, member.Address, 0, member.IsGroup ? "" : null));
+            members.Children.Add(Link(member.Address.Display, member.Address, 0, member.IsGroup));
         _root.Children.Add(members);
         var hidden = list.TotalCount - Math.Min(Shown, list.Members.Count);
         if (hidden > 0) _root.Children.Add(Secondary(Loc.Format(Strings.Person_MoreMembers, hidden)));
@@ -215,30 +301,38 @@ public sealed partial class PersonCard : UserControl
         var indent = level * IndentStep;
         if (isSelf)
         {
-            var self = new StackPanel { Margin = new Thickness(indent + 4, 4, 0, 4), Style = Ui.AppStyle("PersonCardSelfStyle") };
-            self.Children.Add(Text(p.DisplayName, 14 * Ui.TextScale, FontWeights.SemiBold));
-            if (p.JobTitle is { } title) self.Children.Add(Secondary(title));
+            var self = new StackPanel
+            {
+                Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(indent, 4, 0, 4), Style = Ui.AppStyle("PersonCardSelfStyle"),
+            };
+            var lines = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            lines.Children.Add(Text(p.DisplayName, 14 * Ui.TextScale, FontWeights.SemiBold));
+            if (p.JobTitle is { } title) lines.Children.Add(Secondary(title));
+            self.Children.Add(SmallPicture(p.DisplayName, p.Email, group: false));
+            self.Children.Add(lines);
             return self;
         }
         return Link(p.DisplayName + (p.JobTitle is { } t ? " · " + t : ""), new MailboxAddress(p.DisplayName, p.Email ?? ""), indent);
     }
 
-    /// <summary>A name that opens that person's card in place; <paramref name="glyph"/> marks it (e.g. a group).</summary>
-    private HyperlinkButton Link(string text, MailboxAddress target, double indent, string? glyph = null)
+    /// <summary>
+    /// A name that opens that person's card in place, after their initials in their color (as in the recipient boxes),
+    /// or the group picture for a distribution list.
+    /// </summary>
+    private HyperlinkButton Link(string text, MailboxAddress target, double indent, bool group = false)
     {
-        object content = new TextBlock { Text = text, TextTrimming = TextTrimming.CharacterEllipsis };
-        if (glyph is not null)
-        {
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-            row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 13 * Ui.TextScale });
-            row.Children.Add((TextBlock)content);
-            content = row;
-        }
+        // A grid, so a long name ends in "…" instead of running past the card's edge.
+        var content = new Grid { ColumnSpacing = 8, ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition() } };
+        content.Children.Add(SmallPicture(target.Display, target.Address, group));
+        var name = new TextBlock { Text = text, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+        Grid.SetColumn(name, 1);
+        content.Children.Add(name);
+        // The picture starts at the indent, level with the section heading; the padding (the hover area) reaches past it.
         var link = new HyperlinkButton
         {
             Content = content,
-            Padding = new Thickness(4, 2, 4, 2),
-            Margin = new Thickness(indent, 0, 0, 0),
+            Padding = new Thickness(LinkPadding, 2, LinkPadding, 2),
+            Margin = new Thickness(indent - LinkPadding, 0, 0, 0),
             HorizontalContentAlignment = HorizontalAlignment.Left,
         };
         link.Click += (_, _) =>
@@ -249,17 +343,48 @@ public sealed partial class PersonCard : UserControl
         return link;
     }
 
+    /// <summary>20 px initials (or group picture) beside a name; the name itself is what screen readers hear.</summary>
+    private static PersonPicture SmallPicture(string name, string? address, bool group)
+    {
+        var picture = new PersonPicture
+        {
+            Width = 20, Height = 20, DisplayName = name, IsGroup = group, VerticalAlignment = VerticalAlignment.Center,
+            Style = Ui.AvatarStyle(string.IsNullOrWhiteSpace(address) ? name : address),
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetAccessibilityView(picture, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
+        return picture;
+    }
+
     private static void AddLine(Panel lines, string glyph, string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return;
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-        row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 14 * Ui.TextScale, Opacity = 0.7 });
-        row.Children.Add(Text(value, 13 * Ui.TextScale, FontWeights.Normal, selectable: true));
+        // A grid, so a value longer than the card ends in "…" instead of running past its edge.
+        var row = new Grid { ColumnSpacing = 12, ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition() } };
+        row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16 * Ui.TextScale, Style = Ui.AppStyle("SecondaryIconStyle") });
+        var text = Text(value, 14 * Ui.TextScale, FontWeights.Normal, selectable: true);
+        Grid.SetColumn(text, 1);
+        row.Children.Add(text);
+        lines.Children.Add(row);
+    }
+
+    /// <summary>Today's free/busy as a pill in the colors of a meeting's attendance pills, beside the calendar icon.</summary>
+    private static void AddPillLine(Panel lines, string glyph, AttendancePill? pill)
+    {
+        if (pill is null) return;
+        var row = new Grid { ColumnSpacing = 12, ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition() } };
+        row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16 * Ui.TextScale, VerticalAlignment = VerticalAlignment.Center, Style = Ui.AppStyle("SecondaryIconStyle") });
+        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
+        content.Children.Add(new Microsoft.UI.Xaml.Shapes.Ellipse { VerticalAlignment = VerticalAlignment.Center, Style = Ui.AppStyle(pill.DotStyle) });
+        content.Children.Add(new TextBlock { Text = pill.Text, FontSize = 12 * Ui.TextScale, TextWrapping = TextWrapping.Wrap });
+        var badge = new Border { Child = content, HorizontalAlignment = HorizontalAlignment.Left, Style = Ui.AppStyle(pill.PillStyle) };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(badge, pill.Text);
+        Grid.SetColumn(badge, 1);
+        row.Children.Add(badge);
         lines.Children.Add(row);
     }
 
     private static TextBlock Section(string text) =>
-        new() { Text = text, FontWeight = FontWeights.SemiBold, FontSize = 13 * Ui.TextScale, Margin = new Thickness(0, 4, 0, 0) };
+        new() { Text = text, FontWeight = FontWeights.SemiBold, FontSize = 14 * Ui.TextScale, Margin = new Thickness(0, 4, 0, 0) };
 
     private static TextBlock Secondary(string text)
     {
@@ -292,4 +417,4 @@ public sealed partial class PersonCard : UserControl
             // An unreadable photo leaves the initials.
         }
     }
-}
+}
