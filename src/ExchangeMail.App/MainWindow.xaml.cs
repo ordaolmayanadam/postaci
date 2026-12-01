@@ -12,7 +12,9 @@ namespace ExchangeMail.App;
 public sealed partial class MainWindow : Window
 {
     public static string IconPath { get; } = Path.Combine(AppContext.BaseDirectory, "Assets", "Postaci.ico");
-    private static string UnreadIconPath { get; } = Path.Combine(AppContext.BaseDirectory, "Assets", "Postaci-unread.ico");
+    // The tray icon: monochrome, in the taskbar's light or dark variant (the window keeps the colored icon).
+    private static TrayIconSet TrayIcons { get; } = new(Asset("Tray-dark.ico"), Asset("Tray-dark-unread.ico"), Asset("Tray-light.ico"), Asset("Tray-light-unread.ico"));
+    private static string Asset(string name) => Path.Combine(AppContext.BaseDirectory, "Assets", name);
 
     // The package's name: "Postacı", or "Postacı Dev" for a debug build installed beside it.
     private static string DisplayName { get; } = Windows.ApplicationModel.Package.Current.DisplayName;
@@ -40,7 +42,7 @@ public sealed partial class MainWindow : Window
 
         try
         {
-            _tray = new TrayIcon(IconPath, UnreadIconPath, DisplayName);
+            _tray = new TrayIcon(TrayIcons, DisplayName);
             _tray.Clicked += (_, _) => BringToFront();
             _tray.MenuProvider = BuildTrayMenu;
         }
