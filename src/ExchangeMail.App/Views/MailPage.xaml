@@ -322,7 +322,7 @@
                                     Click="OnToggleConversation"
                                     Tag="{x:Bind}"
                                     ToolTipService.ToolTip="{h:L Key=Mail_ShowConversation}"
-                                    Visibility="{x:Bind CanExpand}">
+                                    Visibility="{x:Bind CanExpand, Mode=OneWay}">
                                     <FontIcon Glyph="{x:Bind ExpandGlyph, Mode=OneWay}" FontSize="10" />
                                 </Button>
                             </Grid>
@@ -334,9 +334,9 @@
                                 Height="32"
                                 Margin="0,2,10,0"
                                 VerticalAlignment="Top"
-                                Style="{x:Bind h:Ui.AvatarStyle(AvatarKey)}"
+                                Style="{x:Bind h:Ui.AvatarStyle(AvatarKey), Mode=OneWay}"
                                 AutomationProperties.AccessibilityView="Raw"
-                                DisplayName="{x:Bind AvatarName}" />
+                                DisplayName="{x:Bind AvatarName, Mode=OneWay}" />
                             <StackPanel Grid.Column="3" Spacing="2">
                                 <Grid ColumnSpacing="6">
                                     <Grid.ColumnDefinitions>
@@ -348,7 +348,7 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock
-                                        Text="{x:Bind Sender}"
+                                        Text="{x:Bind Sender, Mode=OneWay}"
                                         FontWeight="{x:Bind h:Ui.BoldIf(IsUnread), Mode=OneWay}"
                                         TextTrimming="CharacterEllipsis" />
                                     <!--  Color only where it says something: an invitation in the busy blue of the week view's events, importance red, attachments quiet.  -->
@@ -358,45 +358,45 @@
                                         FontSize="12"
                                         Foreground="{ThemeResource MeetingIconBrush}"
                                         ToolTipService.ToolTip="{h:L Key=Mail_Meeting}"
-                                        Visibility="{x:Bind IsMeeting}" />
+                                        Visibility="{x:Bind IsMeeting, Mode=OneWay}" />
                                     <FontIcon
                                         Grid.Column="2"
                                         Glyph="&#xE8C9;"
                                         FontSize="12"
                                         Foreground="{ThemeResource ImportanceBrush}"
                                         ToolTipService.ToolTip="{h:L Key=Mail_HighImportance}"
-                                        Visibility="{x:Bind IsHighImportance}" />
+                                        Visibility="{x:Bind IsHighImportance, Mode=OneWay}" />
                                     <FontIcon
                                         Grid.Column="3"
                                         Glyph="&#xE723;"
                                         FontSize="12"
                                         Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                                         ToolTipService.ToolTip="{h:L Key=Mail_HasAttachment}"
-                                        Visibility="{x:Bind HasAttachments}" />
+                                        Visibility="{x:Bind HasAttachments, Mode=OneWay}" />
                                     <!--  Number of messages in the conversation; in the accent color while some are unread.  -->
                                     <Border
                                         Grid.Column="4"
                                         VerticalAlignment="Center"
                                         Style="{x:Bind h:Ui.AppStyle(CountStyle), Mode=OneWay}"
-                                        Visibility="{x:Bind HasCount}">
-                                        <TextBlock Text="{x:Bind CountText}" Style="{x:Bind h:Ui.AppStyle(CountTextStyle), Mode=OneWay}" />
+                                        Visibility="{x:Bind HasCount, Mode=OneWay}">
+                                        <TextBlock Text="{x:Bind CountText, Mode=OneWay}" Style="{x:Bind h:Ui.AppStyle(CountTextStyle), Mode=OneWay}" />
                                     </Border>
                                     <TextBlock
                                         Grid.Column="5"
                                         VerticalAlignment="Center"
-                                        Text="{x:Bind DateText}"
+                                        Text="{x:Bind DateText, Mode=OneWay}"
                                         Style="{StaticResource CaptionTextBlockStyle}"
                                         Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 </Grid>
                                 <TextBlock
-                                    Text="{x:Bind Subject}"
+                                    Text="{x:Bind Subject, Mode=OneWay}"
                                     FontWeight="{x:Bind h:Ui.BoldIf(IsUnread), Mode=OneWay}"
                                     TextTrimming="CharacterEllipsis"
                                     Visibility="{x:Bind ShowSubject}" />
                                 <!--  Shown in OnMessageContainerContentChanging: not in the compact list.  -->
                                 <TextBlock
                                     x:Name="PreviewText"
-                                    Text="{x:Bind Preview}"
+                                    Text="{x:Bind Preview, Mode=OneWay}"
                                     MaxLines="1"
                                     Style="{StaticResource CaptionTextBlockStyle}"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"

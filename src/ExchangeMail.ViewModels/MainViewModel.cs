@@ -969,6 +969,7 @@ public sealed partial class MainViewModel : ObservableObject
             m => (m.Conversation?.ConversationId, m.Conversation?.LastDelivery ?? DateTimeOffset.MinValue));
 
         var added = 0;
+        var updated = new List<MessageItemViewModel>();
         var index = 0; // where the next conversation goes; everything before it is in place
         IsReorderingList = true;
         try
@@ -986,6 +987,7 @@ public sealed partial class MainViewModel : ObservableObject
                 if (!Unchanged(row.Conversation!, fresh))
                 {
                     row.UpdateConversation(ConversationRow(fresh, folder, newest, counts));
+                    updated.Add(row);
                     if (row.IsExpanded) opened.Add(row);
                 }
                 index = MoveWithMessages(row, index);
@@ -997,6 +999,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         // The list may have dropped the selection of rows it moved; it takes it back from here.
         OnPropertyChanged(nameof(SelectedItems));
+        if (updated.Count > 0) RowsUpdated?.Invoke(this, updated);
         _nextOffset += added;
         return added;
     }
@@ -1006,6 +1009,12 @@ public sealed partial class MainViewModel : ObservableObject
     /// reports are not the user's and are ignored (the selection is shown again afterwards).
     /// </summary>
     public bool IsReorderingList { get; private set; }
+
+    /// <summary>
+    /// Rows brought up to date in place by the background check. Their bound text follows on its own; what the view
+    /// sets on a row itself (the sender's photo, whether the preview shows) is set again.
+    /// </summary>
+    public event EventHandler<IReadOnlyList<MessageItemViewModel>>? RowsUpdated;
 
     /// <summary>Moves a conversation row and the messages opened under it to <paramref name="index"/>; returns the index after them.</summary>
     private int MoveWithMessages(MessageItemViewModel row, int index)

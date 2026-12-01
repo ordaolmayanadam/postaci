@@ -145,6 +145,14 @@ public sealed partial class MailPage : Page
         ViewModel = vm;
         ViewModel.ConfirmAsync = (title, message) => Dialogs.ConfirmAsync(XamlRoot, title, message);
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+        ViewModel.RowsUpdated += (_, rows) =>
+        {
+            foreach (var item in rows)
+            {
+                if (MessageList.ContainerFromItem(item) is ListViewItem { ContentTemplateRoot: Grid row } container)
+                    _ = ShowMessageRowAsync(container, row, item);
+            }
+        };
         UpdateListSkeleton();
         Bindings.Update();
         _ = ShowAccountPictureAsync();
