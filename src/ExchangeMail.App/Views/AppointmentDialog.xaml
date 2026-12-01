@@ -27,8 +27,12 @@
         Four groups, twice as far apart as the fields in them (the Margin on each group's first field): what and where;
         when, all day and repeating; who; reminder, free/busy and description.
     -->
-    <!--  The scroll bar sits in the dialog's own margin, so the fields end on the same line as the buttons.  -->
-    <ScrollViewer MaxHeight="600" Margin="0,0,-12,0" VerticalScrollBarVisibility="Auto">
+    <!--
+        No height of its own: the dialog is at most 756 px tall (with the title, margins and buttons), and a fixed height
+        cut the last row off below the buttons, out of reach; this way the form scrolls within whatever the dialog gets.
+        The scroll bar sits in the dialog's own margin, so the fields end on the same line as the buttons.
+    -->
+    <ScrollViewer Margin="0,0,-12,0" VerticalScrollBarVisibility="Auto">
         <StackPanel Width="560" Padding="0,0,12,0" Spacing="12">
             <InfoBar
                 x:Name="SeriesBar"

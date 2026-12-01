@@ -11,10 +11,11 @@
     PrimaryButtonClick="OnPrimaryButtonClick"
     PrimaryButtonText="{h:L Key=Common_Save}">
     <!--
-        The scroll bar sits in the dialog's own margin (the negative right margin), so the fields end on the same line
-        as the buttons below them.
+        No height of its own, so the form scrolls within the height the dialog gets (at most 756 px with its title and
+        buttons). The scroll bar sits in the dialog's own margin (the negative right margin), so the fields end on the
+        same line as the buttons below them.
     -->
-    <ScrollViewer MaxHeight="600" Margin="0,0,-12,0" VerticalScrollBarVisibility="Auto">
+    <ScrollViewer Margin="0,0,-12,0" VerticalScrollBarVisibility="Auto">
         <!--
             Three groups, further apart than the fields within them: the name, the ways to reach the person, the work.
             The error sits outside them so that, while hidden, it adds no spacing.
