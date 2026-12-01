@@ -200,6 +200,10 @@
             </Style>
 
             <!--  The person a card is about, in its organization chain.  -->
+            <!--  The line beside an opened conversation's messages in the message list: quiet, a structure mark.  -->
+            <Style x:Key="ConversationLineStyle" TargetType="Rectangle">
+                <Setter Property="Fill" Value="{ThemeResource ControlStrongStrokeColorDisabledBrush}" />
+            </Style>
             <Style x:Key="PersonCardSelfStyle" TargetType="StackPanel">
                 <Setter Property="BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}" />
                 <Setter Property="BorderThickness" Value="2,0,0,0" />

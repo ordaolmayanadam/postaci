@@ -75,7 +75,9 @@ public sealed partial class MailPage : Page
     private async Task ShowMessageRowAsync(SelectorItem container, Grid row, MessageItemViewModel item)
     {
         var preferences = App.Preferences;
-        row.Padding = preferences.CompactMessageList ? new Thickness(0, 4, 0, 4) : new Thickness(0, 8, 0, 8);
+        // On the row's content, not the root: the conversation line beside it spans the whole row.
+        if (row.FindName("RowContent") is Grid content)
+            content.Padding = preferences.CompactMessageList ? new Thickness(0, 4, 0, 4) : new Thickness(0, 8, 0, 8);
         if (row.FindName("PreviewArea") is FrameworkElement preview)
             preview.Visibility = !preferences.CompactMessageList && item.HasPreview ? Visibility.Visible : Visibility.Collapsed;
         if (row.FindName("Avatar") is not PersonPicture avatar) return;

@@ -295,7 +295,19 @@
                             instead of ColumnSpacing: a hidden chevron column then leaves no gap, and the unread dot no shift.
                             Unread is a dot by the sender's line, not a bar at the edge, which the selection indicator already uses.
                         -->
-                        <Grid Margin="{x:Bind h:Ui.LeftMargin(IndentWidth)}" Padding="0,8">
+                        <!--
+                            An opened conversation's messages have a thin line on their left, under the chevron, from the
+                            first to the last: where it ends, the conversation ends (as the manager chain on a person card).
+                            It spans each message row's whole height, so the rows' lines join into one.
+                        -->
+                        <Grid>
+                        <Rectangle
+                            Width="2"
+                            Margin="22,0,0,0"
+                            HorizontalAlignment="Left"
+                            Style="{StaticResource ConversationLineStyle}"
+                            Visibility="{x:Bind IsChild}" />
+                        <Grid x:Name="RowContent" Margin="{x:Bind h:Ui.LeftMargin(IndentWidth)}" Padding="0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="13" />
                                 <ColumnDefinition Width="Auto" />
@@ -411,6 +423,7 @@
                                         Visibility="{x:Bind h:Ui.VisibleIfNot(IsExpanded), Mode=OneWay}" />
                                 </Border>
                             </StackPanel>
+                        </Grid>
                         </Grid>
                     </DataTemplate>
                 </ListView.ItemTemplate>
