@@ -268,6 +268,9 @@
   <data name="Calendar_OrganizerFormat" xml:space="preserve">
     <value>Organizer: {0}</value>
   </data>
+  <data name="Calendar_OrganizerRole" xml:space="preserve">
+    <value>organizer</value>
+  </data>
   <data name="Calendar_Previous" xml:space="preserve">
     <value>Previous</value>
   </data>
@@ -324,6 +327,12 @@
   </data>
   <data name="Calendar_WholeSeries" xml:space="preserve">
     <value>The whole series</value>
+  </data>
+  <data name="Calendar_YouRole" xml:space="preserve">
+    <value>you</value>
+  </data>
+  <data name="Calendar_YourResponse" xml:space="preserve">
+    <value>Your response:</value>
   </data>
   <data name="Common_Cancel" xml:space="preserve">
     <value>Cancel</value>

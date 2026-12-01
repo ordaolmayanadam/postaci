@@ -13,22 +13,35 @@ public sealed record AttendancePill(AttendanceKind Kind, string Text)
     public string DotStyle => $"Attendance{Kind}DotStyle";
 }
 
-/// <summary>An attendee in a meeting's details: the name after a dot in the color of their answer.</summary>
-public sealed record AttendeeMark(string Name, AttendanceKind Kind, string Answer)
+/// <summary>
+/// An attendee in a meeting's details: the name after a dot in the color of their answer, then a faint role
+/// ("düzenleyen", "siz") when there is one.
+/// </summary>
+public sealed record AttendeeMark(string Name, AttendanceKind Kind, string Answer, string Role = "")
 {
     public string DotStyle => $"Attendance{Kind}DotStyle";
+    public bool HasRole => Role.Length > 0;
 
-    /// <summary>"Elif Kaya, Kabul edildi": what screen readers say instead of the dot's color.</summary>
-    public string AccessibleName => Answer.Length == 0 ? Name : $"{Name}, {Answer}";
+    /// <summary>"Elif Kaya, düzenleyen, Kabul edildi": what screen readers say instead of the dot's color.</summary>
+    public string AccessibleName => AccessibleText.Join(Name, Role.Length == 0 ? null : Role, Answer.Length == 0 ? null : Answer);
 
-    public static IReadOnlyList<AttendeeMark> From(IEnumerable<Attendee> attendees) => attendees.Select(a => a.Response switch
+    /// <param name="selfAddress">The signed-in user's address, whose row says "siz".</param>
+    public static IReadOnlyList<AttendeeMark> From(IEnumerable<Attendee> attendees, string? selfAddress = null) => attendees.Select(a =>
     {
-        ResponseType.Accept => new AttendeeMark(a.Mailbox.Display, AttendanceKind.Accepted, Strings.Response_Accepted),
-        ResponseType.Tentative => new AttendeeMark(a.Mailbox.Display, AttendanceKind.Tentative, Strings.Response_Tentative),
-        ResponseType.Decline => new AttendeeMark(a.Mailbox.Display, AttendanceKind.Declined, Strings.Response_Declined),
-        // The organizer goes as accepted; the rest have not answered.
-        ResponseType.Organizer => new AttendeeMark(a.Mailbox.Display, AttendanceKind.Accepted, ""),
-        _ => new AttendeeMark(a.Mailbox.Display, AttendanceKind.NoResponse, Strings.Response_NotResponded),
+        var roles = new List<string>();
+        if (a.Response == ResponseType.Organizer) roles.Add(Strings.Calendar_OrganizerRole);
+        if (!string.IsNullOrEmpty(selfAddress) && string.Equals(a.Mailbox.Address, selfAddress, StringComparison.OrdinalIgnoreCase))
+            roles.Add(Strings.Calendar_YouRole);
+        var role = string.Join(" · ", roles);
+        return a.Response switch
+        {
+            ResponseType.Accept => new AttendeeMark(a.Mailbox.Display, AttendanceKind.Accepted, Strings.Response_Accepted, role),
+            ResponseType.Tentative => new AttendeeMark(a.Mailbox.Display, AttendanceKind.Tentative, Strings.Response_Tentative, role),
+            ResponseType.Decline => new AttendeeMark(a.Mailbox.Display, AttendanceKind.Declined, Strings.Response_Declined, role),
+            // The organizer goes as accepted; the rest have not answered.
+            ResponseType.Organizer => new AttendeeMark(a.Mailbox.Display, AttendanceKind.Accepted, "", role),
+            _ => new AttendeeMark(a.Mailbox.Display, AttendanceKind.NoResponse, Strings.Response_NotResponded, role),
+        };
     }).ToList();
 }
 

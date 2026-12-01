@@ -16,8 +16,20 @@
             <StackPanel AutomationProperties.Name="{x:Bind AccessibleName}" Orientation="Horizontal" Spacing="6">
                 <Ellipse VerticalAlignment="Center" Style="{x:Bind h:Ui.AppStyle(DotStyle)}" />
                 <TextBlock Text="{x:Bind Name}" Style="{StaticResource CaptionTextBlockStyle}" />
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind Role}"
+                    Visibility="{x:Bind HasRole}" />
             </StackPanel>
         </DataTemplate>
+        <!--  An answer in the details' toolbar: frameless like the bar's buttons until pressed (then the theme's checked fill).  -->
+        <Style x:Key="ResponseToggleStyle" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
         <ItemsPanelTemplate x:Key="AttendeeMarksPanel">
             <toolkit:WrapPanel HorizontalSpacing="14" VerticalSpacing="4" />
         </ItemsPanelTemplate>
@@ -300,17 +312,56 @@
                     Label="{h:L Key=Meeting_Join}"
                     ToolTipService.ToolTip="{x:Bind ViewModel.Detail.JoinTooltip, Mode=OneWay, FallbackValue=''}"
                     Visibility="{x:Bind ViewModel.Detail.HasJoinUrl, Mode=OneWay, FallbackValue=Collapsed}" />
-                <!--  Event buttons appear with an event; a bar of disabled buttons over an empty pane is clutter.  -->
-                <AppBarButton Icon="Edit" Label="{h:L Key=Common_Edit}" Command="{x:Bind ViewModel.EditCommand}" Visibility="{x:Bind ViewModel.HasDetail, Mode=OneWay}" />
-                <AppBarButton Icon="Accept" Label="{h:L Key=Meeting_Accept}" Command="{x:Bind ViewModel.RespondCommand}" CommandParameter="Accept" Visibility="{x:Bind ViewModel.HasDetail, Mode=OneWay}" />
-                <AppBarButton Label="{h:L Key=Response_Tentative}" Command="{x:Bind ViewModel.RespondCommand}" CommandParameter="Tentative" Visibility="{x:Bind ViewModel.HasDetail, Mode=OneWay}">
-                    <AppBarButton.Icon>
-                        <FontIcon Glyph="&#xE9CE;" />
-                    </AppBarButton.Icon>
-                </AppBarButton>
-                <AppBarButton Icon="Cancel" Label="{h:L Key=Meeting_Decline}" Command="{x:Bind ViewModel.RespondCommand}" CommandParameter="Decline" Visibility="{x:Bind ViewModel.HasDetail, Mode=OneWay}" />
-                <AppBarSeparator Visibility="{x:Bind ViewModel.HasDetail, Mode=OneWay}" />
-                <AppBarButton Icon="Delete" Label="{h:L Key=Calendar_DeleteOrCancel}" Command="{x:Bind ViewModel.DeleteCommand}" Visibility="{x:Bind ViewModel.HasDetail, Mode=OneWay}" />
+                <!--
+                    Only what applies to the event: Edit and Delete for your own events and meetings you organize, the
+                    answers for meetings you are invited to, with the answer you gave pressed. A bar of disabled
+                    buttons is clutter.
+                -->
+                <AppBarButton Icon="Edit" Label="{h:L Key=Common_Edit}" Command="{x:Bind ViewModel.EditCommand}" Visibility="{x:Bind ViewModel.Detail.CanEdit, Mode=OneWay, FallbackValue=Collapsed}" />
+                <!--
+                    The answers as plain toggle buttons beside a label, the one you gave pressed. (Bar toggle buttons,
+                    restyled by the bar as they first appear, drew an answer that was already given unpressed.)
+                -->
+                <AppBarElementContainer VerticalContentAlignment="Center" IsTabStop="False" Visibility="{x:Bind ViewModel.Detail.CanRespond, Mode=OneWay, FallbackValue=Collapsed}">
+                    <StackPanel Margin="8,0,4,0" Orientation="Horizontal" Spacing="4">
+                        <TextBlock Margin="4,0" VerticalAlignment="Center" Text="{h:L Key=Calendar_YourResponse}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <ToggleButton
+                            AutomationProperties.Name="{h:L Key=Meeting_Accept}"
+                            Command="{x:Bind ViewModel.RespondCommand}"
+                            CommandParameter="Accept"
+                            IsChecked="{x:Bind ViewModel.Detail.IsAccepted, Mode=OneWay, FallbackValue=False}"
+                            Style="{StaticResource ResponseToggleStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon FontSize="14" Glyph="&#xE73E;" />
+                                <TextBlock Text="{h:L Key=Meeting_Accept}" />
+                            </StackPanel>
+                        </ToggleButton>
+                        <ToggleButton
+                            AutomationProperties.Name="{h:L Key=Response_Tentative}"
+                            Command="{x:Bind ViewModel.RespondCommand}"
+                            CommandParameter="Tentative"
+                            IsChecked="{x:Bind ViewModel.Detail.IsTentative, Mode=OneWay, FallbackValue=False}"
+                            Style="{StaticResource ResponseToggleStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon FontSize="14" Glyph="&#xE9CE;" />
+                                <TextBlock Text="{h:L Key=Response_Tentative}" />
+                            </StackPanel>
+                        </ToggleButton>
+                        <ToggleButton
+                            AutomationProperties.Name="{h:L Key=Meeting_Decline}"
+                            Command="{x:Bind ViewModel.RespondCommand}"
+                            CommandParameter="Decline"
+                            IsChecked="{x:Bind ViewModel.Detail.IsDeclined, Mode=OneWay, FallbackValue=False}"
+                            Style="{StaticResource ResponseToggleStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon FontSize="14" Glyph="&#xE711;" />
+                                <TextBlock Text="{h:L Key=Meeting_Decline}" />
+                            </StackPanel>
+                        </ToggleButton>
+                    </StackPanel>
+                </AppBarElementContainer>
+                <AppBarSeparator Visibility="{x:Bind ViewModel.Detail.ShowToolbarSeparator, Mode=OneWay, FallbackValue=Collapsed}" />
+                <AppBarButton Icon="Delete" Label="{h:L Key=Calendar_DeleteOrCancel}" Command="{x:Bind ViewModel.DeleteCommand}" Visibility="{x:Bind ViewModel.Detail.CanDelete, Mode=OneWay, FallbackValue=Collapsed}" />
             </CommandBar>
 
             <StackPanel
@@ -345,14 +396,73 @@
                         Style="{StaticResource SubtitleTextBlockStyle}"
                         IsTextSelectionEnabled="True"
                         TextWrapping="Wrap" />
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon Glyph="&#xE823;" FontSize="14" />
-                        <TextBlock Text="{x:Bind ViewModel.Detail.WhenText, Mode=OneWay}" TextWrapping="Wrap" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.Detail.HasLocation, Mode=OneWay, FallbackValue=Collapsed}">
-                        <FontIcon Glyph="&#xE707;" FontSize="14" />
-                        <TextBlock Text="{x:Bind ViewModel.Detail.Location, Mode=OneWay}" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
-                    </StackPanel>
+                    <!--  As the invitation band in the reading pane: a small calendar page, when and how long, then where and who organizes it.  -->
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border
+                            Width="44"
+                            VerticalAlignment="Top"
+                            AutomationProperties.AccessibilityView="Raw"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6">
+                            <StackPanel>
+                                <Border Padding="0,2" Background="{ThemeResource AccentFillColorDefaultBrush}" CornerRadius="5,5,0,0">
+                                    <TextBlock
+                                        HorizontalAlignment="Center"
+                                        FontSize="10"
+                                        FontWeight="SemiBold"
+                                        Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                                        Text="{x:Bind ViewModel.Detail.MonthText, Mode=OneWay, FallbackValue=''}" />
+                                </Border>
+                                <TextBlock
+                                    Margin="0,0,0,3"
+                                    HorizontalAlignment="Center"
+                                    FontSize="19"
+                                    FontWeight="SemiBold"
+                                    Text="{x:Bind ViewModel.Detail.DayText, Mode=OneWay, FallbackValue=''}" />
+                            </StackPanel>
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                            <toolkit:WrapPanel HorizontalSpacing="8" VerticalSpacing="2">
+                                <TextBlock TextWrapping="Wrap">
+                                    <Run FontWeight="SemiBold" Text="{x:Bind ViewModel.Detail.WhenText, Mode=OneWay, FallbackValue=''}" />
+                                    <Run Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.Detail.DurationText, Mode=OneWay, FallbackValue=''}" />
+                                </TextBlock>
+                                <Border
+                                    Padding="8,1"
+                                    VerticalAlignment="Center"
+                                    Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                    CornerRadius="10"
+                                    Visibility="{x:Bind ViewModel.Detail.HasRelativeDay, Mode=OneWay, FallbackValue=Collapsed}">
+                                    <TextBlock FontWeight="SemiBold" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind ViewModel.Detail.RelativeDayText, Mode=OneWay, FallbackValue=''}" />
+                                </Border>
+                            </toolkit:WrapPanel>
+                            <TextBlock
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                IsTextSelectionEnabled="True"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind ViewModel.Detail.PlaceText, Mode=OneWay, FallbackValue=''}"
+                                TextWrapping="Wrap"
+                                Visibility="{x:Bind ViewModel.Detail.HasPlace, Mode=OneWay, FallbackValue=Collapsed}" />
+                        </StackPanel>
+                    </Grid>
+                    <!--  A meeting still waiting for your answer: is the time free in the calendar.  -->
+                    <Grid ColumnSpacing="8" Visibility="{x:Bind ViewModel.Detail.HasStatus, Mode=OneWay, FallbackValue=Collapsed}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Ellipse VerticalAlignment="Center" Style="{x:Bind h:Ui.AppStyle(ViewModel.Detail.Status.StatusDotStyle), Mode=OneWay}" />
+                        <TextBlock Grid.Column="1" TextWrapping="Wrap">
+                            <Run Text="{x:Bind ViewModel.Detail.Status.StatusText, Mode=OneWay, FallbackValue=''}" />
+                            <Run FontWeight="SemiBold" Text="{x:Bind ViewModel.Detail.Status.ConflictSubject, Mode=OneWay, FallbackValue=''}" /><Run Text="{x:Bind ViewModel.Detail.Status.ConflictDetail, Mode=OneWay, FallbackValue=''}" />
+                        </TextBlock>
+                    </Grid>
                     <!--
                         Getting ready, in one card as on the contacts page: who is coming, the messages that belong to
                         the meeting, the invitation's files, with a line between the parts that are there.
@@ -363,24 +473,11 @@
                         Visibility="{x:Bind ViewModel.Detail.HasPrepCard, Mode=OneWay, FallbackValue=Collapsed}">
                         <StackPanel Spacing="12">
                             <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.Detail.HasPeople, Mode=OneWay, FallbackValue=Collapsed}">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Text="{h:L Key=Prep_Attendance}" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                                    <TextBlock
-                                        VerticalAlignment="Bottom"
-                                        Text="{x:Bind ViewModel.Detail.ResponseText, Mode=OneWay}"
-                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                        Visibility="{x:Bind ViewModel.Detail.HasResponse, Mode=OneWay, FallbackValue=Collapsed}" />
-                                </StackPanel>
-                                <TextBlock
-                                    Text="{x:Bind ViewModel.Detail.OrganizerText, Mode=OneWay}"
-                                    Style="{StaticResource CaptionTextBlockStyle}"
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    TextWrapping="Wrap"
-                                    Visibility="{x:Bind ViewModel.Detail.ShowOrganizer, Mode=OneWay, FallbackValue=Collapsed}" />
-                                <!--  The pills wrap onto a second line in a narrow pane.  -->
+                                <!--  The title with the counts beside it (your own answer is in the toolbar); the pills wrap in a narrow pane.  -->
+                                <toolkit:WrapPanel HorizontalSpacing="8" VerticalSpacing="6">
+                                    <TextBlock VerticalAlignment="Center" Text="{h:L Key=Calendar_AttendeesLabel}" Style="{StaticResource BodyStrongTextBlockStyle}" />
                                 <ItemsControl
-                                    Margin="0,4"
+                                    VerticalAlignment="Center"
                                     IsTabStop="False"
                                     ItemsSource="{x:Bind ViewModel.Detail.AttendancePills, Mode=OneWay}"
                                     Visibility="{x:Bind ViewModel.Detail.HasAttendance, Mode=OneWay, FallbackValue=Collapsed}">
@@ -400,15 +497,18 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+                                </toolkit:WrapPanel>
                                 <TextBlock
                                     Text="{x:Bind ViewModel.Detail.PendingText, Mode=OneWay, FallbackValue=''}"
                                     Style="{StaticResource CaptionTextBlockStyle}"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                     TextWrapping="Wrap"
                                     Visibility="{x:Bind ViewModel.Detail.HasPending, Mode=OneWay, FallbackValue=Collapsed}" />
-                                <!--  Each attendee after a dot in the color of their answer (the pills' colors); the names wrap.  -->
+                                <!--
+                                    Each attendee after a dot in the color of their answer (the pills' colors), the organizer
+                                    first; the names wrap.
+                                -->
                                 <StackPanel Margin="0,4,0,0" Spacing="4" Visibility="{x:Bind ViewModel.Detail.HasAttendees, Mode=OneWay, FallbackValue=Collapsed}">
-                                    <TextBlock Text="{h:L Key=Calendar_AttendeesLabel}" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" />
                                     <ItemsControl
                                         AutomationProperties.Name="{h:L Key=Calendar_AttendeesLabel}"
                                         IsTabStop="False"

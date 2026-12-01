@@ -342,7 +342,10 @@ public sealed partial class CalendarViewModel : ObservableObject
 
     private CalendarDetailViewModel DetailOf(CalendarEventDetail detail, bool isSeries = false) =>
         new(detail, _session.Preferences.AlwaysShowRemoteImages, isSeries,
-            MeetingLink.Find(detail.JoinUrl, detail.Event.Location, detail.Body, MeetingLink.ParseHosts(_session.Preferences.MeetingHosts)));
+            MeetingLink.Find(detail.JoinUrl, detail.Event.Location, detail.Body, MeetingLink.ParseHosts(_session.Preferences.MeetingHosts)),
+            _session.Account.Email,
+            // From the events already listed: the selected one is among them, and so is whatever overlaps it.
+            isSeries ? null : TimeStatus.Of(Events.Select(e => e.Event), detail.Event.Start, detail.Event.End, detail.Event));
 
     /// <summary>Shows a meeting (from a reminder's Prepare button): goes to its day and selects it.</summary>
     public async Task ShowEventAsync(string itemId, DateTimeOffset start)
@@ -565,6 +568,12 @@ public sealed partial class CalendarViewModel : ObservableObject
     private async Task RespondAsync(string? response)
     {
         if (Detail is not { } detail || !Enum.TryParse<MeetingResponse>(response, out var kind)) return;
+        // The answer already given: nothing to send. Its button stays pressed (a click toggled it in the view).
+        if (Answered(detail.Event.MyResponse) == kind)
+        {
+            OnPropertyChanged(nameof(Detail));
+            return;
+        }
         try
         {
             await _session.Client.RespondToMeetingAsync(detail.Event.ItemId, kind);
@@ -579,8 +588,17 @@ public sealed partial class CalendarViewModel : ObservableObject
         catch (EwsException ex)
         {
             ErrorMessage = Loc.Format(Strings.Meeting_ResponseFailed, ex.Message);
+            OnPropertyChanged(nameof(Detail)); // the buttons show the answer that still holds
         }
     }
+
+    private static MeetingResponse? Answered(ResponseType response) => response switch
+    {
+        ResponseType.Accept => MeetingResponse.Accept,
+        ResponseType.Tentative => MeetingResponse.Tentative,
+        ResponseType.Decline => MeetingResponse.Decline,
+        _ => null,
+    };
 }
 
 /// <summary>A day of the list view: its name and its events.</summary>
@@ -637,7 +655,10 @@ public sealed class CalendarEntryViewModel(CalendarEvent e, DateTime day)
     public StatusKind Status => StatusKinds.Of(Event.FreeBusy, Event.IsCancelled);
 }
 
-public sealed partial class CalendarDetailViewModel(CalendarEventDetail detail, bool allowRemoteContent, bool isSeries = false, string? joinUrl = null)
+/// <param name="selfAddress">The signed-in user's address: their row among the attendees says "siz".</param>
+/// <param name="status">Whether the time is free in the calendar: shown for a meeting still waiting for an answer.</param>
+public sealed partial class CalendarDetailViewModel(CalendarEventDetail detail, bool allowRemoteContent, bool isSeries = false, string? joinUrl = null,
+    string? selfAddress = null, TimeStatus? status = null)
     : ObservableObject
 {
     public CalendarEventDetail Source => detail;
@@ -653,29 +674,41 @@ public sealed partial class CalendarDetailViewModel(CalendarEventDetail detail, 
     public bool CanEdit => IsOrganizer && !Event.IsCancelled;
     public string Subject => string.IsNullOrWhiteSpace(Event.Subject) ? Strings.Common_NoSubject : Event.Subject;
 
-    public string WhenText
-    {
-        get
-        {
-            var culture = CultureInfo.CurrentCulture;
-            var start = Event.Start.ToLocalTime();
-            var end = Event.End.ToLocalTime();
-            if (Event.IsAllDay)
-            {
-                var firstDay = start.Date;
-                var lastDay = end.Date.AddDays(-1);
-                return lastDay <= firstDay
-                    ? firstDay.ToString("D", culture) + " · " + Strings.Calendar_AllDay
-                    : $"{MailFormat.DayMonth(firstDay)} – {lastDay.ToString("D", culture)} · {Strings.Calendar_AllDay}";
-            }
-            return start.Date == end.Date
-                ? $"{start.ToString("D", culture)} · {start.ToString("t", culture)} – {end.ToString("t", culture)}"
-                : $"{start.ToString("f", culture)} – {end.ToString("f", culture)}";
-        }
-    }
+    // The header reads as the invitation band in the reading pane does: a small calendar page, the day and times with
+    // the length (and "Yarın" beside them), then where and who organizes it.
+
+    public string MonthText => MeetingText.Month(Event.Start);
+    public string DayText => MeetingText.Day(Event.Start);
+    public string WhenText => MeetingText.When(Event.Start, Event.End, Event.IsAllDay);
+    public string DurationText => MeetingText.Duration(Event.Start, Event.End, Event.IsAllDay);
+    public string RelativeDayText => MeetingText.RelativeDay(Event.Start);
+    public bool HasRelativeDay => RelativeDayText.Length > 0;
 
     public string Location => Event.Location;
     public bool HasLocation => !string.IsNullOrWhiteSpace(Event.Location);
+
+    /// <summary>"Ana Depo · Düzenleyen: Burak Şahin"; "… · Düzenleyen sizsiniz" for your own meeting; the place alone otherwise.</summary>
+    public string PlaceText => string.Join(" · ", new[]
+    {
+        HasLocation ? Event.Location.Trim() : null,
+        !Event.IsMeeting ? null
+            : Event.MyResponse == ResponseType.Organizer ? Strings.Response_Organizer
+            : Event.Organizer is { } o ? Loc.Format(Strings.Calendar_OrganizerFormat, o.Display) : null,
+    }.OfType<string>());
+
+    public bool HasPlace => PlaceText.Length > 0;
+
+    /// <summary>Your answer, shown pressed in the toolbar.</summary>
+    public bool IsAccepted => Event.MyResponse == ResponseType.Accept;
+    public bool IsTentative => Event.MyResponse == ResponseType.Tentative;
+    public bool IsDeclined => Event.MyResponse == ResponseType.Decline;
+
+    /// <summary>Whether the time is free in the calendar, for a meeting still waiting for your answer.</summary>
+    public TimeStatus? Status => CanRespond && Event.MyResponse is ResponseType.NoResponseReceived or ResponseType.Unknown ? status : null;
+    public bool HasStatus => Status is not null;
+
+    /// <summary>A line between the answers and Delete, when both are there.</summary>
+    public bool ShowToolbarSeparator => CanRespond && CanDelete;
     public string OrganizerText => Event.Organizer is { } o ? Loc.Format(Strings.Calendar_OrganizerFormat, o.Display) : "";
     public bool IsOrganizer => Event.MyResponse == ResponseType.Organizer || !Event.IsMeeting;
     public string ResponseText => CalendarFormat.Response(Event);
@@ -684,10 +717,28 @@ public sealed partial class CalendarDetailViewModel(CalendarEventDetail detail, 
     /// <summary>"Organizer: …" unless that is you, which the response already says ("You are the organizer").</summary>
     public bool ShowOrganizer => Event.Organizer is not null && Event.MyResponse != ResponseType.Organizer;
 
-    public IReadOnlyList<AttendeeMark> AttendeeMarks => AttendeeMark.From(detail.RequiredAttendees);
-    public IReadOnlyList<AttendeeMark> OptionalAttendeeMarks => AttendeeMark.From(detail.OptionalAttendees);
-    public bool HasAttendees => detail.RequiredAttendees.Count > 0;
-    public bool HasOptionalAttendees => detail.OptionalAttendees.Count > 0;
+    /// <summary>
+    /// Who is coming: the organizer first (marked so), then the attendees, yours marked "siz". The organizer is listed
+    /// once, whether or not Exchange lists them among the attendees too.
+    /// </summary>
+    public IReadOnlyList<AttendeeMark> AttendeeMarks
+    {
+        get
+        {
+            var organizer = Event.IsMeeting ? Event.Organizer : null;
+            var people = new List<Attendee>();
+            if (organizer is not null) people.Add(new Attendee(organizer, ResponseType.Organizer));
+            people.AddRange(detail.RequiredAttendees.Where(a => !IsTheOrganizer(a)));
+            return AttendeeMark.From(people, selfAddress);
+        }
+    }
+
+    public IReadOnlyList<AttendeeMark> OptionalAttendeeMarks => AttendeeMark.From(detail.OptionalAttendees.Where(a => !IsTheOrganizer(a)), selfAddress);
+    public bool HasAttendees => AttendeeMarks.Count > 0;
+    public bool HasOptionalAttendees => OptionalAttendeeMarks.Count > 0;
+
+    private bool IsTheOrganizer(Attendee a) => Event.Organizer is { } o && (a.Response == ResponseType.Organizer
+        || !string.IsNullOrEmpty(o.Address) && string.Equals(a.Mailbox.Address, o.Address, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Attendees can accept/decline; organizers cannot.</summary>
     public bool CanRespond => Event.IsMeeting && !IsOrganizer && !Event.IsCancelled;

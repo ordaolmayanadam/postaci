@@ -506,7 +506,9 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
         T("MyResponseType", e.MyResponse),
         T("Organizer", MailboxElement(e.Organizer)),
         e.Attendees.Count > 0
-            ? T("RequiredAttendees", e.Attendees.Select((p, i) => T("Attendee", MailboxElement(p), T("ResponseType", i % 3 == 2 ? "Tentative" : "Accept"))))
+            // Your own row carries your answer; the others' vary a little.
+            ? T("RequiredAttendees", e.Attendees.Select((p, i) => T("Attendee", MailboxElement(p),
+                T("ResponseType", p == Mailbox.Me ? e.MyResponse : i % 3 == 2 ? "Tentative" : "Accept"))))
             : null);
 
     /// <summary>

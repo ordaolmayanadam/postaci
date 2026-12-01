@@ -45,7 +45,7 @@ public class MeetingInvitationTests
         var (when, month, day) = InTurkish(() => (band.WhenText, band.MonthText, band.DayText));
         Assert.Equal("Perşembe 29 Ekim · 14:00 – 15:30", when.Replace(' ', ' '));
         Assert.Equal(("EKİ", "29"), (month, day)); // the month as on a calendar page, in Turkish capitals
-        Assert.Equal("(1 sa 30 dk)", band.DurationText);
+        Assert.Equal("(1 sa 30 dk)", band.DurationText); // wraps whole
         Assert.Equal("Toplantı Odası 2 · Düzenleyen: Can Öztürk", band.PlaceText);
         Assert.Equal("Düzenleyen: Can Öztürk", new MeetingInvitationViewModel(Meeting(location: " "), []).PlaceText);
     }
@@ -72,9 +72,9 @@ public class MeetingInvitationTests
 
         var band = new MeetingInvitationViewModel(Meeting(), calendar);
 
-        Assert.True(band.IsFree);
-        Assert.Equal("Bu saatte takviminiz boş", band.StatusText);
-        Assert.Equal("AttendanceAcceptedDotStyle", band.StatusDotStyle);
+        Assert.True(band.Status.IsFree);
+        Assert.Equal("Bu saatte takviminiz boş", band.Status.StatusText);
+        Assert.Equal("AttendanceAcceptedDotStyle", band.Status.StatusDotStyle);
     }
 
     [Fact]
@@ -88,11 +88,11 @@ public class MeetingInvitationTests
 
         var band = new MeetingInvitationViewModel(Meeting(), calendar);
 
-        Assert.False(band.IsFree);
-        Assert.Equal("Çakışıyor:", band.StatusText);
-        Assert.Equal("Bütçe toplantısı", band.ConflictSubject);
-        Assert.Equal(" 13:30 – 14:30 ve 1 etkinlik daha", InTurkish(() => band.ConflictDetail).Replace(' ', ' '));
-        Assert.Equal("AttendanceTentativeDotStyle", band.StatusDotStyle);
+        Assert.False(band.Status.IsFree);
+        Assert.Equal("Çakışıyor:", band.Status.StatusText);
+        Assert.Equal("Bütçe toplantısı", band.Status.ConflictSubject);
+        Assert.Equal(" 13:30 – 14:30 ve 1 etkinlik daha", InTurkish(() => band.Status.ConflictDetail).Replace(' ', ' '));
+        Assert.Equal("AttendanceTentativeDotStyle", band.Status.StatusDotStyle);
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public class MeetingInvitationTests
         Assert.True(band.IsAnswered);
         Assert.False(band.ShowButtons);
         Assert.Equal("Belki dediniz, takviminizde", band.AnsweredText);
-        Assert.True(band.IsFree); // its own calendar item is no conflict
+        Assert.True(band.Status.IsFree); // its own calendar item is no conflict
         Assert.Equal("OCC7", band.CalendarItemId);
 
         band.ChangeResponseCommand.Execute(null);

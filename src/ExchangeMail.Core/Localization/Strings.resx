@@ -268,6 +268,9 @@
   <data name="Calendar_OrganizerFormat" xml:space="preserve">
     <value>Düzenleyen: {0}</value>
   </data>
+  <data name="Calendar_OrganizerRole" xml:space="preserve">
+    <value>düzenleyen</value>
+  </data>
   <data name="Calendar_Previous" xml:space="preserve">
     <value>Önceki</value>
   </data>
@@ -324,6 +327,12 @@
   </data>
   <data name="Calendar_WholeSeries" xml:space="preserve">
     <value>Tüm seri</value>
+  </data>
+  <data name="Calendar_YouRole" xml:space="preserve">
+    <value>siz</value>
+  </data>
+  <data name="Calendar_YourResponse" xml:space="preserve">
+    <value>Yanıtınız:</value>
   </data>
   <data name="Common_Cancel" xml:space="preserve">
     <value>İptal</value>

@@ -804,10 +804,10 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <Ellipse VerticalAlignment="Center" Style="{x:Bind h:Ui.AppStyle(ViewModel.Invitation.StatusDotStyle), Mode=OneWay}" />
+                                <Ellipse VerticalAlignment="Center" Style="{x:Bind h:Ui.AppStyle(ViewModel.Invitation.Status.StatusDotStyle), Mode=OneWay}" />
                                 <TextBlock Grid.Column="1" TextWrapping="Wrap">
-                                    <Run Text="{x:Bind ViewModel.Invitation.StatusText, Mode=OneWay, FallbackValue=''}" />
-                                    <Run FontWeight="SemiBold" Text="{x:Bind ViewModel.Invitation.ConflictSubject, Mode=OneWay, FallbackValue=''}" /><Run Text="{x:Bind ViewModel.Invitation.ConflictDetail, Mode=OneWay, FallbackValue=''}" />
+                                    <Run Text="{x:Bind ViewModel.Invitation.Status.StatusText, Mode=OneWay, FallbackValue=''}" />
+                                    <Run FontWeight="SemiBold" Text="{x:Bind ViewModel.Invitation.Status.ConflictSubject, Mode=OneWay, FallbackValue=''}" /><Run Text="{x:Bind ViewModel.Invitation.Status.ConflictDetail, Mode=OneWay, FallbackValue=''}" />
                                 </TextBlock>
                             </Grid>
 
