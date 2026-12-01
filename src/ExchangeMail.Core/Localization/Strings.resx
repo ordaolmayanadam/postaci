@@ -1309,6 +1309,12 @@
   <data name="Settings_MinimizeToTrayHint" xml:space="preserve">
     <value>Pencereyi kapattığınızda Postacı arka planda yeni postaları denetlemeye ve bildirim göstermeye devam eder. Tamamen kapatmak için tepsi simgesine sağ tıklayıp Çıkış'ı seçin.</value>
   </data>
+  <data name="Settings_MonochromeTrayIcon" xml:space="preserve">
+    <value>Tek renkli tepsi simgesi</value>
+  </data>
+  <data name="Settings_MonochromeTrayIconHint" xml:space="preserve">
+    <value>Tepsi simgesi Windows'un kendi simgeleri gibi tek renkli olur ve görev çubuğunun açık ya da koyu rengine uyar. Kapalıyken Postacı'nın renkli simgesi görünür.</value>
+  </data>
   <data name="Settings_Notifications" xml:space="preserve">
     <value>Yeni posta bildirimleri</value>
   </data>

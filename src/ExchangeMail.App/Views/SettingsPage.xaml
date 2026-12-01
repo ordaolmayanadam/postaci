@@ -494,6 +494,16 @@
                         OnContent="{h:L Key=Common_On}" />
                 </toolkit:SettingsCard>
 
+                <toolkit:SettingsCard Header="{h:L Key=Settings_MonochromeTrayIcon}" Description="{h:L Key=Settings_MonochromeTrayIconHint}">
+                    <toolkit:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE715;" />
+                    </toolkit:SettingsCard.HeaderIcon>
+                    <ToggleSwitch
+                        IsOn="{x:Bind ViewModel.MonochromeTrayIcon, Mode=TwoWay}"
+                        OffContent="{h:L Key=Common_Off}"
+                        OnContent="{h:L Key=Common_On}" />
+                </toolkit:SettingsCard>
+
                 <toolkit:SettingsCard
                     Header="{h:L Key=Settings_StartWithWindows}"
                     Description="{h:L Key=Settings_StartWithWindowsHint}"

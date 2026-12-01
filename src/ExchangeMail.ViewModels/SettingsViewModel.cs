@@ -59,6 +59,13 @@ public sealed partial class SettingsViewModel : ObservableObject
         set => Preferences.MinimizeToTray = value;
     }
 
+    /// <summary>The tray icon in one color, following the taskbar's light or dark color (off: the colored icon).</summary>
+    public bool MonochromeTrayIcon
+    {
+        get => Preferences.MonochromeTrayIcon;
+        set => Preferences.MonochromeTrayIcon = value;
+    }
+
     public bool CanStartWithWindows => Startup is not null;
 
     private bool _startWithWindows;
@@ -388,6 +395,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             case nameof(UserPreferences.ShowReminders): OnPropertyChanged(nameof(ShowReminders)); break;
             case nameof(UserPreferences.MeetingHosts): OnPropertyChanged(nameof(MeetingHosts)); break;
             case nameof(UserPreferences.MinimizeToTray): OnPropertyChanged(nameof(MinimizeToTray)); break;
+            case nameof(UserPreferences.MonochromeTrayIcon): OnPropertyChanged(nameof(MonochromeTrayIcon)); break;
             case nameof(UserPreferences.UiFontFamily):
                 OnPropertyChanged(nameof(UiFontChoice));
                 OnPropertyChanged(nameof(IsRestartNeeded));

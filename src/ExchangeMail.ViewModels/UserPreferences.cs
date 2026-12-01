@@ -33,6 +33,12 @@ public sealed partial class UserPreferences : ObservableObject
     /// <summary>Closing the main window hides it to the notification area instead of quitting.</summary>
     [ObservableProperty] private bool _minimizeToTray = true;
 
+    /// <summary>
+    /// The tray icon in one color like Windows' own (light on a dark taskbar, dark on a light one) instead of the app's
+    /// colored icon.
+    /// </summary>
+    [ObservableProperty] private bool _monochromeTrayIcon;
+
     /// <summary>The "still running in the tray" hint was shown once.</summary>
     [ObservableProperty] private bool _trayHintShown;
 

@@ -4,10 +4,12 @@ using Microsoft.Win32;
 namespace ExchangeMail.App.Services;
 
 /// <summary>
-/// The tray icon's files: monochrome, like Windows' own tray icons, in a light color for a dark taskbar and a dark one
-/// for a light taskbar, each with an "unread mail" variant (see assets/icon/make_tray.ps1).
+/// The tray icon's files, each with an "unread mail" variant: the app's colored icon, and a monochrome one like Windows'
+/// own tray icons, in a light color for a dark taskbar and a dark one for a light taskbar (see assets/icon/make_tray.ps1).
 /// </summary>
-public sealed record TrayIconSet(string ForDarkTaskbar, string ForDarkTaskbarUnread, string ForLightTaskbar, string ForLightTaskbarUnread);
+public sealed record TrayIconSet(
+    string Colored, string ColoredUnread,
+    string ForDarkTaskbar, string ForDarkTaskbarUnread, string ForLightTaskbar, string ForLightTaskbarUnread);
 
 /// <summary>An entry of the tray icon's context menu; <see cref="Separator"/> draws a line.</summary>
 public sealed record TrayMenuItem(string Text, Action? Action, bool Enabled = true, bool IsDefault = false)
@@ -17,8 +19,9 @@ public sealed record TrayMenuItem(string Text, Action? Action, bool Enabled = tr
 
 /// <summary>
 /// Notification-area (system tray) icon. WinUI has no tray API, so this uses Shell_NotifyIcon with a hidden
-/// Win32 window created on the UI thread to receive the icon's mouse messages. The icon follows the taskbar's color
-/// (Windows mode, light or dark), also when it changes while the app runs.
+/// Win32 window created on the UI thread to receive the icon's mouse messages. The icon is the app's colored one, or
+/// (<see cref="Monochrome"/>) a monochrome one that follows the taskbar's color (Windows mode, light or dark), also when
+/// it changes while the app runs.
 /// </summary>
 public sealed class TrayIcon : IDisposable
 {
@@ -28,17 +31,20 @@ public sealed class TrayIcon : IDisposable
     private readonly WndProc _wndProc; // kept alive: the native window calls into it
     private readonly IntPtr _hwnd;
     private readonly uint _taskbarCreatedMessage;
+    private readonly IntPtr _coloredIcon, _coloredUnreadIcon;
     private readonly IntPtr _darkTaskbarIcon, _darkTaskbarUnreadIcon, _lightTaskbarIcon, _lightTaskbarUnreadIcon;
     private bool _lightTaskbar = IsTaskbarLight();
+    private bool _monochrome;
     private bool _showUnread;
     private string _tooltip;
     private bool _added;
     private bool _disposed;
 
-    public TrayIcon(TrayIconSet icons, string tooltip)
+    public TrayIcon(TrayIconSet icons, string tooltip, bool monochrome = false)
     {
         _wndProc = WindowProc;
         _tooltip = tooltip;
+        _monochrome = monochrome;
 
         var instance = GetModuleHandleW(null);
         var windowClass = new WNDCLASSEXW
@@ -55,6 +61,8 @@ public sealed class TrayIcon : IDisposable
 
         // Explorer broadcasts this after it restarts; the icon must then be added again.
         _taskbarCreatedMessage = RegisterWindowMessageW("TaskbarCreated");
+        _coloredIcon = LoadSmallIcon(icons.Colored);
+        _coloredUnreadIcon = LoadSmallIcon(icons.ColoredUnread);
         _darkTaskbarIcon = LoadSmallIcon(icons.ForDarkTaskbar);
         _darkTaskbarUnreadIcon = LoadSmallIcon(icons.ForDarkTaskbarUnread);
         _lightTaskbarIcon = LoadSmallIcon(icons.ForLightTaskbar);
@@ -67,6 +75,20 @@ public sealed class TrayIcon : IDisposable
 
     /// <summary>Builds the context menu each time it opens, so it reflects the current state.</summary>
     public Func<IReadOnlyList<TrayMenuItem>>? MenuProvider { get; set; }
+
+    /// <summary>The monochrome icon (following the taskbar's color) instead of the colored one; changes it at once.</summary>
+    public bool Monochrome
+    {
+        get => _monochrome;
+        set
+        {
+            if (_monochrome == value) return;
+            _monochrome = value;
+            if (!_added) return;
+            var data = Data(NIF_ICON);
+            Shell_NotifyIconW(NIM_MODIFY, ref data);
+        }
+    }
 
     /// <summary>Switches between the normal and the "unread mail" icon and updates the tooltip.</summary>
     public void Update(bool showUnread, string tooltip)
@@ -102,7 +124,8 @@ public sealed class TrayIcon : IDisposable
     {
         get
         {
-            var (normal, unread) = _lightTaskbar ? (_lightTaskbarIcon, _lightTaskbarUnreadIcon) : (_darkTaskbarIcon, _darkTaskbarUnreadIcon);
+            var (normal, unread) = !_monochrome ? (_coloredIcon, _coloredUnreadIcon)
+                : _lightTaskbar ? (_lightTaskbarIcon, _lightTaskbarUnreadIcon) : (_darkTaskbarIcon, _darkTaskbarUnreadIcon);
             return _showUnread && unread != IntPtr.Zero ? unread : normal;
         }
     }
@@ -130,7 +153,7 @@ public sealed class TrayIcon : IDisposable
         var light = IsTaskbarLight();
         if (light == _lightTaskbar) return;
         _lightTaskbar = light;
-        if (!_added) return;
+        if (!_added || !_monochrome) return; // the colored icon is the same on either taskbar
         var data = Data(NIF_ICON);
         Shell_NotifyIconW(NIM_MODIFY, ref data);
     }
@@ -204,7 +227,7 @@ public sealed class TrayIcon : IDisposable
             var data = Data(0);
             Shell_NotifyIconW(NIM_DELETE, ref data);
         }
-        foreach (var icon in new[] { _darkTaskbarIcon, _darkTaskbarUnreadIcon, _lightTaskbarIcon, _lightTaskbarUnreadIcon })
+        foreach (var icon in new[] { _coloredIcon, _coloredUnreadIcon, _darkTaskbarIcon, _darkTaskbarUnreadIcon, _lightTaskbarIcon, _lightTaskbarUnreadIcon })
             if (icon != IntPtr.Zero) DestroyIcon(icon);
         DestroyWindow(_hwnd);
     }

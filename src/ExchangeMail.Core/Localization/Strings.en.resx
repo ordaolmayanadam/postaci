@@ -1309,6 +1309,12 @@
   <data name="Settings_MinimizeToTrayHint" xml:space="preserve">
     <value>When you close the window, Postacı keeps checking for new mail and showing notifications in the background. To quit completely, right-click the tray icon and choose Exit.</value>
   </data>
+  <data name="Settings_MonochromeTrayIcon" xml:space="preserve">
+    <value>Monochrome tray icon</value>
+  </data>
+  <data name="Settings_MonochromeTrayIconHint" xml:space="preserve">
+    <value>The tray icon is in one color like Windows' own icons and follows the taskbar's light or dark color. When off, Postacı's colored icon shows.</value>
+  </data>
   <data name="Settings_Notifications" xml:space="preserve">
     <value>New mail notifications</value>
   </data>
