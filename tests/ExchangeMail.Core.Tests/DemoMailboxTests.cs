@@ -63,6 +63,8 @@ public class DemoMailboxTests
         Assert.Equal(3, thread.Count);
         var lists = await client.GetConversationsMessagesAsync([agenda.ConversationId], "inbox", TestContext.Current.CancellationToken);
         Assert.Equal(3, lists[agenda.ConversationId].Count);
+        var counts = await client.CountConversationMessagesAsync([agenda.ConversationId], TestContext.Current.CancellationToken);
+        Assert.Equal(3, counts[agenda.ConversationId]);
     }
 
     [Fact]

@@ -331,7 +331,9 @@ public sealed partial class MainViewModel : ObservableObject
             SelectedMessage = null;
             Messages.Clear();
         }
-        foreach (var c in page.Items) Messages.Add(ConversationRow(c, folder, newest, counts));
+        var rows = page.Items.Select(c => ConversationRow(c, folder, newest, counts)).ToList();
+        foreach (var row in rows) Messages.Add(row);
+        PrefetchThreads(rows, ct);
         // What is already in the inbox is not new mail; the conversations list every item they have here.
         if (reset && folder.WellKnown == WellKnownFolder.Inbox)
             _knownInboxIds ??= page.Items.SelectMany(c => c.ItemIds).Select(i => i.Id).ToHashSet();
@@ -356,24 +358,67 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>
     /// Message counts of the conversations the server reports more than one item for. Its count includes every copy,
-    /// so a message sent to oneself (in Sent Items and the Inbox) would look like a two-message conversation. The
-    /// messages themselves come in the same request and are kept, so opening one of these conversations in the list
-    /// needs no wait. On failure the server's counts are used (and opening asks then).
+    /// so a message sent to oneself (in Sent Items and the Inbox) would look like a two-message conversation. Only ids
+    /// are asked for, which keeps the list's wait short; the messages follow in the background (<see cref="PrefetchThreads"/>).
+    /// On failure the server's counts are used.
     /// </summary>
     private async Task<IReadOnlyDictionary<string, int>> MessageCountsAsync(IReadOnlyList<ConversationSummary> conversations, CancellationToken ct)
     {
-        var several = conversations.Where(c => c.GlobalMessageCount > 1).ToList();
-        if (several.Count == 0) return new Dictionary<string, int>();
+        var ids = conversations.Where(c => c.GlobalMessageCount > 1).Select(c => c.ConversationId).ToList();
+        if (ids.Count == 0) return new Dictionary<string, int>();
         try
         {
-            var lists = await Client.GetConversationsMessagesAsync(several.Select(c => c.ConversationId).ToList(), SelectedFolder?.Id, ct);
-            foreach (var c in several)
-                if (lists.TryGetValue(c.ConversationId, out var messages)) Remember(c, messages);
-            return lists.ToDictionary(l => l.Key, l => l.Value.Count);
+            return await Client.CountConversationMessagesAsync(ids, ct);
         }
         catch (EwsException)
         {
             return new Dictionary<string, int>();
+        }
+    }
+
+    /// <summary>
+    /// Conversations whose messages are on their way in the background, by <see cref="ThreadKey"/>: opening one of them
+    /// waits for that answer instead of asking again.
+    /// </summary>
+    private readonly Dictionary<string, Task> _threadsComing = [];
+
+    /// <summary>
+    /// Once listed rows are on screen, asks for the messages of those that can be opened, all in one request, and
+    /// keeps them: opening one then needs no wait. Failure only means opening asks for itself.
+    /// </summary>
+    private void PrefetchThreads(IEnumerable<MessageItemViewModel> rows, CancellationToken ct)
+    {
+        var folderId = SelectedFolder?.Id;
+        var wanted = rows.Where(r => r is { CanExpand: true, Conversation: { } c } && KnownThread(c) is null)
+            .Select(r => r.Conversation!).ToList();
+        if (wanted.Count == 0) return;
+        var task = FetchAsync();
+        if (task.IsCompleted) return;
+        foreach (var c in wanted) _threadsComing[ThreadKey(folderId, c)] = task;
+        _ = ForgetWhenDoneAsync();
+
+        async Task ForgetWhenDoneAsync()
+        {
+            await task;
+            foreach (var c in wanted)
+            {
+                var key = ThreadKey(folderId, c);
+                if (_threadsComing.TryGetValue(key, out var coming) && coming == task) _threadsComing.Remove(key);
+            }
+        }
+
+        async Task FetchAsync()
+        {
+            try
+            {
+                var lists = await Client.GetConversationsMessagesAsync(wanted.Select(c => c.ConversationId).ToList(), folderId, ct);
+                foreach (var c in wanted)
+                    if (lists.TryGetValue(c.ConversationId, out var messages)) Remember(folderId, c, messages);
+            }
+            catch (Exception ex) when (ex is EwsException or OperationCanceledException)
+            {
+                // opening asks for itself
+            }
         }
     }
 
@@ -428,7 +473,10 @@ public sealed partial class MainViewModel : ObservableObject
         row.IsExpanded = true;
         try
         {
-            var thread = Remember(conversation, await Client.GetConversationItemsAsync(conversation.ConversationId, SelectedFolder?.Id, withBodies: false));
+            // Asked for already with the rest of the page: that answer, rather than a second request.
+            if (_threadsComing.TryGetValue(ThreadKey(SelectedFolder?.Id, conversation), out var coming)) await coming;
+            var thread = KnownThread(conversation)
+                ?? Remember(conversation, await Client.GetConversationItemsAsync(conversation.ConversationId, SelectedFolder?.Id, withBodies: false));
             foreach (var placeholder in placeholders) Messages.Remove(placeholder);
             if (row.IsExpanded && Messages.Contains(row)) ShowThread(row, thread); // not closed or gone meanwhile
         }
@@ -455,28 +503,40 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>
     /// Conversations' messages as last listed here (opened in the list or read in the reading pane), by folder and
     /// conversation, with the conversation's newest delivery then: opening one again uses them while nothing has
-    /// arrived since. A change of read state here drops the conversations it touches, so they come back as they are.
+    /// arrived since. A change of read state here is applied to them too.
     /// </summary>
-    private readonly Dictionary<string, (DateTimeOffset LastDelivery, IReadOnlyList<ThreadMessage> Messages)> _threads = [];
-    private const int KnownThreadsKept = 200;
+    private readonly Dictionary<string, (DateTimeOffset LastDelivery, IReadOnlyList<ThreadMessage> Messages, long Used)> _threads = [];
+    private const int KnownThreadsKept = 500;
+    private long _threadUse;
 
-    private string ThreadKey(ConversationSummary c) => $"{SelectedFolder?.Id}|{c.ConversationId}";
+    private static string ThreadKey(string? folderId, ConversationSummary c) => $"{folderId}|{c.ConversationId}";
 
-    private IReadOnlyList<ThreadMessage>? KnownThread(ConversationSummary c) =>
-        _threads.TryGetValue(ThreadKey(c), out var known) && known.LastDelivery == c.LastDelivery ? known.Messages : null;
-
-    private IReadOnlyList<ThreadMessage> Remember(ConversationSummary c, IReadOnlyList<ThreadMessage> messages)
+    private IReadOnlyList<ThreadMessage>? KnownThread(ConversationSummary c)
     {
-        if (_threads.Count >= KnownThreadsKept) _threads.Clear(); // a session reading hundreds of threads starts over
-        _threads[ThreadKey(c)] = (c.LastDelivery, messages);
+        var key = ThreadKey(SelectedFolder?.Id, c);
+        if (!_threads.TryGetValue(key, out var known) || known.LastDelivery != c.LastDelivery) return null;
+        _threads[key] = known with { Used = ++_threadUse };
+        return known.Messages;
+    }
+
+    private IReadOnlyList<ThreadMessage> Remember(ConversationSummary c, IReadOnlyList<ThreadMessage> messages) =>
+        Remember(SelectedFolder?.Id, c, messages);
+
+    private IReadOnlyList<ThreadMessage> Remember(string? folderId, ConversationSummary c, IReadOnlyList<ThreadMessage> messages)
+    {
+        // Full: the quarter used longest ago makes room (the page on screen, just listed, stays).
+        if (_threads.Count >= KnownThreadsKept)
+            foreach (var old in _threads.OrderBy(t => t.Value.Used).Take(KnownThreadsKept / 4).Select(t => t.Key).ToList())
+                _threads.Remove(old);
+        _threads[ThreadKey(folderId, c)] = (c.LastDelivery, messages, ++_threadUse);
         return messages;
     }
 
-    /// <summary>Forgets the conversations holding these items: their read state just changed.</summary>
-    private void ForgetThreadsWith(IReadOnlyCollection<string> itemIds)
+    /// <summary>Kept conversations' messages take the read state just set here.</summary>
+    private void SetKnownThreadsRead(IReadOnlyCollection<string> itemIds, bool isRead)
     {
-        foreach (var key in _threads.Where(t => t.Value.Messages.Any(m => itemIds.Contains(m.ItemId.Id))).Select(t => t.Key).ToList())
-            _threads.Remove(key);
+        foreach (var (key, known) in _threads.Where(t => t.Value.Messages.Any(m => itemIds.Contains(m.ItemId.Id))).ToList())
+            _threads[key] = known with { Messages = known.Messages.Select(m => itemIds.Contains(m.ItemId.Id) ? m with { IsRead = isRead } : m).ToList() };
     }
 
     private void Collapse(MessageItemViewModel row)
@@ -581,7 +641,7 @@ public sealed partial class MainViewModel : ObservableObject
     private async Task SetReadAsync(IReadOnlyList<MessageItemViewModel> items, bool isRead, CancellationToken ct = default)
     {
         var ids = await Client.SetReadStateAsync(items.SelectMany(i => i.ItemIds).ToList(), isRead, ct);
-        ForgetThreadsWith(items.SelectMany(i => i.ItemIds).Select(i => i.Id).ToHashSet());
+        SetKnownThreadsRead(items.SelectMany(i => i.ItemIds).Select(i => i.Id).ToHashSet(), isRead);
         var index = 0;
         foreach (var item in items)
         {
@@ -985,6 +1045,9 @@ public sealed partial class MainViewModel : ObservableObject
                         // New messages in the conversation being read appear in the reading pane too.
                         if (reading.Row is { Conversation: { } now } && reading.Row == SelectedMessage && HasNewMessages(reading.Before, now))
                             await LoadDetailAsync(reading.Row, again: true);
+                        // The other changed conversations are ready to open again without a wait.
+                        var changedIds = changed.Select(c => c.ConversationId).ToHashSet();
+                        PrefetchThreads(Messages.Where(m => m is { Parent: null, IsExpanded: false, Conversation: { } c } && changedIds.Contains(c.ConversationId)), CancellationToken.None);
                     }
                 }
                 else

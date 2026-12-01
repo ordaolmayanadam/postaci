@@ -43,8 +43,8 @@ public sealed partial class EwsClient
     /// <summary>
     /// The messages of several conversations at once, listed as <see cref="GetConversationItemsAsync"/> lists them
     /// without their text (sender, time, preview: what a list row shows): copies of one message once, Deleted Items and
-    /// Drafts not at all. A list of conversations asks for them all together, so their rows' message counts are right and
-    /// opening one needs no wait. Conversations the server could not read are left out.
+    /// Drafts not at all. A list of conversations asks for them all together once its rows are shown, so opening one
+    /// needs no wait. Conversations the server could not read are left out.
     /// </summary>
     public async Task<IReadOnlyDictionary<string, IReadOnlyList<ThreadMessage>>> GetConversationsMessagesAsync(
         IReadOnlyCollection<string> conversationIds, string? preferredFolderId = null, CancellationToken ct = default)
@@ -58,6 +58,28 @@ public sealed partial class EwsClient
                 if ((string?)message.Attribute("ResponseClass") == "Error") continue;
                 if ((string?)message.Element(MNs + "Conversation")?.Element(TNs + "ConversationId")?.Attribute("Id") is not { } id) continue;
                 result[id] = ThreadMessages(message, preferredFolderId);
+            }
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// How many messages each conversation has, counted as <see cref="GetConversationItemsAsync"/> lists them: copies
+    /// of one message count once, Deleted Items and Drafts not at all. Only ids come back, so it is quick enough for a
+    /// list to wait for. Conversations the server could not read are left out.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<string, int>> CountConversationMessagesAsync(IReadOnlyCollection<string> conversationIds, CancellationToken ct = default)
+    {
+        var result = new Dictionary<string, int>();
+        foreach (var chunk in conversationIds.Chunk(50))
+        {
+            var request = ConversationItemsRequest(M("ItemShape", T("BaseShape", "IdOnly")), chunk);
+            foreach (var message in ResponseMessages(await ExecuteAsync(request, ct)))
+            {
+                if ((string?)message.Attribute("ResponseClass") == "Error") continue;
+                var conversation = message.Element(MNs + "Conversation");
+                if ((string?)conversation?.Element(TNs + "ConversationId")?.Attribute("Id") is not { } id) continue;
+                result[id] = conversation.Descendants(TNs + "ConversationNode").Count(n => n.Element(TNs + "Items")?.HasElements == true);
             }
         }
         return result;

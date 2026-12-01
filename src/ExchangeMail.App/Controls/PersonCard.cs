@@ -62,10 +62,10 @@ public sealed partial class PersonCard : UserControl
             Content = new ScrollViewer { Content = _root, MaxHeight = 560, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 8, 0) };
         }
         // The card's parts, each in its own place, drawn again only when what it shows changed: arriving details fill
-        // their part (fading in) instead of redrawing the whole card, and parts below move smoothly when one grows.
+        // their part (fading in) instead of redrawing the whole card. No reposition animation: a part shown for the
+        // first time has no earlier place, and it would slide in from the top of the card.
         foreach (var part in (Panel[])[_headerPart, _statusPart, _detailsPart, _replyPart, _orgPart, _reportsPart, _membersPart])
             _root.Children.Add(part);
-        _root.ChildrenTransitions = [new RepositionThemeTransition()];
         _vm.PropertyChanged += OnChanged;
         Unloaded += (_, _) => _vm.PropertyChanged -= OnChanged;
         Render();

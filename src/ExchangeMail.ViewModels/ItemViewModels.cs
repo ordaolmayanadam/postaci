@@ -124,8 +124,11 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
     public MessageItemViewModel? Parent { get; private init; }
 
     public bool IsChild => Parent is not null;
-    /// <summary>Messages under a conversation are indented and repeat neither the subject nor the chevron space.</summary>
-    public double IndentWidth => IsChild ? 24 : 0;
+    /// <summary>
+    /// Messages under a conversation are indented and repeat neither the subject nor the chevron space: the chevron's
+    /// width (so they would line up with the conversation) plus as much again, so they sit visibly inside it.
+    /// </summary>
+    public double IndentWidth => IsChild ? 48 : 0;
     public bool ShowSubject => !IsChild;
 
     public bool HasPreview => Preview.Length > 0;
