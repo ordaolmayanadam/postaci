@@ -176,9 +176,11 @@ public sealed partial class PersonCard : UserControl
             p.Children.Add(chain);
         });
 
-        Show(_reportsPart, isPerson ? string.Join("|", person!.DirectReports.Select(r => r.Address)) : "", p =>
+        // Below the chain, so they wait for it: shown at once, they were pushed down when the chain came in above them.
+        var showReports = isPerson && !chainLoading;
+        Show(_reportsPart, showReports ? string.Join("|", person!.DirectReports.Select(r => r.Address)) : "", p =>
         {
-            if (!isPerson || person!.DirectReports.Count == 0) return;
+            if (!showReports || person!.DirectReports.Count == 0) return;
             p.Children.Add(Section(Loc.Format(Strings.Person_DirectReports, person.DirectReports.Count)));
             var reports = new StackPanel { Spacing = 0 };
             foreach (var report in person.DirectReports.OrderBy(r => r.Display, StringComparer.CurrentCultureIgnoreCase))
@@ -245,7 +247,7 @@ public sealed partial class PersonCard : UserControl
         if (!canWrite) return;
         // Wraps to a second line rather than widening the card at a large text size.
         var actions = new WrapPanel { HorizontalSpacing = 8, VerticalSpacing = 8 };
-        var target = new MailboxAddress(person?.DisplayName ?? address?.Name, email);
+        var target = new MailboxAddress(person?.DisplayName ?? address?.Name, email!);
         if (_compose is not null) actions.Children.Add(ActionButton("\uE715", Strings.Contacts_SendEmail, () => _compose(target), accent: true));
         if (_sendFile is not null) actions.Children.Add(ActionButton("\uE723", Strings.Person_SendFile, () => _sendFile(target)));
         if (_schedule is not null) actions.Children.Add(ActionButton("\uE787", Strings.Person_ScheduleMeeting, () => _schedule(target)));
