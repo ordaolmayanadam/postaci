@@ -295,18 +295,6 @@
                             instead of ColumnSpacing: a hidden chevron column then leaves no gap, and the unread dot no shift.
                             Unread is a dot by the sender's line, not a bar at the edge, which the selection indicator already uses.
                         -->
-                        <!--
-                            An opened conversation's messages sit in a faintly filled box, from under the chevron to the row's
-                            end: where it ends, the conversation ends. Each message row draws its part, the first rounding the
-                            top and the last the bottom (with a little room below it); the parts meet into one box. The fill
-                            is see-through, so a message's hover and selection still show under it.
-                        -->
-                        <Grid>
-                        <Border
-                            Margin="{x:Bind h:Ui.GroupBoxMargin(IsFirstInGroup, IsLastInGroup), Mode=OneWay}"
-                            CornerRadius="{x:Bind h:Ui.GroupBoxCorners(IsFirstInGroup, IsLastInGroup), Mode=OneWay}"
-                            Style="{StaticResource ConversationBoxStyle}"
-                            Visibility="{x:Bind IsChild}" />
                         <Grid x:Name="RowContent" Margin="{x:Bind h:Ui.LeftMargin(IndentWidth)}" Padding="0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="13" />
@@ -451,7 +439,6 @@
                                         Visibility="{x:Bind h:Ui.VisibleIfNot(IsExpanded), Mode=OneWay}" />
                                 </Border>
                             </StackPanel>
-                        </Grid>
                         </Grid>
                     </DataTemplate>
                 </ListView.ItemTemplate>

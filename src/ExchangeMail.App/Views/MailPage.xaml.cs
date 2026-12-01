@@ -77,9 +77,7 @@ public sealed partial class MailPage : Page
         var preferences = App.Preferences;
         // A stand-in for a message still loading can't be selected or focused (rows are recycled: set it every time).
         container.IsEnabled = !item.IsPlaceholder;
-        // On the row's content, not the root: a conversation's box behind it spans the whole row.
-        if (row.FindName("RowContent") is Grid content)
-            content.Padding = preferences.CompactMessageList ? new Thickness(0, 4, 0, 4) : new Thickness(0, 8, 0, 8);
+        row.Padding = preferences.CompactMessageList ? new Thickness(0, 4, 0, 4) : new Thickness(0, 8, 0, 8);
         if (row.FindName("PreviewArea") is FrameworkElement preview)
             preview.Visibility = !preferences.CompactMessageList && item.HasPreview ? Visibility.Visible : Visibility.Collapsed;
         if (row.FindName("PlaceholderAvatar") is FrameworkElement circle)

@@ -204,10 +204,6 @@
             <Style x:Key="PlaceholderBarStyle" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource ControlAltFillColorTertiaryBrush}" />
             </Style>
-            <!--  The box an opened conversation's messages sit in, in the message list: a see-through wash.  -->
-            <Style x:Key="ConversationBoxStyle" TargetType="Border">
-                <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
-            </Style>
             <Style x:Key="PersonCardSelfStyle" TargetType="StackPanel">
                 <Setter Property="BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}" />
                 <Setter Property="BorderThickness" Value="2,0,0,0" />

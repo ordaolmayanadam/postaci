@@ -124,11 +124,6 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
     public MessageItemViewModel? Parent { get; private init; }
 
     public bool IsChild => Parent is not null;
-
-    /// <summary>For a message under its conversation: the first or last of them, where the box they sit in has its ends.</summary>
-    [ObservableProperty] private bool _isFirstInGroup;
-    [ObservableProperty] private bool _isLastInGroup;
-
     /// <summary>Messages under a conversation are indented and repeat neither the subject nor the chevron space.</summary>
     public double IndentWidth => IsChild ? 24 : 0;
     public bool ShowSubject => !IsChild;
