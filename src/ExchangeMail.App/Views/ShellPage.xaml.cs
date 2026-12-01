@@ -69,15 +69,26 @@ public sealed partial class ShellPage : Page
         {
             try { await Mail.BackgroundRefreshAsync(); }
             catch (Exception ex) { Diagnostics.Log("Poll", ex); /* the next tick retries */ }
+            // The calendar is kept up to date the same way once it has been opened.
+            try { await Calendar.BackgroundRefreshAsync(); }
+            catch (Exception ex) { Diagnostics.Log("Calendar poll", ex); }
         };
         _pollTimer.Start();
 
         // Changes pushed by Exchange trigger the same refresh right away; the timer above stays as the fallback.
         _watchCts = new CancellationTokenSource();
         var watcher = new MailboxWatcher(session.Client);
-        watcher.Changed += (_, events) => DispatcherQueue.TryEnqueue(() =>
+        watcher.Changed += (_, events) => DispatcherQueue.TryEnqueue(async () =>
         {
             if (Mail.ConcernsMail(events)) RefreshNow();
+            try
+            {
+                if (await Calendar.ConcernsCalendarAsync(events)) await Calendar.BackgroundRefreshAsync();
+            }
+            catch (Exception ex)
+            {
+                Diagnostics.Log("Calendar refresh after a change", ex);
+            }
         });
         _ = watcher.RunAsync(_watchCts.Token);
 

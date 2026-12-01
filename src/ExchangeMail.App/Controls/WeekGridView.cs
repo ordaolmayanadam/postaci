@@ -101,6 +101,9 @@ public sealed partial class WeekGridView : UserControl
     /// <summary>An event's lower edge was dragged to a new local end time.</summary>
     public event EventHandler<(CalendarEntryViewModel Entry, DateTime NewEnd)>? EventResized;
 
+    /// <summary>An event is held with the pointer (pressed, maybe being dragged); <see cref="Show"/> would drop it.</summary>
+    public bool IsInteracting => _drag is not null;
+
     public void Show(DateTime start, int days, IReadOnlyList<CalendarEntryViewModel> events, CalendarEntryViewModel? selected)
     {
         _start = start.Date;

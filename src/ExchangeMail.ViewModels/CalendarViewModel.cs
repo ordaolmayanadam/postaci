@@ -119,7 +119,10 @@ public sealed partial class CalendarViewModel : ObservableObject
 
     partial void OnAnchorDateChanged(DateTime value) => _ = LoadAsync();
     partial void OnRangeChanged(CalendarRange value) => _ = LoadAsync();
-    partial void OnSelectedEventChanged(CalendarEntryViewModel? value) => _ = LoadDetailAsync(value);
+    partial void OnSelectedEventChanged(CalendarEntryViewModel? value)
+    {
+        if (!_keepDetail) _ = LoadDetailAsync(value);
+    }
 
     public (DateTime Start, DateTime End) GetRange()
     {
@@ -171,20 +174,7 @@ public sealed partial class CalendarViewModel : ObservableObject
         {
             var events = await _session.Client.FindAppointmentsAsync(new DateTimeOffset(start), new DateTimeOffset(end), cts.Token);
             if (cts.IsCancellationRequested) return;
-
-            var selectedId = SelectedEvent?.Event.ItemId.Id;
-            Events.Clear();
-            foreach (var e in events)
-            {
-                // Events that started before the visible range are listed under its first day.
-                var day = e.Start.ToLocalTime().Date < start ? start : e.Start.ToLocalTime().Date;
-                Events.Add(new CalendarEntryViewModel(e, day));
-            }
-            Days.Clear();
-            foreach (var day in Events.GroupBy(e => e.Day)) Days.Add(new CalendarDay(day.First().DayHeader, day));
-            SelectedEvent = Events.FirstOrDefault(e => e.Event.ItemId.Id == selectedId);
-            StatusText = events.Count == 0 ? "" : Loc.Count(events.Count, Strings.Calendar_EventCount_One, Strings.Calendar_EventCount);
-            EventsReloaded?.Invoke(this, EventArgs.Empty);
+            Show(events, start);
         }
         catch (OperationCanceledException)
         {
@@ -197,6 +187,114 @@ public sealed partial class CalendarViewModel : ObservableObject
         {
             if (_loadCts == cts) IsLoading = false;
         }
+    }
+
+    /// <summary>
+    /// Shows the events of the range starting at <paramref name="start"/>, keeping the selected event selected. Its
+    /// details are read again only if the event changed.
+    /// </summary>
+    private void Show(IReadOnlyList<CalendarEvent> events, DateTime start)
+    {
+        var selected = SelectedEvent?.Event;
+        Events.Clear();
+        foreach (var e in events)
+        {
+            // Events that started before the visible range are listed under its first day.
+            var day = e.Start.ToLocalTime().Date < start ? start : e.Start.ToLocalTime().Date;
+            Events.Add(new CalendarEntryViewModel(e, day));
+        }
+        Days.Clear();
+        foreach (var day in Events.GroupBy(e => e.Day)) Days.Add(new CalendarDay(day.First().DayHeader, day));
+
+        var again = Events.FirstOrDefault(e => e.Event.ItemId.Id == selected?.ItemId.Id);
+        _keepDetail = again is not null && again.Event == selected; // unchanged (same change key): its details still hold
+        try
+        {
+            SelectedEvent = again;
+        }
+        finally
+        {
+            _keepDetail = false;
+        }
+        StatusText = events.Count == 0 ? "" : Loc.Count(events.Count, Strings.Calendar_EventCount_One, Strings.Calendar_EventCount);
+        EventsReloaded?.Invoke(this, EventArgs.Empty);
+    }
+
+    private bool _keepDetail;
+    private bool _backgroundRunning;
+    private bool _backgroundAgain;
+    private string? _calendarFolderId;
+
+    /// <summary>
+    /// Whether the view is in the middle of something a redraw would break (dragging an event); supplied by the view.
+    /// Changes found meanwhile are shown at the next check.
+    /// </summary>
+    public Func<bool>? IsBusy { get; set; }
+
+    /// <summary>
+    /// Checks the shown range for changes made elsewhere (Outlook, a phone, an invitation that arrived) and shows
+    /// them; nothing is redrawn when nothing changed. Called by the regular poll and when Exchange reports a calendar
+    /// change. Does nothing before the calendar was first opened; failures wait for the next check.
+    /// </summary>
+    public async Task BackgroundRefreshAsync()
+    {
+        if (!_initialized) return;
+        if (_backgroundRunning)
+        {
+            _backgroundAgain = true; // reported while a check is under way, which may have missed it
+            return;
+        }
+        _backgroundRunning = true;
+        try
+        {
+            if (IsLoading || IsBusy?.Invoke() == true) return;
+            var range = GetRange();
+            var loadCts = _loadCts;
+            IReadOnlyList<CalendarEvent> events;
+            try
+            {
+                events = await _session.Client.FindAppointmentsAsync(new DateTimeOffset(range.Start), new DateTimeOffset(range.End));
+            }
+            catch (Exception ex) when (ex is EwsException or HttpRequestException or TaskCanceledException)
+            {
+                Diagnostics.Log("Calendar background refresh", ex);
+                return;
+            }
+            // The user moved on (another week, a reload) or started dragging meanwhile: theirs wins.
+            if (_loadCts != loadCts || IsLoading || GetRange() != range || IsBusy?.Invoke() == true) return;
+            if (events.SequenceEqual(Events.Select(e => e.Event))) return;
+            Show(events, range.Start);
+        }
+        finally
+        {
+            _backgroundRunning = false;
+            if (_backgroundAgain)
+            {
+                _backgroundAgain = false;
+                _ = BackgroundRefreshAsync();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Whether streamed changes concern the calendar folder. An empty batch (after a reconnect) always does; so does
+    /// any batch while the folder's id can't be read.
+    /// </summary>
+    public async Task<bool> ConcernsCalendarAsync(IReadOnlyList<MailboxEvent> events)
+    {
+        if (!_initialized) return false;
+        if (events.Count == 0) return true;
+        try
+        {
+            _calendarFolderId ??= await _session.Client.GetFolderIdAsync("calendar");
+        }
+        catch (Exception ex) when (ex is EwsException or HttpRequestException or TaskCanceledException)
+        {
+            Diagnostics.Log("Calendar folder id", ex);
+            return true;
+        }
+        var id = _calendarFolderId;
+        return events.Any(e => e.ParentFolderId == id || e.OldParentFolderId == id || e.FolderId == id);
     }
 
     /// <summary>

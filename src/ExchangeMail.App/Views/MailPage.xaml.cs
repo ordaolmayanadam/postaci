@@ -377,7 +377,7 @@ public sealed partial class MailPage : Page
 
     private void OnMessageSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_syncingSelection || ViewModel is null) return;
+        if (_syncingSelection || ViewModel is null || ViewModel.IsReorderingList) return;
         ViewModel.SetSelection(MessageList.SelectedItems.OfType<MessageItemViewModel>().ToList());
     }
 

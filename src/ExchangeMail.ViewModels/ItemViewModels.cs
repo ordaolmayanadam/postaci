@@ -65,16 +65,16 @@ public sealed partial class FolderViewModel(MailFolder folder, int depth) : Obse
 /// <summary>A row of the message list: a single message, or a conversation when <see cref="Conversation"/> is set.</summary>
 public sealed partial class MessageItemViewModel(MailSummary summary, bool showRecipients) : ObservableObject
 {
-    public MailSummary Summary { get; } = summary;
+    public MailSummary Summary { get; private set; } = summary;
 
     /// <summary>Current id; the change key is refreshed after updates. For a conversation, its newest item here.</summary>
     public EwsItemId Id { get; set; } = summary.ItemId;
 
     /// <summary>The conversation this row stands for; null for a plain message.</summary>
-    public ConversationSummary? Conversation { get; private init; }
+    public ConversationSummary? Conversation { get; private set; }
 
     /// <summary>A conversation's newest message's sender in this folder, when known: whose initials its row shows.</summary>
-    public MailboxAddress? LatestSender { get; private init; }
+    public MailboxAddress? LatestSender { get; private set; }
 
     /// <summary>Every item the row covers in the current folder; actions (delete, move, read) apply to all of them.</summary>
     public IReadOnlyList<EwsItemId> ItemIds => Conversation?.ItemIds ?? [Id];
@@ -101,7 +101,7 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
     /// Messages in the whole conversation (including sent replies, each message once however many folders hold a
     /// copy); for a plain message 1.
     /// </summary>
-    public int MessageCount { get; private init; } = 1;
+    public int MessageCount { get; private set; } = 1;
 
     /// <summary>The conversation's message count, shown when more than one.</summary>
     public string CountText => MessageCount > 1 ? MessageCount.ToString() : "";
@@ -165,6 +165,22 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
             MessageCount = messageCount ?? c.GlobalMessageCount,
             _conversationUnread = c.UnreadCount,
         };
+    }
+
+    /// <summary>
+    /// Brings a conversation row up to date with <paramref name="fresh"/> (the same conversation as listed now) in
+    /// place, so a selected or opened row stays selected and opened while its count, preview and state change.
+    /// </summary>
+    public void UpdateConversation(MessageItemViewModel fresh)
+    {
+        Summary = fresh.Summary;
+        Id = fresh.Id;
+        Conversation = fresh.Conversation;
+        LatestSender = fresh.LatestSender;
+        MessageCount = fresh.MessageCount;
+        _conversationUnread = fresh._conversationUnread;
+        IsRead = fresh.IsRead;
+        OnPropertyChanged(string.Empty); // everything the row shows may have changed
     }
 
     /// <summary>One message of an opened conversation, shown under <paramref name="parent"/>.</summary>

@@ -48,6 +48,7 @@ public sealed partial class CalendarPage : Page
         ViewModel = vm;
         ViewModel.ConfirmAsync = (title, message) => Dialogs.ConfirmAsync(XamlRoot, title, message);
         ViewModel.AskScopeAsync = (title, message) => Dialogs.AskScopeAsync(XamlRoot, title, message);
+        ViewModel.IsBusy = () => WeekGrid.IsInteracting;
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
         ViewModel.EventsReloaded += (_, _) =>
         {

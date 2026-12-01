@@ -278,7 +278,8 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
         {
             Id = Mailbox.NewId("draft"),
             FolderId = "drafts",
-            ConversationId = Mailbox.NewId("conversation"),
+            // Replies and forwards stay in the original's conversation, as in Exchange.
+            ConversationId = original?.ConversationId ?? Mailbox.NewId("conversation"),
             Subject = subject,
             From = Mailbox.Me,
             To = to,

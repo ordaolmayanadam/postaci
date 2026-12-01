@@ -348,6 +348,131 @@ public class StreamingConversationTests
         Assert.Equal(2, vm.SelectedFolder!.UnreadCount);
     }
 
+    private const string ActivityCounts = """
+        <m:GetFolderResponse><m:ResponseMessages>
+          <m:GetFolderResponseMessage ResponseClass="Success"><m:ResponseCode>NoError</m:ResponseCode><m:Folders><t:Folder><t:FolderId Id="INBOX" /><t:TotalCount>5</t:TotalCount><t:UnreadCount>2</t:UnreadCount></t:Folder></m:Folders></m:GetFolderResponseMessage>
+        </m:ResponseMessages></m:GetFolderResponse>
+        """;
+
+    private static async Task<(MainViewModel Vm, FakeEwsServer Server)> ConversationInboxAsync(Action<FakeEwsServer> more)
+    {
+        var server = new FakeEwsServer()
+            .On("GetFolder", WellKnownFolders)
+            .On("FindFolder", InboxOnly)
+            .On("FindConversation", Conversations)
+            .On("GetItem", Summaries)
+            .On("GetConversationItems", Thread);
+        more(server);
+        var session = new MailSession(server.CreateClient(), new AccountSettings { Email = "ben@sirket.com" });
+        session.Preferences.ConversationView = true;
+        var vm = new MainViewModel(session);
+        await vm.InitializeAsync();
+        await WaitUntil(() => vm.Messages.Count == 2 && !vm.IsLoadingList);
+        return (vm, server);
+    }
+
+    [Fact]
+    public async Task A_reply_to_the_conversation_being_read_updates_its_row_and_keeps_it_selected()
+    {
+        // "Tek ileti" (being read) got a reply: two messages now, one unread, the newest activity in the folder.
+        // The server lists by activity, so it comes first.
+        var withoutC2 = System.Text.RegularExpressions.Regex.Replace(Conversations, @"<t:Conversation>\s*<t:ConversationId Id=""C2"" />.*?</t:Conversation>", "",
+            System.Text.RegularExpressions.RegexOptions.Singleline);
+        var reordered = withoutC2.Replace("<m:Conversations>", """
+            <m:Conversations>
+            <t:Conversation><t:ConversationId Id="C2" /><t:ConversationTopic>Tek ileti</t:ConversationTopic>
+              <t:UniqueSenders><t:String>Mehmet</t:String><t:String>Zeynep Ak</t:String></t:UniqueSenders><t:LastDeliveryTime>2026-10-21T09:00:00Z</t:LastDeliveryTime>
+              <t:MessageCount>2</t:MessageCount><t:GlobalMessageCount>2</t:GlobalMessageCount><t:UnreadCount>1</t:UnreadCount>
+              <t:ItemIds><t:ItemId Id="I3" ChangeKey="k3" /><t:ItemId Id="I4" ChangeKey="k4" /></t:ItemIds></t:Conversation>
+            """);
+        const string c2Count = """
+            <m:GetConversationItemsResponse><m:ResponseMessages>
+              <m:GetConversationItemsResponseMessage ResponseClass="Success"><m:ResponseCode>NoError</m:ResponseCode>
+                <m:Conversation><t:ConversationId Id="C2" /><t:ConversationNodes>
+                  <t:ConversationNode><t:Items><t:Message><t:ItemId Id="I3" /></t:Message></t:Items></t:ConversationNode>
+                  <t:ConversationNode><t:Items><t:Message><t:ItemId Id="I4" /></t:Message></t:Items></t:ConversationNode>
+                </t:ConversationNodes></m:Conversation>
+              </m:GetConversationItemsResponseMessage>
+            </m:ResponseMessages></m:GetConversationItemsResponse>
+            """;
+        var (vm, _) = await ConversationInboxAsync(server => server
+            .On("GetItem", Ok("GetItem", """<m:Items><t:Message><t:ItemId Id="I3" ChangeKey="k3" /><t:Subject>Tek ileti</t:Subject><t:Body BodyType="HTML">&lt;p&gt;x&lt;/p&gt;</t:Body><t:IsRead>true</t:IsRead></t:Message></m:Items>"""))
+            .On("GetFolder", ActivityCounts)
+            .On("FindConversation", reordered)
+            .On("GetItem", $"""
+                <m:GetItemResponse><m:ResponseMessages>
+                  {Summary("I3", "Mehmet", "2026-10-19T09:00:00Z", "Tek iletinin önizlemesi", true)}
+                  {Summary("I4", "Zeynep Ak", "2026-10-21T09:00:00Z", "Yanıtım ekte.", false)}
+                </m:ResponseMessages></m:GetItemResponse>
+                """)
+            .On("GetConversationItems", c2Count)
+            .On("FindItem", NoItems));
+        var reading = vm.Messages[1];
+        vm.SetSelection([reading]);
+        await WaitUntil(() => vm.Current is not null);
+        var selectionShown = 0;
+        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.SelectedItems)) selectionShown++; };
+
+        await vm.BackgroundRefreshAsync();
+
+        Assert.Same(reading, vm.Messages[0]); // moved up, the same row
+        Assert.Same(reading, vm.SelectedMessage);
+        Assert.Equal([reading], vm.SelectedItems);
+        Assert.True(selectionShown > 0); // the list is told to show the selection again after moving rows
+        Assert.False(vm.IsReorderingList);
+        Assert.Equal("2", reading.CountText);
+        Assert.Equal("Yanıtım ekte.", reading.Preview);
+        Assert.True(reading.IsUnread);
+        Assert.True(reading.CanExpand);
+        Assert.Equal(["I3", "I4"], reading.ItemIds.Select(i => i.Id));
+        Assert.Equal("C1", vm.Messages[1].Conversation?.ConversationId);
+    }
+
+    [Fact]
+    public async Task A_reply_to_an_opened_conversation_appears_under_it()
+    {
+        // A new message I5 in "Bütçe", which is opened in the list.
+        var replied = Conversations
+            .Replace("<t:LastDeliveryTime>2026-10-20T09:00:00Z</t:LastDeliveryTime>", "<t:LastDeliveryTime>2026-10-20T10:00:00Z</t:LastDeliveryTime>")
+            .Replace("<t:GlobalMessageCount>3</t:GlobalMessageCount>", "<t:GlobalMessageCount>4</t:GlobalMessageCount>")
+            .Replace("""<t:ItemId Id="I1" ChangeKey="k1" /><t:ItemId Id="I2" ChangeKey="k2" />""", """<t:ItemId Id="I1" ChangeKey="k1" /><t:ItemId Id="I2" ChangeKey="k2" /><t:ItemId Id="I5" ChangeKey="k5" />""");
+        var withReply = Thread.Replace("<t:ConversationNodes>", """
+            <t:ConversationNodes>
+              <t:ConversationNode><t:Items><t:Message>
+                <t:ItemId Id="I5" ChangeKey="k5" /><t:Subject>YNT: Bütçe</t:Subject>
+                <t:From><t:Mailbox><t:Name>Zeynep Ak</t:Name><t:EmailAddress>zeynep@sirket.com</t:EmailAddress></t:Mailbox></t:From>
+                <t:DateTimeReceived>2026-10-20T10:00:00Z</t:DateTimeReceived><t:IsRead>false</t:IsRead>
+                <t:UniqueBody BodyType="HTML">&lt;p&gt;Onaylandı.&lt;/p&gt;</t:UniqueBody>
+              </t:Message></t:Items></t:ConversationNode>
+            """);
+        var (vm, _) = await ConversationInboxAsync(server => server
+            .On("GetConversationItems", Thread) // opening it
+            .On("GetFolder", ActivityCounts)
+            .On("FindConversation", replied)
+            .On("GetItem", $"""
+                <m:GetItemResponse><m:ResponseMessages>
+                  {Summary("I1", "Ali Veli", "2026-10-20T07:00:00Z", "İlk taslak ekte.", false)}
+                  {Summary("I2", "Ayşe Kaya", "2026-10-20T08:00:00Z", "Rakamlar uygun.", false)}
+                  {Summary("I5", "Zeynep Ak", "2026-10-20T10:00:00Z", "Onaylandı.", false)}
+                </m:ResponseMessages></m:GetItemResponse>
+                """)
+            .On("GetConversationItems", withReply) // the row's message count
+            .On("GetConversationItems", withReply) // its messages, listed again
+            .On("FindItem", NoItems));
+        var conversation = vm.Messages[0];
+        await vm.ToggleConversationCommand.ExecuteAsync(conversation);
+
+        await vm.BackgroundRefreshAsync();
+
+        Assert.True(conversation.IsExpanded);
+        Assert.Same(conversation, vm.Messages[0]);
+        Assert.Equal(["I5", "I5", "S1", "I2", "I1", "I3"], vm.Messages.Select(m => m.Id.Id));
+        Assert.Same(conversation, vm.Messages[1].Parent);
+        Assert.Equal("Zeynep Ak", vm.Messages[1].Sender);
+        Assert.Equal("4", conversation.CountText);
+        Assert.Equal("Onaylandı.", conversation.Preview);
+    }
+
     /// <summary>A message to oneself: one conversation node holding its Sent Items and Inbox copies.</summary>
     private const string SelfSent = """
         <m:GetConversationItemsResponse><m:ResponseMessages>
