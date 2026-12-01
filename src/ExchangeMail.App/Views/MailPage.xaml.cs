@@ -462,6 +462,13 @@ public sealed partial class MailPage : Page
 
     private void OnErrorClosed(InfoBar sender, object args) => ViewModel.ErrorMessage = null;
 
+    /// <summary>The open invitation's meeting in the calendar: its day, with the meeting selected.</summary>
+    private void OnShowInvitationInCalendar(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.Invitation is { } invitation)
+            _ = ShellPage.Current?.ShowInCalendarAsync(invitation.CalendarItemId, invitation.CalendarStart);
+    }
+
     private void OnShowRemoteContent(object sender, RoutedEventArgs e)
     {
         if (ViewModel.Current is { } current) current.AllowRemoteContent = true;

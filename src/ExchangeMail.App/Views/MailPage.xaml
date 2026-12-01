@@ -740,26 +740,129 @@
                             </DataTemplate>
                         </GridView.ItemTemplate>
                     </GridView>
-                    <InfoBar
-                        x:Name="MeetingBar"
-                        Title="{h:L Key=Mail_MeetingInvitation}"
-                        Severity="Informational"
-                        IsClosable="False"
-                        IsOpen="{x:Bind ViewModel.IsMeetingRequest, Mode=OneWay}"
-                        Visibility="{x:Bind MeetingBar.IsOpen, Mode=OneWay}"
-                        Message="{h:L Key=Mail_MeetingInvitationHint}">
-                        <InfoBar.Content>
-                            <StackPanel Margin="0,0,0,12" Orientation="Horizontal" Spacing="8">
-                                <Button
-                                    Content="{h:L Key=Meeting_Accept}"
-                                    Style="{StaticResource AccentButtonStyle}"
-                                    Command="{x:Bind ViewModel.RespondToMeetingCommand}"
-                                    CommandParameter="Accept" />
-                                <Button Content="{h:L Key=Response_Tentative}" Command="{x:Bind ViewModel.RespondToMeetingCommand}" CommandParameter="Tentative" />
-                                <Button Content="{h:L Key=Meeting_Decline}" Command="{x:Bind ViewModel.RespondToMeetingCommand}" CommandParameter="Decline" />
-                            </StackPanel>
-                        </InfoBar.Content>
-                    </InfoBar>
+                    <!--
+                        A meeting invitation: one card with the meeting (a small calendar page, when, how long, where, who
+                        organizes it), whether the time is free in the calendar, then the answers, or the answer already
+                        given. Without the meeting (it could not be read) the card offers the answers alone.
+                    -->
+                    <Border
+                        Padding="16,14"
+                        AutomationProperties.Name="{h:L Key=Mail_MeetingInvitation}"
+                        Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="{StaticResource OverlayCornerRadius}"
+                        Visibility="{x:Bind ViewModel.IsMeetingRequest, Mode=OneWay}">
+                        <StackPanel Spacing="12">
+                            <Grid ColumnSpacing="12" Visibility="{x:Bind ViewModel.HasInvitation, Mode=OneWay}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border
+                                    Width="44"
+                                    VerticalAlignment="Top"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="6">
+                                    <StackPanel>
+                                        <Border Padding="0,2" Background="{ThemeResource AccentFillColorDefaultBrush}" CornerRadius="5,5,0,0">
+                                            <TextBlock
+                                                HorizontalAlignment="Center"
+                                                FontSize="10"
+                                                FontWeight="SemiBold"
+                                                Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                                                Text="{x:Bind ViewModel.Invitation.MonthText, Mode=OneWay, FallbackValue=''}" />
+                                        </Border>
+                                        <TextBlock
+                                            Margin="0,0,0,3"
+                                            HorizontalAlignment="Center"
+                                            FontSize="19"
+                                            FontWeight="SemiBold"
+                                            Text="{x:Bind ViewModel.Invitation.DayText, Mode=OneWay, FallbackValue=''}" />
+                                    </StackPanel>
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock TextWrapping="Wrap">
+                                        <Run FontWeight="SemiBold" Text="{x:Bind ViewModel.Invitation.WhenText, Mode=OneWay, FallbackValue=''}" />
+                                        <Run Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.Invitation.DurationText, Mode=OneWay, FallbackValue=''}" />
+                                    </TextBlock>
+                                    <TextBlock
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Text="{x:Bind ViewModel.Invitation.PlaceText, Mode=OneWay, FallbackValue=''}"
+                                        TextWrapping="Wrap"
+                                        Visibility="{x:Bind ViewModel.Invitation.HasPlace, Mode=OneWay, FallbackValue=Collapsed}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <!--  Free, or what it clashes with: from the calendar at the meeting's time.  -->
+                            <Grid ColumnSpacing="8" Visibility="{x:Bind ViewModel.HasInvitation, Mode=OneWay}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Ellipse VerticalAlignment="Center" Style="{x:Bind h:Ui.AppStyle(ViewModel.Invitation.StatusDotStyle), Mode=OneWay}" />
+                                <TextBlock Grid.Column="1" TextWrapping="Wrap">
+                                    <Run Text="{x:Bind ViewModel.Invitation.StatusText, Mode=OneWay, FallbackValue=''}" />
+                                    <Run FontWeight="SemiBold" Text="{x:Bind ViewModel.Invitation.ConflictSubject, Mode=OneWay, FallbackValue=''}" /><Run Text="{x:Bind ViewModel.Invitation.ConflictDetail, Mode=OneWay, FallbackValue=''}" />
+                                </TextBlock>
+                            </Grid>
+
+                            <Grid ColumnSpacing="8" Visibility="{x:Bind ViewModel.Invitation.ShowButtons, Mode=OneWay, FallbackValue=Visible}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" Spacing="8" ToolTipService.ToolTip="{h:L Key=Mail_MeetingInvitationHint}">
+                                    <Button
+                                        AutomationProperties.Name="{h:L Key=Meeting_Accept}"
+                                        Command="{x:Bind ViewModel.RespondToMeetingCommand}"
+                                        CommandParameter="Accept"
+                                        Style="{StaticResource AccentButtonStyle}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <FontIcon FontSize="14" Glyph="&#xE73E;" />
+                                            <TextBlock Text="{h:L Key=Meeting_Accept}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button AutomationProperties.Name="{h:L Key=Response_Tentative}" Command="{x:Bind ViewModel.RespondToMeetingCommand}" CommandParameter="Tentative">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <FontIcon FontSize="14" Glyph="&#xE9CE;" />
+                                            <TextBlock Text="{h:L Key=Response_Tentative}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button AutomationProperties.Name="{h:L Key=Meeting_Decline}" Command="{x:Bind ViewModel.RespondToMeetingCommand}" CommandParameter="Decline">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <FontIcon FontSize="14" Glyph="&#xE711;" />
+                                            <TextBlock Text="{h:L Key=Meeting_Decline}" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                                <HyperlinkButton
+                                    Grid.Column="1"
+                                    Click="OnShowInvitationInCalendar"
+                                    Content="{h:L Key=Invite_ShowInCalendar}"
+                                    Visibility="{x:Bind ViewModel.HasInvitation, Mode=OneWay}" />
+                            </Grid>
+
+                            <!--  Answered already (in Outlook on the phone, say): the answer, and a way back to the buttons.  -->
+                            <Grid ColumnSpacing="10" Visibility="{x:Bind ViewModel.Invitation.IsAnswered, Mode=OneWay, FallbackValue=Collapsed}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid Width="22" Height="22" VerticalAlignment="Center">
+                                    <Ellipse Fill="{ThemeResource SystemFillColorSuccessBrush}" />
+                                    <FontIcon FontSize="11" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" Glyph="&#xE73E;" />
+                                </Grid>
+                                <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{x:Bind ViewModel.Invitation.AnsweredText, Mode=OneWay, FallbackValue=''}" TextWrapping="Wrap" />
+                                <HyperlinkButton Grid.Column="2" Command="{x:Bind ViewModel.Invitation.ChangeResponseCommand, Mode=OneWay, FallbackValue={x:Null}}" Content="{h:L Key=Invite_ChangeResponse}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
                     <InfoBar
                         x:Name="RemoteContentBar"
                         Severity="Informational"

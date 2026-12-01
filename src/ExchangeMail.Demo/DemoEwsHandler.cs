@@ -57,9 +57,11 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
         "DeleteItem" => Response(op, op.Element(MNs + "ItemIds")!.Elements().Select(id => DeleteItem(op, ItemKey(id)))),
         "MoveItem" => Response(op, op.Element(MNs + "ItemIds")!.Elements()
             .Select(id => MoveItem(op, Id(id), Id(op.Element(MNs + "ToFolderId")!.Elements().First())))),
-        "CreateItem" => Response(op, [op.Element(MNs + "Items")?.Element(TNs + "CalendarItem") is { } calendarItem
-            ? Success(op, M("Items", T("CalendarItem", ItemId(CreateEvents(calendarItem)))))
-            : CreateDraft(op)]),
+        "CreateItem" => Response(op, [op.Element(MNs + "Items")?.Elements().FirstOrDefault() is { Name.LocalName: "AcceptItem" or "TentativelyAcceptItem" or "DeclineItem" } answer
+            ? Respond(op, answer)
+            : op.Element(MNs + "Items")?.Element(TNs + "CalendarItem") is { } calendarItem
+                ? Success(op, M("Items", T("CalendarItem", ItemId(CreateEvents(calendarItem)))))
+                : CreateDraft(op)]),
         "SendItem" => Response(op, op.Element(MNs + "ItemIds")!.Elements().Select(id => SendDraft(op, Id(id)))),
         "DeleteAttachment" => Response(op, op.Element(MNs + "AttachmentIds")!.Elements().Select(a => DeleteAttachment(op, Id(a)))),
         "CreateAttachment" => Response(op, CreateAttachments(op)),
@@ -373,6 +375,30 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
 
     #endregion
 
+    /// <summary>
+    /// Answers an invitation: its meeting takes the answer (a declined one leaves the calendar) and, as Exchange does,
+    /// the invitation moves to Deleted Items.
+    /// </summary>
+    private XElement Respond(XElement op, XElement answer)
+    {
+        var id = Id(answer.Element(TNs + "ReferenceItemId")!);
+        if (Mailbox.Messages.FirstOrDefault(m => m.Id == id) is not { } invitation) return Error(op, "ErrorItemNotFound", "The item does not exist.");
+        var index = Mailbox.Events.FindIndex(e => e.Id == invitation.MeetingEventId);
+        if (index >= 0)
+        {
+            var kind = answer.Name.LocalName;
+            if (kind == "DeclineItem") Mailbox.Events.RemoveAt(index);
+            else
+                Mailbox.Events[index] = Mailbox.Events[index] with
+                {
+                    MyResponse = kind == "AcceptItem" ? "Accept" : "Tentative",
+                    FreeBusy = kind == "AcceptItem" ? "Busy" : "Tentative",
+                };
+        }
+        invitation.FolderId = "deleteditems";
+        return Success(op, M("Items"));
+    }
+
     private XElement MessageElement(DemoMessage m, bool withBody) => T("Message",
         ItemId(m.Id),
         T("ParentFolderId", new XAttribute("Id", m.FolderId)),
@@ -394,7 +420,20 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
         T("From", MailboxElement(m.From)),
         T("ToRecipients", m.To.Select(MailboxElement)),
         m.Cc.Count > 0 ? T("CcRecipients", m.Cc.Select(MailboxElement)) : null,
-        T("IsRead", m.IsRead));
+        T("IsRead", m.IsRead),
+        InvitationFields(m));
+
+    /// <summary>An invitation's meeting, as Exchange gives it on the invitation: when, where, and its calendar item.</summary>
+    private object[]? InvitationFields(DemoMessage m) =>
+        Mailbox.Events.FirstOrDefault(e => e.Id == m.MeetingEventId) is not { } e ? null :
+        [
+            T("AssociatedCalendarItemId", new XAttribute("Id", e.Id), new XAttribute("ChangeKey", "demo")),
+            T("Start", Utc(e.Start)),
+            T("End", Utc(e.End)),
+            T("IsAllDayEvent", e.IsAllDay),
+            T("Location", e.Location),
+            T("Organizer", MailboxElement(e.Organizer)),
+        ];
 
     #endregion
 

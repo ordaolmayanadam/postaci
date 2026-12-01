@@ -264,6 +264,32 @@ public sealed partial class EwsClient
         Single(await ExecuteAsync(request, ct));
     }
 
+    /// <summary>
+    /// The meeting a meeting invitation (an IPM.Schedule.Meeting.Request message) is for: when, where, who organizes it,
+    /// and the calendar item made for it. Null when the item carries no meeting times.
+    /// </summary>
+    public async Task<MeetingInvitation?> GetMeetingInvitationAsync(EwsItemId requestId, CancellationToken ct = default)
+    {
+        var request = M("GetItem",
+            M("ItemShape",
+                T("BaseShape", "IdOnly"),
+                T("AdditionalProperties",
+                    new[] { "calendar:Start", "calendar:End", "calendar:IsAllDayEvent", "calendar:Location", "calendar:Organizer", "meeting:AssociatedCalendarItemId" }
+                        .Select(Field))),
+            M("ItemIds", ItemIdElement(requestId with { ChangeKey = null })));
+
+        var item = Single(await ExecuteAsync(request, ct, withTimeZone: true)).Element(MNs + "Items")?.Elements().FirstOrDefault();
+        if ((DateTimeOffset?)item?.Element(TNs + "Start") is not { } start || (DateTimeOffset?)item.Element(TNs + "End") is not { } end) return null;
+        var calendarItem = item.Element(TNs + "AssociatedCalendarItemId");
+        return new MeetingInvitation(
+            start,
+            end,
+            (bool?)item.Element(TNs + "IsAllDayEvent") ?? false,
+            (string?)item.Element(TNs + "Location") ?? "",
+            ParseMailbox(item.Element(TNs + "Organizer")?.Element(TNs + "Mailbox")),
+            calendarItem is null ? null : ParseItemId(calendarItem));
+    }
+
     private static string EwsDate(DateTimeOffset value) =>
         value.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
 

@@ -86,6 +86,18 @@ public sealed record ConversationSummary(
 
 public sealed record ConversationPage(IReadOnlyList<ConversationSummary> Items, int TotalCount, int NextOffset, bool IsLastPage);
 
+/// <summary>
+/// When and where a meeting invitation's meeting is. <paramref name="CalendarItemId"/> is the calendar item Exchange
+/// put in the calendar for it when the invitation arrived (null when there is none).
+/// </summary>
+public sealed record MeetingInvitation(
+    DateTimeOffset Start,
+    DateTimeOffset End,
+    bool IsAllDay,
+    string Location,
+    MailboxAddress? Organizer,
+    EwsItemId? CalendarItemId);
+
 /// <summary>One message of a conversation, with only the text it added (not the quoted history).</summary>
 public sealed record ThreadMessage(
     EwsItemId ItemId,

@@ -140,10 +140,14 @@ public sealed partial class ShellPage : Page
 
     private void OnCalendarRequested(object? sender, EventArgs e) => Nav.SelectedItem = CalendarItem;
 
-    private async void OnPrepareRequested(object? sender, Services.MeetingRequest meeting)
+    private async void OnPrepareRequested(object? sender, Services.MeetingRequest meeting) =>
+        await ShowInCalendarAsync(meeting.ItemId, meeting.Start);
+
+    /// <summary>Goes to the calendar, on the event's day with the event selected (by id, else by its start).</summary>
+    public async Task ShowInCalendarAsync(string itemId, DateTimeOffset start)
     {
         Nav.SelectedItem = CalendarItem;
-        await Calendar.ShowEventAsync(meeting.ItemId, meeting.Start);
+        await Calendar.ShowEventAsync(itemId, start);
     }
 
     /// <summary>

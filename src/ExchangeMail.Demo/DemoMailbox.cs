@@ -23,6 +23,8 @@ public sealed class DemoMessage
     /// <summary>Only the text this message added (the conversation view shows it without quotes).</summary>
     public required string BodyHtml { get; set; }
     public IReadOnlyList<DemoAttachment> Attachments { get; set; } = [];
+    /// <summary>For a meeting invitation: the calendar event it is for.</summary>
+    public string? MeetingEventId { get; set; }
 
     public string Preview => DemoText.PlainText(BodyHtml);
 }
@@ -99,6 +101,9 @@ public sealed class DemoMailbox
 
         Messages = BuildMessages(elif, mert, zeynep, can, ayse, burak, selin, emre);
         Events = BuildEvents(elif, mert, can, ayse, burak, selin, zeynep);
+        // The invitation is for the client prep meeting, which waits in the calendar for an answer.
+        Messages.First(m => m.ItemClass == "IPM.Schedule.Meeting.Request").MeetingEventId =
+            Events.First(e => e.MyResponse == "NoResponseReceived").Id;
         Contacts = People.Where(p => p != Me)
             .Select(p => new DemoContact(NewId("contact"), p, Company))
             .Append(new DemoContact(NewId("contact"),

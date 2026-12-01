@@ -781,6 +781,27 @@
   <data name="FreeBusy_Free" xml:space="preserve">
     <value>Boş</value>
   </data>
+  <data name="Invite_Accepted" xml:space="preserve">
+    <value>Kabul ettiniz, takviminizde</value>
+  </data>
+  <data name="Invite_AnsweredTentative" xml:space="preserve">
+    <value>Belki dediniz, takviminizde</value>
+  </data>
+  <data name="Invite_ChangeResponse" xml:space="preserve">
+    <value>Yanıtı değiştir</value>
+  </data>
+  <data name="Invite_Conflict" xml:space="preserve">
+    <value>Çakışıyor:</value>
+  </data>
+  <data name="Invite_ConflictMore" xml:space="preserve">
+    <value>ve {0} etkinlik daha</value>
+  </data>
+  <data name="Invite_Free" xml:space="preserve">
+    <value>Bu saatte takviminiz boş</value>
+  </data>
+  <data name="Invite_ShowInCalendar" xml:space="preserve">
+    <value>Takvimde göster</value>
+  </data>
   <data name="Login_Advanced" xml:space="preserve">
     <value>Gelişmiş</value>
   </data>
