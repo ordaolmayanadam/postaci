@@ -755,13 +755,16 @@
     <value>EWS adresi</value>
   </data>
   <data name="Login_EwsUrlHint" xml:space="preserve">
-    <value>Boş bırakılırsa Autodiscover ile bulunur.</value>
+    <value>Boş bırakılırsa Autodiscover ile bulunur. Şirket içi Exchange Server 2016, 2019 ve SE desteklenir (Exchange Web Services).</value>
   </data>
   <data name="Login_EwsUrlInvalid" xml:space="preserve">
     <value>EWS adresi https:// ile başlayan tam bir adres olmalı (ör. https://mail.sirket.com/EWS/Exchange.asmx).</value>
   </data>
   <data name="Login_EwsUrlPlaceholder" xml:space="preserve">
     <value>https://mail.sirket.com.tr/EWS/Exchange.asmx</value>
+  </data>
+  <data name="Login_Intro" xml:space="preserve">
+    <value>Şirketinizin Exchange hesabıyla oturum açın.</value>
   </data>
   <data name="Login_Password" xml:space="preserve">
     <value>Parola</value>
@@ -774,12 +777,6 @@
   </data>
   <data name="Login_SavedPasswordMissing" xml:space="preserve">
     <value>Kayıtlı parola bulunamadı. Parolanızı girip bağlanın; bir sonraki açılışta tekrar sorulmayacak.</value>
-  </data>
-  <data name="Login_Subtitle" xml:space="preserve">
-    <value>Şirket içi Exchange Server 2016 / 2019 / SE (Exchange Web Services)</value>
-  </data>
-  <data name="Login_Title" xml:space="preserve">
-    <value>Exchange hesabına bağlan</value>
   </data>
   <data name="Login_UserName" xml:space="preserve">
     <value>Kullanıcı adı</value>
