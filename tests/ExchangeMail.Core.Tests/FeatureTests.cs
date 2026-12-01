@@ -332,6 +332,11 @@ public class FeatureTests
         var request = server.Request("GetUserAvailabilityRequest");
         Assert.Equal("2026-10-27T21:00:00", request.Descendants(T + "StartTime").Single().Value);
         Assert.Equal(["TimeZone", "MailboxDataArray", "FreeBusyViewOptions"], request.Elements().Select(e => e.Name.LocalName));
+        // UTC: no bias anywhere, but two distinct transitions (Exchange refuses identical ones as an invalid zone).
+        var zone = request.Element(T + "TimeZone")!;
+        Assert.All(zone.Descendants(T + "Bias"), b => Assert.Equal("0", b.Value));
+        string Transition(string rule) => string.Join("/", zone.Element(T + rule)!.Elements().Where(e => e.Name.LocalName != "Bias").Select(e => e.Value));
+        Assert.NotEqual(Transition("StandardTime"), Transition("DaylightTime"));
     }
 
     [Fact]

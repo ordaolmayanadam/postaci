@@ -144,7 +144,13 @@ public sealed partial class PersonCardViewModel(EwsClient client, string? selfAd
             var dayStart = new DateTimeOffset(now.Date, now.Offset);
             var dayEnd = dayStart.AddDays(1);
             var availability = (await client.GetAvailabilityAsync([email], dayStart, dayEnd, ct)).FirstOrDefault();
-            if (ct.IsCancellationRequested || availability is null || availability.Error is not null) return;
+            if (ct.IsCancellationRequested || availability is null) return;
+            if (availability.Error is not null)
+            {
+                // The server answered for the request but not for this person (no access, unknown mailbox).
+                Diagnostics.Log($"Person card free/busy: {availability.Error}");
+                return;
+            }
             TodayKind = TodayStatusKind(availability.Busy, now);
             TodayStatus = TodayStatusText(availability.Busy, now, dayEnd);
         }

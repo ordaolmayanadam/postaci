@@ -136,12 +136,14 @@ public sealed partial class EwsClient
     {
         if (addresses.Count == 0) return [];
 
-        // The legacy TimeZone element is mandatory; describing UTC (no bias, no daylight saving) lets us exchange UTC times.
-        static XElement UtcRule(string name) =>
-            T(name, T("Bias", 0), T("Time", "00:00:00"), T("DayOrder", 1), T("Month", 1), T("DayOfWeek", "Sunday"));
+        // The legacy TimeZone element is mandatory; describing UTC lets us exchange UTC times. Both transitions keep a
+        // bias of 0 (so the clock never moves), but on different dates: Exchange rejects a zone whose standard and
+        // daylight transitions are the same ("The specified time zone isn't valid"), which a test server didn't check.
+        static XElement UtcRule(string name, int dayOrder, int month) =>
+            T(name, T("Bias", 0), T("Time", "02:00:00"), T("DayOrder", dayOrder), T("Month", month), T("DayOfWeek", "Sunday"));
 
         var request = M("GetUserAvailabilityRequest",
-            T("TimeZone", T("Bias", 0), UtcRule("StandardTime"), UtcRule("DaylightTime")),
+            T("TimeZone", T("Bias", 0), UtcRule("StandardTime", 5, 10), UtcRule("DaylightTime", 5, 3)),
             M("MailboxDataArray", addresses.Select(a => T("MailboxData",
                 T("Email", T("Address", a)),
                 T("AttendeeType", "Required"),
