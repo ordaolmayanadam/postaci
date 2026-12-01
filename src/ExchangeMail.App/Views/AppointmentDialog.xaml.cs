@@ -44,6 +44,7 @@ public sealed partial class AppointmentDialog : ContentDialog
         {
             _availability = calendar.GetAvailabilityAsync;
             AttendeesBox.SuggestAsync = calendar.SuggestAttendeesAsync;
+            AttendeesBox.NameFor = calendar.FindNameAsync;
             AttendeesBox.CardFor = CardFor;
         }
         if (!string.IsNullOrEmpty(attendees)) AttendeesBox.SetValue(attendees);

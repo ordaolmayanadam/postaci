@@ -107,6 +107,9 @@ public sealed partial class CalendarViewModel : ObservableObject
     public Task<IReadOnlyList<MailboxAddress>> SuggestAttendeesAsync(string fieldText, CancellationToken ct) =>
         RecipientTokens.SuggestAsync(_session.Client, fieldText, ct);
 
+    /// <summary>The directory's name for an attendee typed as an address (see <see cref="RecipientTokens.FindNameAsync"/>).</summary>
+    public Task<string?> FindNameAsync(string address, CancellationToken ct) => RecipientTokens.FindNameAsync(_session.Client, address, ct);
+
     public Task InitializeAsync()
     {
         if (_initialized) return Task.CompletedTask;
@@ -411,22 +414,9 @@ public sealed partial class CalendarViewModel : ObservableObject
     /// </summary>
     public async Task<IReadOnlyDictionary<string, string>> FindNamesAsync(IReadOnlyList<string> addresses, CancellationToken ct = default)
     {
-        async Task<(string Address, string? Name)> Find(string address)
-        {
-            try
-            {
-                var found = await _session.Client.ResolveNamesAsync(address, ct);
-                return (address, found.FirstOrDefault(f => string.Equals(f.Address, address, StringComparison.OrdinalIgnoreCase))?.Name);
-            }
-            catch (Exception ex) when (ex is EwsException or HttpRequestException or TaskCanceledException)
-            {
-                return (address, null); // the row shows the address
-            }
-        }
+        async Task<(string Address, string? Name)> Find(string address) => (address, await RecipientTokens.FindNameAsync(_session.Client, address, ct));
         var results = await Task.WhenAll(addresses.Distinct(StringComparer.OrdinalIgnoreCase).Select(Find));
-        return results
-            .Where(r => !string.IsNullOrWhiteSpace(r.Name) && !string.Equals(r.Name, r.Address, StringComparison.OrdinalIgnoreCase))
-            .ToDictionary(r => r.Address, r => r.Name!.Trim(), StringComparer.OrdinalIgnoreCase);
+        return results.Where(r => r.Name is not null).ToDictionary(r => r.Address, r => r.Name!, StringComparer.OrdinalIgnoreCase);
     }
 
     private bool CanDelete() => Detail?.CanDelete == true;

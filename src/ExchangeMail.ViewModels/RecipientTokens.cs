@@ -58,6 +58,24 @@ public static class RecipientTokens
     /// People for the name being typed last in a recipient field ("Elif Kaya; me" looks up "me"), from the
     /// directory; nothing for fewer than two letters, a typed address or when the server cannot answer.
     /// </summary>
+    /// <summary>
+    /// The directory's name for an address (a recipient typed as a plain address), or null when it has none or the
+    /// lookup fails: the pill then keeps showing the address.
+    /// </summary>
+    public static async Task<string?> FindNameAsync(Core.Ews.EwsClient client, string address, CancellationToken ct)
+    {
+        try
+        {
+            var found = await client.ResolveNamesAsync(address, ct);
+            var name = found.FirstOrDefault(f => string.Equals(f.Address, address, StringComparison.OrdinalIgnoreCase))?.Name?.Trim();
+            return string.IsNullOrEmpty(name) || string.Equals(name, address, StringComparison.OrdinalIgnoreCase) ? null : name;
+        }
+        catch (Exception ex) when (ex is Core.Ews.EwsException or HttpRequestException or TaskCanceledException)
+        {
+            return null;
+        }
+    }
+
     public static async Task<IReadOnlyList<MailboxAddress>> SuggestAsync(Core.Ews.EwsClient client, string fieldText, CancellationToken ct)
     {
         var token = RecipientParser.LastToken(fieldText);
@@ -108,8 +126,20 @@ public sealed partial class RecipientPillViewModel : CommunityToolkit.Mvvm.Compo
     public static RecipientPillViewModel FromText(string text) =>
         RecipientTokens.TryParse(text, out var address) ? new(address) : new(new MailboxAddress(null, text.Trim())) { IsAddress = false };
 
-    public MailboxAddress Address { get; }
+    public MailboxAddress Address { get; private set; }
     public bool IsAddress { get; private init; } = true;
+
+    /// <summary>Whether the pill shows only an address, so the directory's name can be looked up for it.</summary>
+    public bool NeedsName => IsAddress && (string.IsNullOrWhiteSpace(Address.Name) || string.Equals(Address.Name, Address.Address, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Gives a pill typed as an address the person's name ("emma@x" becomes "Emma Clarke"); the address stays.</summary>
+    public void SetName(string name)
+    {
+        if (!NeedsName || string.IsNullOrWhiteSpace(name)) return;
+        Address = Address with { Name = name.Trim() };
+        OnPropertyChanged(nameof(Address));
+        OnPropertyChanged(nameof(Display));
+    }
     public string Display => Address.Display;
     public string Tooltip => Address.Address;
 

@@ -334,6 +334,9 @@ public sealed partial class ComposeViewModel : ObservableObject
     public Task<IReadOnlyList<MailboxAddress>> SuggestRecipientsAsync(string fieldText, CancellationToken ct) =>
         RecipientTokens.SuggestAsync(_session.Client, fieldText, ct);
 
+    /// <summary>The directory's name for a recipient typed as an address (see <see cref="RecipientTokens.FindNameAsync"/>).</summary>
+    public Task<string?> FindNameAsync(string address, CancellationToken ct) => RecipientTokens.FindNameAsync(_session.Client, address, ct);
+
     /// <summary>
     /// Called once the editor is ready. A reply or forward is saved as a draft right away so Exchange adds the quoted
     /// original (and, for a forward, its attachments), which then appears in the editor; a draft being edited gets

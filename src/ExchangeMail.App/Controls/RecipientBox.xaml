@@ -29,7 +29,7 @@
         <toolkit:TokenizingTextBox.TokenItemTemplate>
             <DataTemplate x:DataType="vm:RecipientPillViewModel">
                 <StackPanel
-                    AutomationProperties.Name="{x:Bind Display}"
+                    AutomationProperties.Name="{x:Bind Display, Mode=OneWay}"
                     Orientation="Horizontal"
                     Spacing="6"
                     ToolTipService.ToolTip="{x:Bind Tooltip}">
@@ -38,7 +38,7 @@
                         Height="20"
                         VerticalAlignment="Center"
                         AutomationProperties.AccessibilityView="Raw"
-                        DisplayName="{x:Bind Display}"
+                        DisplayName="{x:Bind Display, Mode=OneWay}"
                         Style="{x:Bind h:Ui.AvatarStyle(Address.Address)}"
                         Visibility="{x:Bind ShowInitials, Mode=OneWay}" />
                     <FontIcon
@@ -47,14 +47,14 @@
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Glyph="&#xE774;"
                         Visibility="{x:Bind IsExternal, Mode=OneWay}" />
-                    <TextBlock VerticalAlignment="Center" Text="{x:Bind Display}" />
+                    <TextBlock VerticalAlignment="Center" Text="{x:Bind Display, Mode=OneWay}" />
                 </StackPanel>
             </DataTemplate>
         </toolkit:TokenizingTextBox.TokenItemTemplate>
         <toolkit:TokenizingTextBox.SuggestedItemTemplate>
             <DataTemplate x:DataType="vm:RecipientPillViewModel">
                 <StackPanel Padding="0,4">
-                    <TextBlock Text="{x:Bind Display}" />
+                    <TextBlock Text="{x:Bind Display, Mode=OneWay}" />
                     <TextBlock Text="{x:Bind Tooltip}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
             </DataTemplate>

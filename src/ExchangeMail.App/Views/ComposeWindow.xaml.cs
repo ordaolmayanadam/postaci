@@ -212,6 +212,7 @@ public sealed partial class ComposeWindow : Window
         {
             box.SetValue(get());
             box.SuggestAsync = ViewModel.SuggestRecipientsAsync;
+            box.NameFor = ViewModel.FindNameAsync;
             box.CardFor = CardFor;
             box.ValueChanged += (_, _) => set(box.Value);
         }

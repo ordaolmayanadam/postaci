@@ -26,10 +26,13 @@ public sealed partial class RecipientBox : UserControl
         _pills.CollectionChanged += (_, e) =>
         {
             foreach (var pill in e.NewItems?.OfType<RecipientPillViewModel>() ?? [])
+            {
                 pill.PropertyChanged += (_, args) =>
                 {
                     if (args.PropertyName == nameof(RecipientPillViewModel.HasWarning)) Paint(pill);
                 };
+                if (pill.NeedsName) _ = NamePillAsync(pill);
+            }
         };
         // The warning fill is this control's theme's; repaint when that changes.
         ActualThemeChanged += (_, _) =>
@@ -64,6 +67,22 @@ public sealed partial class RecipientBox : UserControl
 
     /// <summary>Recipients found for the typed text (directory and recent addresses).</summary>
     public Func<string, CancellationToken, Task<IReadOnlyList<MailboxAddress>>>? SuggestAsync { get; set; }
+
+    /// <summary>
+    /// The directory's name for an address, or null: a pill typed as a plain address then shows the person's name
+    /// (the address stays in its tooltip and in <see cref="Value"/>).
+    /// </summary>
+    public Func<string, CancellationToken, Task<string?>>? NameFor { get; set; }
+
+    private async Task NamePillAsync(RecipientPillViewModel pill)
+    {
+        if (NameFor is null) return;
+        var name = await NameFor(pill.Address.Address, CancellationToken.None);
+        // The pill may have been removed meanwhile.
+        if (name is null || !_pills.Contains(pill)) return;
+        pill.SetName(name);
+        ValueChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     /// <summary>The person card for a pill, or null for none.</summary>
     public Func<MailboxAddress, FrameworkElement?>? CardFor { get; set; }

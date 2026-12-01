@@ -263,4 +263,19 @@ public class DesignTests
         Assert.Equal("Emma Clarke", CalendarFormat.AvailabilityLabel("EMMA@harbor.example", "alex@harbor.example", names));
         Assert.Equal("liam@harbor.example", CalendarFormat.AvailabilityLabel("liam@harbor.example", "alex@harbor.example", names));
     }
+
+    [Fact]
+    public void A_pill_typed_as_an_address_takes_the_directorys_name()
+    {
+        var typed = RecipientPillViewModel.FromText("emma.clarke@harbor.example");
+        Assert.True(typed.NeedsName);
+        typed.SetName("Emma Clarke");
+        Assert.Equal("Emma Clarke", typed.Display);
+        Assert.Equal("emma.clarke@harbor.example", typed.Address.Address);
+        Assert.False(typed.NeedsName);
+
+        // Picked with a name, or not an address at all: nothing to look up.
+        Assert.False(new RecipientPillViewModel(new MailboxAddress("Liam Foster", "liam@harbor.example")).NeedsName);
+        Assert.False(RecipientPillViewModel.FromText("not an address").NeedsName);
+    }
 }
