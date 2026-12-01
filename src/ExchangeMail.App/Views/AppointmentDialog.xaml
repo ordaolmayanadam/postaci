@@ -15,17 +15,13 @@
     <ContentDialog.Resources>
         <!--  The default limit (548) is too narrow for the availability timeline.  -->
         <x:Double x:Key="ContentDialogMaxWidth">720</x:Double>
-        <!--
-            The time pickers next to the date pickers: the same 8 px under the header (the template has 4) and a box as
-            tall as the date's (the template's is 2 px shorter), so headers and boxes line up across the row.
-        -->
+        <!--  The time pickers next to the date pickers: a box as tall as the date's (the template's is 2 px shorter).  -->
         <Thickness x:Key="TimePickerTopHeaderMargin">0,0,0,8</Thickness>
-        <Thickness x:Key="TimePickerHostPadding">0,4,0,7</Thickness>
-    </ContentDialog.Resources>
+        <Thickness x:Key="TimePickerHostPadding">0,4,0,7</Thickness>    </ContentDialog.Resources>
 
     <!--
-        Four groups, twice as far apart as the fields in them (the Margin on each group's first field): what and where;
-        when, all day and repeating; who; reminder, free/busy and description.
+        In Outlook's order, in groups twice as far apart as the fields in them (the Margin on each group's first field):
+        what and who; when (all day, start and end, availability); where and repeating; reminder, free/busy, description.
     -->
     <!--
         No height of its own: the dialog is at most 756 px tall (with the title, margins and buttons), and a fixed height
@@ -33,7 +29,7 @@
         The scroll bar sits in the dialog's own margin, so the fields end on the same line as the buttons.
     -->
     <ScrollViewer Margin="0,0,-12,0" VerticalScrollBarVisibility="Auto">
-        <StackPanel Width="560" Padding="0,0,12,0" Spacing="12">
+        <StackPanel Width="600" Padding="0,0,12,0" Spacing="12">
             <InfoBar
                 x:Name="SeriesBar"
                 IsClosable="False"
@@ -41,54 +37,48 @@
                 Severity="Informational"
                 Visibility="{x:Bind SeriesBar.IsOpen, Mode=OneWay}" />
             <TextBox x:Name="SubjectBox" Header="{h:L Key=Common_Subject}" />
-            <TextBox x:Name="LocationBox" Header="{h:L Key=Appointment_Location}" PlaceholderText="{h:L Key=Appointment_LocationPlaceholder}" />
+            <!--
+                Pills as in a new message's To field. Whether an invitation goes out is said by the primary button
+                (Send rather than Save while someone is invited).
+            -->
+            <controls:RecipientBox
+                x:Name="AttendeesBox"
+                Header="{h:L Key=Appointment_Attendees}"
+                FieldName="{h:L Key=Appointment_Attendees}"
+                PlaceholderText="{h:L Key=Compose_RecipientsPlaceholder}" />
 
-            <Grid Margin="0,12,0,0" ColumnSpacing="12" RowSpacing="12">
+            <CheckBox x:Name="AllDayCheck" Margin="0,12,0,0" Checked="OnAllDayChanged" Content="{h:L Key=Calendar_AllDay}" Unchecked="OnAllDayChanged" />
+            <!--
+                Start and end on a line each, named once at the start (no "Saat" over each time); the date boxes as wide as
+                a date, the time pickers at their own least width (the template's, which fits a 12-hour clock too); the
+                length beside the end. All day hides the times.
+            -->
+            <Grid ColumnSpacing="12" RowSpacing="8">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <CalendarDatePicker x:Name="StartDate" HorizontalAlignment="Stretch" Header="{h:L Key=Appointment_StartDate}" />
-                <TimePicker x:Name="StartTime" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Top" ClockIdentifier="24HourClock" Header="{h:L Key=Common_Time}" MinuteIncrement="15" />
-                <CalendarDatePicker x:Name="EndDate" Grid.Row="1" HorizontalAlignment="Stretch" Header="{h:L Key=Appointment_EndDate}" />
-                <TimePicker x:Name="EndTime" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Top" ClockIdentifier="24HourClock" Header="{h:L Key=Common_Time}" MinuteIncrement="15" />
-            </Grid>
-            <CheckBox x:Name="AllDayCheck" Checked="OnAllDayChanged" Content="{h:L Key=Calendar_AllDay}" Unchecked="OnAllDayChanged" />
-
-            <!--  New events only: a series keeps the pattern it was created with.  -->
-            <Grid x:Name="RepeatRow" ColumnSpacing="12">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <ComboBox x:Name="RepeatBox" HorizontalAlignment="Stretch" Header="{h:L Key=Appointment_Repeat}" SelectionChanged="OnRepeatChanged" />
-                <CalendarDatePicker
-                    x:Name="RepeatUntilDate"
-                    Grid.Column="1"
-                    HorizontalAlignment="Stretch"
-                    Header="{h:L Key=Appointment_RepeatUntil}"
-                    IsEnabled="False"
-                    PlaceholderText="{h:L Key=Appointment_RepeatUntilPlaceholder}" />
-            </Grid>
-
-            <!--  Pills as in a new message's To field; the hint is laid out as a text box's description.  -->
-            <StackPanel Margin="0,12,0,0">
-                <controls:RecipientBox
-                    x:Name="AttendeesBox"
-                    Header="{h:L Key=Appointment_Attendees}"
-                    FieldName="{h:L Key=Appointment_Attendees}"
-                    PlaceholderText="{h:L Key=Compose_RecipientsPlaceholder}" />
+                <TextBlock VerticalAlignment="Center" Text="{h:L Key=Common_Start}" />
+                <CalendarDatePicker x:Name="StartDate" Grid.Column="1" Width="{x:Bind DateBoxWidth}" AutomationProperties.Name="{h:L Key=Appointment_StartDate}" />
+                <TimePicker x:Name="StartTime" Grid.Column="2" VerticalAlignment="Center" AutomationProperties.Name="{h:L Key=Appointment_StartTime}" ClockIdentifier="24HourClock" MinuteIncrement="15" />
+                <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="{h:L Key=Common_End}" />
+                <CalendarDatePicker x:Name="EndDate" Grid.Row="1" Grid.Column="1" Width="{x:Bind DateBoxWidth}" AutomationProperties.Name="{h:L Key=Appointment_EndDate}" />
+                <TimePicker x:Name="EndTime" Grid.Row="1" Grid.Column="2" VerticalAlignment="Center" AutomationProperties.Name="{h:L Key=Appointment_EndTime}" ClockIdentifier="24HourClock" MinuteIncrement="15" />
                 <TextBlock
-                    Margin="0,4,0,0"
-                    Text="{h:L Key=Appointment_AttendeesHint}"
+                    x:Name="DurationText"
+                    Grid.Row="1"
+                    Grid.Column="3"
+                    VerticalAlignment="Center"
                     Style="{StaticResource CaptionTextBlockStyle}"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    TextWrapping="Wrap" />
-            </StackPanel>
+                    AutomationProperties.LiveSetting="Polite" />
+            </Grid>
 
             <StackPanel Spacing="8">
                 <!--  The ring takes room only while loading, so the hint sits right by the button.  -->
@@ -109,6 +99,23 @@
                 </StackPanel>
                 <controls:AvailabilityView x:Name="Availability" Visibility="Collapsed" />
             </StackPanel>
+
+            <TextBox x:Name="LocationBox" Margin="0,12,0,0" Header="{h:L Key=Appointment_Location}" PlaceholderText="{h:L Key=Appointment_LocationPlaceholder}" />
+            <!--  New events only: a series keeps the pattern it was created with. The last date shows only with a repeat.  -->
+            <Grid x:Name="RepeatRow" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <ComboBox x:Name="RepeatBox" HorizontalAlignment="Stretch" Header="{h:L Key=Appointment_Repeat}" SelectionChanged="OnRepeatChanged" />
+                <CalendarDatePicker
+                    x:Name="RepeatUntilDate"
+                    Grid.Column="1"
+                    HorizontalAlignment="Stretch"
+                    Header="{h:L Key=Appointment_RepeatUntil}"
+                    PlaceholderText="{h:L Key=Appointment_RepeatUntilPlaceholder}"
+                    Visibility="Collapsed" />
+            </Grid>
 
             <Grid Margin="0,12,0,0" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
