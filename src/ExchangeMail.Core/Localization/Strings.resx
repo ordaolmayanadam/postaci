@@ -154,6 +154,9 @@
   <data name="Availability_WorkingElsewhere" xml:space="preserve">
     <value>Başka yerde çalışıyor</value>
   </data>
+  <data name="Availability_You" xml:space="preserve">
+    <value>Siz</value>
+  </data>
   <data name="Calendar_AllDay" xml:space="preserve">
     <value>Tüm gün</value>
   </data>

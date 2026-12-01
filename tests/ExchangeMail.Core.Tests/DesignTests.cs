@@ -254,4 +254,13 @@ public class DesignTests
         Assert.Equal(("Collins", "Collins"), ContactText.Preview("", "Collins", null));
         Assert.Equal(("", ""), ContactText.Preview(null, "  ", ""));
     }
+
+    [Fact]
+    public void An_availability_row_is_you_a_name_or_the_address()
+    {
+        var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["emma@harbor.example"] = "Emma Clarke" };
+        Assert.Equal(Strings.Availability_You, CalendarFormat.AvailabilityLabel("Alex@Harbor.example", "alex@harbor.example", names));
+        Assert.Equal("Emma Clarke", CalendarFormat.AvailabilityLabel("EMMA@harbor.example", "alex@harbor.example", names));
+        Assert.Equal("liam@harbor.example", CalendarFormat.AvailabilityLabel("liam@harbor.example", "alex@harbor.example", names));
+    }
 }

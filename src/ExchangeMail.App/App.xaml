@@ -278,6 +278,13 @@
                 <Setter Property="Fill" Value="{ThemeResource CalendarAccentBrush}" />
                 <Setter Property="Opacity" Value="{ThemeResource ProposalFillOpacity}" />
             </Style>
+            <!--  The proposed time's start and end over its band, and the timeline's faint hour lines.  -->
+            <Style x:Key="ProposalLabelStyle" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+            </Style>
+            <Style x:Key="AvailabilityHourLineStyle" TargetType="Rectangle">
+                <Setter Property="Fill" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+            </Style>
 
             <!--
                 A meeting's attendance as pills: accepted, tentative, no response, declined, in Windows' status fills.

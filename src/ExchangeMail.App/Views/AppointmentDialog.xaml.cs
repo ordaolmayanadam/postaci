@@ -1,4 +1,5 @@
 using System.Globalization;
+using ExchangeMail.App.Controls;
 using ExchangeMail.Core.Models;
 using ExchangeMail.ViewModels;
 using Microsoft.UI.Xaml;
@@ -27,6 +28,10 @@ public sealed partial class AppointmentDialog : ContentDialog
     private readonly AvailabilityLookup? _availability;
     private readonly CalendarViewModel? _calendar;
     private string _initialBody = "";
+    // The availability shown (its day and attendees), and a counter so that a slower, older load cannot replace a newer one.
+    private int _availabilityLoad;
+    private DateTime? _availabilityDay;
+    private string _availabilityAttendees = "";
     private string _initialAttendees = "";
 
     /// <param name="calendar">Availability, attendee suggestions and person cards come from it; none without.</param>
@@ -63,6 +68,16 @@ public sealed partial class AppointmentDialog : ContentDialog
         UpdateRepeatChoices();
         StartDate.DateChanged += (_, _) => UpdateRepeatChoices();
         Loaded += (_, _) => SubjectBox.Focus(FocusState.Programmatic);
+
+        // Once shown, the availability follows the form: a changed time moves the proposed band, a changed day or
+        // attendee list loads it again.
+        StartTime.TimeChanged += (_, _) => FollowForm();
+        EndTime.TimeChanged += (_, _) => FollowForm();
+        EndDate.DateChanged += (_, _) => FollowForm();
+        StartDate.DateChanged += (_, _) => FollowForm();
+        AllDayCheck.Checked += (_, _) => FollowForm();
+        AllDayCheck.Unchecked += (_, _) => FollowForm();
+        AttendeesBox.ValueChanged += (_, _) => FollowForm();
     }
 
     /// <summary>The repeat choices name the start's weekday, day of the month and date, so they follow the start date.</summary>
@@ -148,26 +163,66 @@ public sealed partial class AppointmentDialog : ContentDialog
         EndTime.IsEnabled = timed;
     }
 
-    private async void OnShowAvailability(object sender, RoutedEventArgs e)
+    private async void OnShowAvailability(object sender, RoutedEventArgs e) => await LoadAvailabilityAsync(bringIntoView: true);
+
+    private async void FollowForm()
     {
-        if (_availability is null || StartDate.Date is not { } date) return;
-        var attendees = RecipientParser.Parse(AttendeesBox.Value, out _);
+        if (Availability.Visibility != Visibility.Visible) return;
+        if (StartDate.Date?.Date != _availabilityDay || AttendeesBox.Value != _availabilityAttendees)
+        {
+            await LoadAvailabilityAsync(bringIntoView: false);
+            return;
+        }
+        var (start, end) = SelectedTimes();
+        Availability.MoveProposal(start, end);
+    }
+
+    /// <summary>
+    /// Loads the day's free/busy of the user and the attendees, with each row named: by the name the attendee was
+    /// picked with, else (a typed address, and the user's own row) the directory's.
+    /// </summary>
+    private async Task LoadAvailabilityAsync(bool bringIntoView)
+    {
+        if (_availability is null || _calendar is null || StartDate.Date is not { } date) return;
+        var load = ++_availabilityLoad;
+        var day = date.Date;
+        var attendeesText = AttendeesBox.Value;
+        var attendees = RecipientParser.Parse(attendeesText, out _);
+        var self = _calendar.AccountEmail;
+        var names = AttendeesBox.People
+            .Where(p => !string.IsNullOrWhiteSpace(p.Name) && !string.Equals(p.Name, p.Address, StringComparison.OrdinalIgnoreCase))
+            .GroupBy(p => p.Address, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First().Name!, StringComparer.OrdinalIgnoreCase);
         AvailabilityRing.IsActive = true;
         try
         {
-            var people = await _availability(attendees, date.Date);
+            var unnamed = attendees.Prepend(self).Where(a => !names.ContainsKey(a)).ToList();
+            var peopleTask = _availability(attendees, day);
+            var foundTask = _calendar.FindNamesAsync(unnamed);
+            var people = await peopleTask;
+            var found = await foundTask;
+            if (load != _availabilityLoad) return; // a newer load has started
+            foreach (var (address, name) in found) names.TryAdd(address, name);
+            var rows = people.Select(p => new AvailabilityRow(p, CalendarFormat.AvailabilityLabel(p.Address, self, names),
+                names.TryGetValue(p.Address, out var n) ? n : p.Address)).ToList();
             var (start, end) = SelectedTimes();
-            Availability.Show(date.Date, people, start, end);
+            Availability.Show(day, rows, start, end);
             Availability.Visibility = Visibility.Visible;
-            AvailabilityHint.Text = date.Date.ToString("D") + " · 07:00–20:00";
+            AvailabilityHint.Text = day.ToString("D") + " · 07:00–20:00";
+            _availabilityDay = day;
+            _availabilityAttendees = attendeesText;
+            // It opens at the bottom of the form: bring it into view, once laid out.
+            if (bringIntoView)
+                DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low,
+                    () => Availability.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true }));
         }
         catch (Exception ex)
         {
-            AvailabilityHint.Text = Loc.Format(Strings.Appointment_AvailabilityFailed, ex.Message);
+            if (load == _availabilityLoad) AvailabilityHint.Text = Loc.Format(Strings.Appointment_AvailabilityFailed, ex.Message);
         }
         finally
         {
-            AvailabilityRing.IsActive = false;
+            if (load == _availabilityLoad) AvailabilityRing.IsActive = false;
         }
     }
 

@@ -405,6 +405,30 @@ public sealed partial class CalendarViewModel : ObservableObject
         return await _session.Client.GetAvailabilityAsync(addresses, start, start.AddDays(1));
     }
 
+    /// <summary>
+    /// Names from the directory for the given addresses (attendees typed as plain addresses, and the user), for the
+    /// availability rows; an address without a name there is left out (its row keeps the address).
+    /// </summary>
+    public async Task<IReadOnlyDictionary<string, string>> FindNamesAsync(IReadOnlyList<string> addresses, CancellationToken ct = default)
+    {
+        async Task<(string Address, string? Name)> Find(string address)
+        {
+            try
+            {
+                var found = await _session.Client.ResolveNamesAsync(address, ct);
+                return (address, found.FirstOrDefault(f => string.Equals(f.Address, address, StringComparison.OrdinalIgnoreCase))?.Name);
+            }
+            catch (Exception ex) when (ex is EwsException or HttpRequestException or TaskCanceledException)
+            {
+                return (address, null); // the row shows the address
+            }
+        }
+        var results = await Task.WhenAll(addresses.Distinct(StringComparer.OrdinalIgnoreCase).Select(Find));
+        return results
+            .Where(r => !string.IsNullOrWhiteSpace(r.Name) && !string.Equals(r.Name, r.Address, StringComparison.OrdinalIgnoreCase))
+            .ToDictionary(r => r.Address, r => r.Name!.Trim(), StringComparer.OrdinalIgnoreCase);
+    }
+
     private bool CanDelete() => Detail?.CanDelete == true;
 
     [RelayCommand(CanExecute = nameof(CanDelete))]
@@ -609,6 +633,13 @@ public sealed partial class CalendarDetailViewModel(CalendarEventDetail detail, 
 
 public static class CalendarFormat
 {
+    /// <summary>
+    /// An availability row's label: "You" for the user, else the person's name when known, else the address.
+    /// </summary>
+    public static string AvailabilityLabel(string address, string selfAddress, IReadOnlyDictionary<string, string> names) =>
+        string.Equals(address, selfAddress, StringComparison.OrdinalIgnoreCase) ? Strings.Availability_You
+        : names.TryGetValue(address, out var name) ? name : address;
+
     /// <summary>
     /// The local days in [<paramref name="from"/>, <paramref name="to"/>) that an event covers; cancelled and recurring
     /// events leave a day free (a weekly meeting would mark every week alike and say nothing). An event ending at

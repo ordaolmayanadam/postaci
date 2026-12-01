@@ -110,6 +110,9 @@ public sealed partial class RecipientBox : UserControl
     /// <summary>The recipients as text: "Elif Kaya &lt;elif@x&gt;; ali@y; still typing".</summary>
     public string Value => RecipientTokens.Join(_pills.Select(p => p.Address), Box.Text);
 
+    /// <summary>The people added as tokens, with the names they were picked with (an address typed in has none).</summary>
+    public IReadOnlyList<MailboxAddress> People => [.. _pills.Select(p => p.Address)];
+
     /// <summary>Shows the recipients of a text (a reply's, a draft's): addresses as pills, the rest as typed text.</summary>
     public void SetValue(string text)
     {
