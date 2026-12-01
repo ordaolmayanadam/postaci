@@ -419,19 +419,25 @@
     <value>Cc</value>
   </data>
   <data name="Compose_DiscardQuestion" xml:space="preserve">
-    <value>What you wrote will be lost. Close the window? (To keep it, use "Save draft" first.)</value>
+    <value>Save it as a draft? You can continue it later from the Drafts folder.</value>
   </data>
   <data name="Compose_DiscardTitle" xml:space="preserve">
     <value>Message not sent</value>
   </data>
+  <data name="Compose_DontSave" xml:space="preserve">
+    <value>Don't save</value>
+  </data>
   <data name="Compose_DraftSavedAt" xml:space="preserve">
-    <value>Draft saved ({0}).</value>
+    <value>Draft saved · {0}</value>
   </data>
   <data name="Compose_DropCaption" xml:space="preserve">
     <value>Attach</value>
   </data>
   <data name="Compose_DropHere" xml:space="preserve">
     <value>You can drag files here</value>
+  </data>
+  <data name="Compose_DropToAttach" xml:space="preserve">
+    <value>Drop to attach</value>
   </data>
   <data name="Compose_EditorFailed" xml:space="preserve">
     <value>Could not start the editor (is the WebView2 Runtime installed?): {0}</value>
@@ -468,6 +474,9 @@
   </data>
   <data name="Compose_ReplyPrefix" xml:space="preserve">
     <value>RE: </value>
+  </data>
+  <data name="Compose_SaveAsDraft" xml:space="preserve">
+    <value>Save as draft</value>
   </data>
   <data name="Compose_SaveDraft" xml:space="preserve">
     <value>Save draft</value>

@@ -235,6 +235,33 @@ public sealed partial class ComposeViewModel : ObservableObject
     /// <summary>True when attachments were added or removed since the last save.</summary>
     public bool HasAttachmentChanges => Attachments.Count > 0 || _removedAttachmentIds.Count > 0;
 
+    private string? _savedFields;
+
+    /// <summary>
+    /// True when recipients, subject or importance changed since the window filled its fields or the last save.
+    /// Recipients compare by address, so a pill that only got its name is no change.
+    /// </summary>
+    public bool HasFieldChanges => _savedFields is not null && FieldsKey() != _savedFields;
+
+    /// <summary>Takes the fields as they are now as unchanged: the window calls it once it has filled them.</summary>
+    public void MarkFieldsSaved() => _savedFields = FieldsKey();
+
+    private string FieldsKey()
+    {
+        static string Addresses(string text)
+        {
+            var valid = RecipientParser.Parse(text, out var invalid);
+            return string.Join(";", valid.Concat(invalid).Select(a => a.Trim().ToLowerInvariant()).Order());
+        }
+        return string.Join("\n", Addresses(To), Addresses(Cc), Addresses(Bcc), Subject.Trim(), IsHighImportance);
+    }
+
+    /// <summary>
+    /// The attachment area shows only with something in it: files, or a reply's offer to take the original's files.
+    /// Files dragged over the window show where to drop them anyway.
+    /// </summary>
+    public bool ShowsAttachmentArea => HasAnyAttachments || CanAddOriginalAttachments;
+
     /// <summary>Asks whether to add the attachment the message mentions (the word found); supplied by the view.</summary>
     public Func<string, Task<AttachmentChoice>>? AskAttachmentAsync { get; set; }
 
@@ -289,6 +316,7 @@ public sealed partial class ComposeViewModel : ObservableObject
         OnPropertyChanged(nameof(HasExistingAttachments));
         OnPropertyChanged(nameof(HasNewAttachments));
         OnPropertyChanged(nameof(AttachmentsHeader));
+        OnPropertyChanged(nameof(ShowsAttachmentArea));
     }
 
     /// <summary>
@@ -320,6 +348,7 @@ public sealed partial class ComposeViewModel : ObservableObject
             }
             _originalAttachmentsAdded = true;
             OnPropertyChanged(nameof(CanAddOriginalAttachments));
+            OnPropertyChanged(nameof(ShowsAttachmentArea));
         }
         catch (EwsException ex)
         {
@@ -471,6 +500,7 @@ public sealed partial class ComposeViewModel : ObservableObject
             await ReloadDraftAsync(replaceBody: wasResponse);
 
             InfoMessage = Loc.Format(Strings.Compose_DraftSavedAt, DateTime.Now.ToString("t", System.Globalization.CultureInfo.CurrentCulture));
+            MarkFieldsSaved();
             DraftSaved?.Invoke(this, EventArgs.Empty);
         });
     }

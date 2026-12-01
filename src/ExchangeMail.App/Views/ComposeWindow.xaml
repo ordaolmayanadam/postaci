@@ -34,11 +34,20 @@
             Send as the window's main button, an accent button like New mail and New event (32 px, the app's other
             buttons' height); the rest stay on the toolbar, which moves them into "…" in a narrow window.
         -->
-        <Grid Grid.Row="1" Padding="16,0,0,0" ColumnSpacing="4">
+        <Grid Grid.Row="1" Padding="16,0" ColumnSpacing="4">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
+            <!--  "Draft saved · 20:03": quiet, at the toolbar's end, until the next save or send.  -->
+            <TextBlock
+                Grid.Column="2"
+                VerticalAlignment="Center"
+                Text="{x:Bind ViewModel.InfoMessage, Mode=OneWay}"
+                Style="{StaticResource CaptionTextBlockStyle}"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                AutomationProperties.LiveSetting="Polite" />
             <Button VerticalAlignment="Center" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.SendCommand}"
                     AutomationProperties.Name="{h:L Key=Compose_Send}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
@@ -89,11 +98,6 @@
                         <FontIcon Glyph="&#xE8C9;" Style="{x:Bind h:Ui.ImportanceIconStyle(ViewModel.IsHighImportance), Mode=OneWay}" />
                     </AppBarToggleButton.Icon>
                 </AppBarToggleButton>
-                <AppBarToggleButton Label="{h:L Key=Compose_Bcc}" IsChecked="{x:Bind ViewModel.ShowBcc, Mode=TwoWay}">
-                    <AppBarToggleButton.Icon>
-                        <FontIcon Glyph="&#xE716;" />
-                    </AppBarToggleButton.Icon>
-                </AppBarToggleButton>
             </CommandBar>
         </Grid>
 
@@ -111,13 +115,6 @@
                 IsIndeterminate="True"
                 ToolTipService.ToolTip="{h:L Key=Compose_LoadingOriginal}"
                 Visibility="{x:Bind ViewModel.IsLoadingOriginal, Mode=OneWay}" />
-            <InfoBar
-                x:Name="SavedInfo"
-                Severity="Success"
-                IsOpen="{x:Bind h:Ui.HasText(ViewModel.InfoMessage), Mode=OneWay}"
-                Message="{x:Bind ViewModel.InfoMessage, Mode=OneWay}"
-                IsClosable="False"
-                Visibility="{x:Bind SavedInfo.IsOpen, Mode=OneWay}" />
         </StackPanel>
 
         <!--  Fields space themselves with margins, not RowSpacing: a hidden Bcc row would still take its spacing.  -->
@@ -147,12 +144,26 @@
                 PlaceholderText="{h:L Key=Compose_RecipientsPlaceholder}" />
 
             <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="{h:L Key=Compose_Cc}" />
-            <controls:RecipientBox
-                x:Name="CcBox"
-                Grid.Row="1"
-                Grid.Column="1"
-                Margin="0,4"
-                FieldName="{h:L Key=Compose_Cc}" />
+            <!--  As in Outlook: Bcc is offered at the Cc field's end and shows its field (and goes) when chosen.  -->
+            <Grid Grid.Row="1" Grid.Column="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <controls:RecipientBox
+                    x:Name="CcBox"
+                    Margin="0,4"
+                    FieldName="{h:L Key=Compose_Cc}" />
+                <!--  Spaced by its own margin, not ColumnSpacing: that would stay once the button goes.  -->
+                <HyperlinkButton
+                    Grid.Column="1"
+                    Margin="8,0,0,0"
+                    Padding="6,4"
+                    VerticalAlignment="Center"
+                    Click="OnShowBcc"
+                    Content="{h:L Key=Compose_Bcc}"
+                    Visibility="{x:Bind h:Ui.VisibleIfNot(ViewModel.ShowBcc), Mode=OneWay}" />
+            </Grid>
 
             <TextBlock
                 Grid.Row="2"
@@ -185,15 +196,33 @@
                 Grid.Row="4"
                 Grid.Column="1"
                 Margin="0,4"
+                AutomationProperties.Name="{h:L Key=Common_Subject}"
                 Text="{x:Bind ViewModel.Subject, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
         </Grid>
 
-        <Grid Grid.Row="4" Padding="16,12,16,8" RowSpacing="8">
+        <Grid Grid.Row="4" Padding="16,12,16,12" RowSpacing="8">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <controls:HtmlEditor x:Name="Editor" />
+            <!--
+                While files are dragged over the window: where to drop them, over the editor (the attachment area shows
+                only once there are attachments). The drop itself is handled by the window.
+            -->
+            <Grid x:Name="DropOverlay" Visibility="Collapsed">
+                <Border Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" CornerRadius="{StaticResource OverlayCornerRadius}" Opacity="0.92" />
+                <Rectangle
+                    RadiusX="8"
+                    RadiusY="8"
+                    Stroke="{ThemeResource AccentFillColorDefaultBrush}"
+                    StrokeDashArray="4 3"
+                    StrokeThickness="2" />
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                    <FontIcon Glyph="&#xE723;" FontSize="24" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                    <TextBlock Text="{h:L Key=Compose_DropToAttach}" Style="{StaticResource BodyStrongTextBlockStyle}" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                </StackPanel>
+            </Grid>
             <!--  A reply's or forward's original, added by Exchange at sending: who and when, after a reply mark.  -->
             <StackPanel
                 Grid.Row="1"
@@ -211,15 +240,16 @@
             </StackPanel>
         </Grid>
 
-        <!--  Attachments have their own area; it lights up while files are dragged over the window.  -->
+        <!--  Attachments have their own area, shown once there is something in it.  -->
         <Border
             x:Name="AttachmentArea"
             Grid.Row="5"
-            Margin="16,4,16,12"
+            Margin="16,0,16,12"
             Padding="12,8"
             Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
             CornerRadius="{StaticResource ControlCornerRadius}"
-            Style="{StaticResource AttachmentAreaStyle}">
+            Style="{StaticResource AttachmentAreaStyle}"
+            Visibility="{x:Bind ViewModel.ShowsAttachmentArea, Mode=OneWay}">
             <StackPanel Spacing="8">
                 <Grid ColumnSpacing="12">
                     <Grid.ColumnDefinitions>

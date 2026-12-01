@@ -419,19 +419,25 @@
     <value>Bilgi</value>
   </data>
   <data name="Compose_DiscardQuestion" xml:space="preserve">
-    <value>Yazdıklarınız kaybolacak. Pencere kapatılsın mı? (Saklamak için önce "Taslak kaydet"i kullanın.)</value>
+    <value>Taslak olarak kaydedilsin mi? Taslaklar klasöründen sonra devam edebilirsiniz.</value>
   </data>
   <data name="Compose_DiscardTitle" xml:space="preserve">
     <value>İleti gönderilmedi</value>
   </data>
+  <data name="Compose_DontSave" xml:space="preserve">
+    <value>Kaydetme</value>
+  </data>
   <data name="Compose_DraftSavedAt" xml:space="preserve">
-    <value>Taslak kaydedildi ({0}).</value>
+    <value>Taslak kaydedildi · {0}</value>
   </data>
   <data name="Compose_DropCaption" xml:space="preserve">
     <value>Ek olarak ekle</value>
   </data>
   <data name="Compose_DropHere" xml:space="preserve">
     <value>Dosyaları buraya sürükleyip bırakabilirsiniz</value>
+  </data>
+  <data name="Compose_DropToAttach" xml:space="preserve">
+    <value>Eklemek için bırakın</value>
   </data>
   <data name="Compose_EditorFailed" xml:space="preserve">
     <value>Düzenleyici başlatılamadı (WebView2 Runtime kurulu mu?): {0}</value>
@@ -468,6 +474,9 @@
   </data>
   <data name="Compose_ReplyPrefix" xml:space="preserve">
     <value>YNT: </value>
+  </data>
+  <data name="Compose_SaveAsDraft" xml:space="preserve">
+    <value>Taslak olarak kaydet</value>
   </data>
   <data name="Compose_SaveDraft" xml:space="preserve">
     <value>Taslak kaydet</value>
