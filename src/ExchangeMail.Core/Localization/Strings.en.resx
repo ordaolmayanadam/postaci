@@ -28,9 +28,6 @@
   <data name="Appointment_Attendees" xml:space="preserve">
     <value>Attendees</value>
   </data>
-  <data name="Appointment_AttendeesHint" xml:space="preserve">
-    <value>Adding people sends a meeting invitation.</value>
-  </data>
   <data name="Appointment_AvailabilityFailed" xml:space="preserve">
     <value>Could not get availability: {0}</value>
   </data>
@@ -51,6 +48,9 @@
   </data>
   <data name="Appointment_EndDate" xml:space="preserve">
     <value>End date</value>
+  </data>
+  <data name="Appointment_EndTime" xml:space="preserve">
+    <value>End time</value>
   </data>
   <data name="Appointment_InvalidAttendees" xml:space="preserve">
     <value>Invalid attendee address: {0}</value>
@@ -94,6 +94,9 @@
   <data name="Appointment_RepeatUntilPlaceholder" xml:space="preserve">
     <value>No end date</value>
   </data>
+  <data name="Appointment_SendUpdate" xml:space="preserve">
+    <value>Send update</value>
+  </data>
   <data name="Appointment_SeriesHint" xml:space="preserve">
     <value>Changes apply to every occurrence in the series. The dates follow the series; you can change the time and duration here.</value>
   </data>
@@ -105,6 +108,9 @@
   </data>
   <data name="Appointment_StartDate" xml:space="preserve">
     <value>Start date</value>
+  </data>
+  <data name="Appointment_StartTime" xml:space="preserve">
+    <value>Start time</value>
   </data>
   <data name="Appointment_SubjectRequired" xml:space="preserve">
     <value>Enter a subject.</value>
@@ -610,6 +616,18 @@
   <data name="Credentials_WriteFailed" xml:space="preserve">
     <value>Could not write the password to Credential Manager (error {0}).</value>
   </data>
+  <data name="Duration_Day_One" xml:space="preserve">
+    <value>{0} day</value>
+  </data>
+  <data name="Duration_Days" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="Duration_Hours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="Duration_Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
   <data name="Editor_Black" xml:space="preserve">
     <value>Black</value>
   </data>
@@ -880,6 +898,9 @@
   <data name="Mail_LightBackground" xml:space="preserve">
     <value>Light background</value>
   </data>
+  <data name="Mail_LoadingMessage" xml:space="preserve">
+    <value>Loading message</value>
+  </data>
   <data name="Mail_MarkRead" xml:space="preserve">
     <value>Mark as read</value>
   </data>
@@ -1110,6 +1131,9 @@
   </data>
   <data name="Reminder_Dismiss" xml:space="preserve">
     <value>Dismiss</value>
+  </data>
+  <data name="Reminder_Join" xml:space="preserve">
+    <value>Join</value>
   </data>
   <data name="Reminder_Snooze" xml:space="preserve">
     <value>Snooze</value>

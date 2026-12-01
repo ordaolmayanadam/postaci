@@ -148,6 +148,7 @@ public class StreamingConversationTests
             .On("FindConversation", Conversations)
             .On("GetItem", Summaries)
             .On("GetConversationItems", Thread) // message counts of the page
+            .On("GetConversationItems", Thread) // its conversations' messages, in the background
             .On("UpdateItem", Ok("UpdateItem", """<m:Items><t:Message><t:ItemId Id="I1" ChangeKey="k9" /></t:Message></m:Items>""") )
             .On("GetConversationItems", Thread)
             .On("GetItem", Ok("GetItem", """
@@ -171,7 +172,7 @@ public class StreamingConversationTests
         Assert.False(vm.Messages[1].CanExpand);
         Assert.Equal(3, server.Request("GetItem").Descendants(T + "ItemId").Count()); // one batch for the page
         // Counted only for the conversation the server reports several items for.
-        Assert.Equal(["C1"], server.Request("GetConversationItems").Descendants(T + "ConversationId").Select(c => (string?)c.Attribute("Id")));
+        Assert.Equal(["C1"], server.Requests.First(r => r.Name.LocalName == "GetConversationItems").Descendants(T + "ConversationId").Select(c => (string?)c.Attribute("Id")));
         Assert.Equal(1, vm.Messages[0].UnreadItems);
 
         vm.SetSelection([vm.Messages[0]]);
@@ -219,7 +220,7 @@ public class StreamingConversationTests
         var children = vm.Messages.Skip(1).Take(3).ToList();
         Assert.All(children, c => Assert.Same(conversation, c.Parent));
         Assert.Equal(["Ben", "Ayşe Kaya", "Ali Veli"], children.Select(c => c.Sender));
-        Assert.All(children, c => Assert.Equal(24, c.IndentWidth));
+        Assert.All(children, c => Assert.Equal(48, c.IndentWidth));
         Assert.False(children[0].ShowSubject);
 
         // Deleting the conversation takes its listed messages with it.
@@ -230,6 +231,142 @@ public class StreamingConversationTests
         // Toggling a one-message conversation does nothing.
         await vm.ToggleConversationCommand.ExecuteAsync(vm.Messages[0]);
         Assert.Single(vm.Messages);
+    }
+
+    [Fact]
+    public async Task A_conversation_listed_with_its_messages_opens_without_asking()
+    {
+        var (vm, server) = await ConversationInboxAsync(_ => { });
+        var asked = server.Operations.Count(o => o == "GetConversationItems");
+
+        await vm.ToggleConversationCommand.ExecuteAsync(vm.Messages[0]);
+
+        Assert.Equal(["I2", "S1", "I2", "I1", "I3"], vm.Messages.Select(m => m.Id.Id));
+        Assert.DoesNotContain(vm.Messages, m => m.IsPlaceholder); // no stand-ins: nothing to wait for
+        Assert.Equal(asked, server.Operations.Count(o => o == "GetConversationItems"));
+        var requests = server.Requests.Where(r => r.Name.LocalName == "GetConversationItems").ToList();
+        // The list waited only for the counts (ids, a small answer); what a row shows, without bodies, came after.
+        Assert.Empty(requests[0].Descendants(T + "FieldURI"));
+        var fields = requests[1].Descendants(T + "FieldURI").Select(f => (string?)f.Attribute("FieldURI")).ToList();
+        Assert.Contains("item:Preview", fields);
+        Assert.DoesNotContain("item:UniqueBody", fields);
+    }
+
+    [Fact]
+    public async Task Opening_a_conversation_lists_its_messages_without_their_text()
+    {
+        var (vm, server) = await ConversationInboxAsync(s => s.On("GetConversationItems", Thread), listed: false);
+
+        await vm.ToggleConversationCommand.ExecuteAsync(vm.Messages[0]);
+
+        Assert.True(vm.Messages[0].IsExpanded);
+        var request = server.Requests.Last(r => r.Name.LocalName == "GetConversationItems");
+        var fields = request.Descendants(T + "FieldURI").Select(f => (string?)f.Attribute("FieldURI")).ToList();
+        Assert.DoesNotContain("item:UniqueBody", fields); // the rows show sender, time and preview only
+        Assert.Contains("item:Preview", fields);
+        Assert.Null(request.Descendants(T + "BodyType").FirstOrDefault());
+    }
+
+    [Fact]
+    public async Task A_conversation_opens_at_once_with_stand_ins_until_its_messages_arrive()
+    {
+        var answer = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var (vm, _) = await ConversationInboxAsync(s => s.OnAsync("GetConversationItems", () => answer.Task), listed: false);
+        var conversation = vm.Messages[0];
+
+        var opening = vm.ToggleConversationCommand.ExecuteAsync(conversation);
+
+        Assert.True(conversation.IsExpanded);
+        var standIns = vm.Messages.Skip(1).TakeWhile(m => m.Parent == conversation).ToList();
+        Assert.Equal(3, standIns.Count); // as many as the conversation has messages
+        Assert.All(standIns, m => Assert.True(m.IsPlaceholder));
+        Assert.Equal("İleti yükleniyor", standIns[0].ToString());
+        vm.SetSelection([standIns[0]]);
+        Assert.Empty(vm.SelectedItems); // a stand-in can't be chosen
+
+        answer.SetResult(FakeEwsServer.Xml(System.Net.HttpStatusCode.OK, FakeEwsServer.Envelope(Thread)));
+        await opening;
+
+        Assert.Equal(["I2", "S1", "I2", "I1", "I3"], vm.Messages.Select(m => m.Id.Id));
+        Assert.DoesNotContain(vm.Messages, m => m.IsPlaceholder);
+    }
+
+    [Fact]
+    public async Task A_conversation_opened_while_its_messages_are_coming_waits_for_them_without_asking_again()
+    {
+        var answer = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var server = new FakeEwsServer()
+            .On("GetFolder", WellKnownFolders)
+            .On("FindFolder", InboxOnly)
+            .On("FindConversation", Conversations)
+            .On("GetItem", Summaries)
+            .On("GetConversationItems", Thread) // the page's counts: the list waits for these only
+            .OnAsync("GetConversationItems", () => answer.Task); // its messages, still on their way
+        var session = new MailSession(server.CreateClient(), new AccountSettings { Email = "ben@sirket.com" });
+        session.Preferences.ConversationView = true;
+        var vm = new MainViewModel(session);
+        await vm.InitializeAsync();
+        await WaitUntil(() => vm.Messages.Count == 2 && !vm.IsLoadingList);
+        var conversation = vm.Messages[0];
+
+        var opening = vm.ToggleConversationCommand.ExecuteAsync(conversation);
+        Assert.All(vm.Messages.Skip(1).TakeWhile(m => m.Parent == conversation), m => Assert.True(m.IsPlaceholder));
+        answer.SetResult(FakeEwsServer.Xml(System.Net.HttpStatusCode.OK, FakeEwsServer.Envelope(Thread)));
+        await opening;
+
+        Assert.Equal(["I2", "S1", "I2", "I1", "I3"], vm.Messages.Select(m => m.Id.Id));
+        Assert.Equal(2, server.Operations.Count(o => o == "GetConversationItems"));
+    }
+
+    [Fact]
+    public async Task A_conversation_closed_while_loading_stays_closed()
+    {
+        var answer = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var (vm, _) = await ConversationInboxAsync(s => s.OnAsync("GetConversationItems", () => answer.Task), listed: false);
+        var conversation = vm.Messages[0];
+
+        var opening = vm.ToggleConversationCommand.ExecuteAsync(conversation);
+        await vm.ToggleConversationCommand.ExecuteAsync(conversation); // closed again before the messages came
+        answer.SetResult(FakeEwsServer.Xml(System.Net.HttpStatusCode.OK, FakeEwsServer.Envelope(Thread)));
+        await opening;
+
+        Assert.False(conversation.IsExpanded);
+        Assert.Equal(["I2", "I3"], vm.Messages.Select(m => m.Id.Id));
+    }
+
+    [Fact]
+    public async Task A_conversation_closed_and_opened_again_is_not_asked_for_again()
+    {
+        var (vm, server) = await ConversationInboxAsync(s => s.On("GetConversationItems", Thread), listed: false);
+        var conversation = vm.Messages[0];
+        await vm.ToggleConversationCommand.ExecuteAsync(conversation);
+        var asked = server.Operations.Count(o => o == "GetConversationItems");
+
+        await vm.ToggleConversationCommand.ExecuteAsync(conversation); // closed
+        Assert.Equal(2, vm.Messages.Count);
+        await vm.ToggleConversationCommand.ExecuteAsync(conversation); // opened again
+
+        Assert.True(conversation.IsExpanded);
+        Assert.Equal(["I2", "S1", "I2", "I1", "I3"], vm.Messages.Select(m => m.Id.Id));
+        Assert.Equal(asked, server.Operations.Count(o => o == "GetConversationItems"));
+    }
+
+    [Fact]
+    public async Task A_conversation_just_read_opens_without_asking_again()
+    {
+        var (vm, server) = await ConversationInboxAsync(s => s
+            .On("UpdateItem", Ok("UpdateItem", """<m:Items><t:Message><t:ItemId Id="I1" ChangeKey="k9" /></t:Message></m:Items>"""))
+            .On("GetConversationItems", Thread) // the reading pane
+            .On("GetItem", Ok("GetItem", """<m:Items><t:Message><t:ItemId Id="I2" ChangeKey="k2" /><t:Subject>YNT: Bütçe</t:Subject><t:Body BodyType="HTML">&lt;p&gt;x&lt;/p&gt;</t:Body><t:IsRead>true</t:IsRead></t:Message></m:Items>""")));
+        vm.SetSelection([vm.Messages[0]]);
+        await WaitUntil(() => vm.Current is not null);
+        var asked = server.Operations.Count(o => o == "GetConversationItems");
+
+        await vm.ToggleConversationCommand.ExecuteAsync(vm.Messages[0]);
+
+        Assert.True(vm.Messages[0].IsExpanded);
+        Assert.Equal(["I2", "S1", "I2", "I1", "I3"], vm.Messages.Select(m => m.Id.Id));
+        Assert.Equal(asked, server.Operations.Count(o => o == "GetConversationItems")); // nothing asked again
     }
 
     [Fact]
@@ -324,8 +461,8 @@ public class StreamingConversationTests
             .On("FindFolder", InboxOnly)
             .On("FindConversation", Conversations)
             .On("GetItem", Summaries)
-            .On("GetConversationItems", Thread)
-            .On("GetConversationItems", Thread)
+            .On("GetConversationItems", Thread) // the page's counts
+            .On("GetConversationItems", Thread) // and, after it, its conversations' messages: opening needs no more
             .On("GetFolder", counts)
             .On("FindConversation", withNew)
             .On("GetConversationItems", SelfSentCount)
@@ -354,14 +491,23 @@ public class StreamingConversationTests
         </m:ResponseMessages></m:GetFolderResponse>
         """;
 
-    private static async Task<(MainViewModel Vm, FakeEwsServer Server)> ConversationInboxAsync(Action<FakeEwsServer> more)
+    /// <summary>The server could not list the conversation's messages along with the page: opening it asks then.</summary>
+    private const string NotListed = """
+        <m:GetConversationItemsResponse><m:ResponseMessages>
+          <m:GetConversationItemsResponseMessage ResponseClass="Error"><m:MessageText>yok</m:MessageText><m:ResponseCode>ErrorItemNotFound</m:ResponseCode></m:GetConversationItemsResponseMessage>
+        </m:ResponseMessages></m:GetConversationItemsResponse>
+        """;
+
+    /// <param name="listed">The page's multi-message conversation ("Bütçe") gets its messages after the page, as normally.</param>
+    private static async Task<(MainViewModel Vm, FakeEwsServer Server)> ConversationInboxAsync(Action<FakeEwsServer> more, bool listed = true)
     {
         var server = new FakeEwsServer()
             .On("GetFolder", WellKnownFolders)
             .On("FindFolder", InboxOnly)
             .On("FindConversation", Conversations)
             .On("GetItem", Summaries)
-            .On("GetConversationItems", Thread);
+            .On("GetConversationItems", Thread) // message counts of the page
+            .On("GetConversationItems", listed ? Thread : NotListed); // then, in the background, their messages
         more(server);
         var session = new MailSession(server.CreateClient(), new AccountSettings { Email = "ben@sirket.com" });
         session.Preferences.ConversationView = true;
@@ -498,8 +644,7 @@ public class StreamingConversationTests
                 <t:UniqueBody BodyType="HTML">&lt;p&gt;Onaylandı.&lt;/p&gt;</t:UniqueBody>
               </t:Message></t:Items></t:ConversationNode>
             """);
-        var (vm, _) = await ConversationInboxAsync(server => server
-            .On("GetConversationItems", Thread) // opening it
+        var (vm, _) = await ConversationInboxAsync(server => server // opening it needs no request: listed with the page
             .On("GetFolder", ActivityCounts)
             .On("FindConversation", replied)
             .On("GetItem", $"""
@@ -577,13 +722,16 @@ public class StreamingConversationTests
         var server = new FakeEwsServer().On("GetConversationItems", both);
         using var client = server.CreateClient();
 
-        var counts = await client.CountConversationMessagesAsync(["C3", "C1", "GONE"], TestContext.Current.CancellationToken);
+        var lists = await client.GetConversationsMessagesAsync(["C3", "C1", "GONE"], "INBOX", TestContext.Current.CancellationToken);
 
-        Assert.Equal(new Dictionary<string, int> { ["C3"] = 1, ["C1"] = 3 }, counts);
+        Assert.Equal(new Dictionary<string, int> { ["C3"] = 1, ["C1"] = 3 }, lists.ToDictionary(l => l.Key, l => l.Value.Count));
+        Assert.Equal(["S1", "I2", "I1"], lists["C1"].Select(m => m.ItemId.Id)); // listed as opening the conversation lists them
         var request = server.Request("GetConversationItems");
         Assert.Equal(["ItemShape", "FoldersToIgnore", "MaxItemsToReturn", "SortOrder", "Conversations"], request.Elements().Select(e => e.Name.LocalName));
         Assert.Equal(["C3", "C1", "GONE"], request.Descendants(T + "ConversationId").Select(c => (string?)c.Attribute("Id")));
-        Assert.Null(request.Descendants(T + "AdditionalProperties").FirstOrDefault()); // ids only, no bodies
+        var fields = request.Descendants(T + "FieldURI").Select(f => (string?)f.Attribute("FieldURI")).ToList();
+        Assert.DoesNotContain("item:UniqueBody", fields); // what a row shows, no bodies
+        Assert.Contains("item:Preview", fields);
     }
 
     // ---- Streaming ----

@@ -63,6 +63,9 @@ public sealed partial class PersonCardViewModel(EwsClient client, string? selfAd
 
     [ObservableProperty] private bool _isLoading;
     [ObservableProperty] private bool _isLoadingManagers;
+
+    /// <summary>Today's free/busy is on its way: the card keeps its status line's place meanwhile.</summary>
+    [ObservableProperty] private bool _isLoadingToday;
     [ObservableProperty] private string? _errorMessage;
 
     public bool IsInDirectory => Person is not null;
@@ -116,6 +119,7 @@ public sealed partial class PersonCardViewModel(EwsClient client, string? selfAd
                 IsLoading = false;
                 IsLoadingManagers = false;
                 IsLoadingMembers = false;
+                IsLoadingToday = false;
             }
         }
     }
@@ -138,6 +142,7 @@ public sealed partial class PersonCardViewModel(EwsClient client, string? selfAd
     private async Task LoadTodayAsync(DirectoryPerson person, CancellationToken ct)
     {
         if (person.Email is not { } email) return;
+        IsLoadingToday = true;
         try
         {
             var now = Now();
@@ -157,6 +162,10 @@ public sealed partial class PersonCardViewModel(EwsClient client, string? selfAd
         catch (EwsException ex)
         {
             Diagnostics.Log("Person card free/busy", ex);
+        }
+        finally
+        {
+            if (!ct.IsCancellationRequested) IsLoadingToday = false;
         }
     }
 
@@ -225,8 +234,9 @@ public sealed partial class PersonCardViewModel(EwsClient client, string? selfAd
             if (manager is null || ct.IsCancellationRequested) break;
             chain.Insert(0, manager);
             current = manager;
-            Managers = chain.ToList(); // show each level as it arrives
         }
+        // The whole chain at once: shown level by level, it grew a row at a time and pushed the card down each time.
+        if (!ct.IsCancellationRequested) Managers = chain;
         IsLoadingManagers = false;
     }
 

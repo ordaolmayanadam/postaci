@@ -117,20 +117,18 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
     /// <summary>A conversation with several messages can be opened up in the list.</summary>
     public bool CanExpand => Conversation is not null && MessageCount > 1;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ExpandGlyph))]
-    private bool _isExpanded;
-
-    /// <summary>Segoe Fluent chevron: down when open, right when closed.</summary>
-    public string ExpandGlyph => IsExpanded ? "\uE70D" : "\uE76C";
+    /// <summary>The conversation is open in the list (its chevron turned down, its messages under it).</summary>
+    [ObservableProperty] private bool _isExpanded;
 
     /// <summary>For a message shown under its conversation: that conversation's row.</summary>
     public MessageItemViewModel? Parent { get; private init; }
 
     public bool IsChild => Parent is not null;
-
-    /// <summary>Messages under a conversation are indented and repeat neither the subject nor the chevron space.</summary>
-    public double IndentWidth => IsChild ? 24 : 0;
+    /// <summary>
+    /// Messages under a conversation are indented and repeat neither the subject nor the chevron space: the chevron's
+    /// width (so they would line up with the conversation) plus as much again, so they sit visibly inside it.
+    /// </summary>
+    public double IndentWidth => IsChild ? 48 : 0;
     public bool ShowSubject => !IsChild;
 
     public bool HasPreview => Preview.Length > 0;
@@ -190,6 +188,17 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
             showRecipients: false)
         { Parent = parent };
 
+    /// <summary>
+    /// A faint stand-in row under a conversation opened while its messages are on their way: the conversation opens at
+    /// once and the rows take their place when they arrive. It can't be selected.
+    /// </summary>
+    public static MessageItemViewModel ForPlaceholder(MessageItemViewModel parent) =>
+        new(new MailSummary(new EwsItemId("", null), "", null, "", DateTimeOffset.MinValue, true, false, Importance.Normal, "", "IPM.Note"),
+            showRecipients: false)
+        { Parent = parent, IsPlaceholder = true };
+
+    public bool IsPlaceholder { get; private init; }
+
     public string Sender => showRecipients
         ? (Summary.DisplayTo.Length > 0 ? Summary.DisplayTo : Strings.Mail_NoRecipient)
         : Summary.From?.Display ?? Strings.Mail_NoSender;
@@ -219,7 +228,7 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
     public bool IsMeeting => Summary.ItemClass.StartsWith("IPM.Schedule.Meeting", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>What the row shows, in reading order, with the state its icons and accent bar carry.</summary>
-    public string AccessibleName => AccessibleText.Join(
+    public string AccessibleName => IsPlaceholder ? Strings.Mail_LoadingMessage : AccessibleText.Join(
         IsUnread ? Strings.A11y_Unread : null,
         Sender,
         ShowSubject ? Subject : null,

@@ -61,8 +61,10 @@ public class DemoMailboxTests
         Assert.Equal("Weekly operations meeting agenda", agenda.Topic);
         var thread = await client.GetConversationItemsAsync(agenda.ConversationId, "inbox", TestContext.Current.CancellationToken);
         Assert.Equal(3, thread.Count);
-        Assert.Equal(new Dictionary<string, int> { [agenda.ConversationId] = 3 },
-            await client.CountConversationMessagesAsync([agenda.ConversationId], TestContext.Current.CancellationToken));
+        var lists = await client.GetConversationsMessagesAsync([agenda.ConversationId], "inbox", TestContext.Current.CancellationToken);
+        Assert.Equal(3, lists[agenda.ConversationId].Count);
+        var counts = await client.CountConversationMessagesAsync([agenda.ConversationId], TestContext.Current.CancellationToken);
+        Assert.Equal(3, counts[agenda.ConversationId]);
     }
 
     [Fact]

@@ -75,21 +75,31 @@ public sealed partial class MailPage : Page
     private async Task ShowMessageRowAsync(SelectorItem container, Grid row, MessageItemViewModel item)
     {
         var preferences = App.Preferences;
+        // A stand-in for a message still loading can't be selected or focused (rows are recycled: set it every time).
+        container.IsEnabled = !item.IsPlaceholder;
         row.Padding = preferences.CompactMessageList ? new Thickness(0, 4, 0, 4) : new Thickness(0, 8, 0, 8);
         if (row.FindName("PreviewArea") is FrameworkElement preview)
             preview.Visibility = !preferences.CompactMessageList && item.HasPreview ? Visibility.Visible : Visibility.Collapsed;
+        if (row.FindName("PlaceholderAvatar") is FrameworkElement circle)
+            circle.Visibility = preferences.ShowSenderPhotos && item.IsPlaceholder ? Visibility.Visible : Visibility.Collapsed;
         if (row.FindName("Avatar") is not PersonPicture avatar) return;
 
-        avatar.Visibility = preferences.ShowSenderPhotos ? Visibility.Visible : Visibility.Collapsed;
+        avatar.Visibility = preferences.ShowSenderPhotos && !item.IsPlaceholder ? Visibility.Visible : Visibility.Collapsed;
+        // The message this row is set up for. Not container.Content: while the list prepares a row (an inserted one,
+        // or one it re-prepares as a conversation opens or closes) that can still be the earlier message, and a photo
+        // already at hand was then left out.
+        avatar.Tag = item;
         avatar.ProfilePicture = null;
-        if (!preferences.ShowSenderPhotos || item.PhotoAddress is not { } address) return;
-        if (!_senderPhotos.TryGetValue(address, out var photo))
+        if (!preferences.ShowSenderPhotos || item.IsPlaceholder || item.PhotoAddress is not { } address) return;
+        if (_senderPhotos.TryGetValue(address, out var photo))
         {
-            photo = await DecodePhotoAsync(await ViewModel.GetPhotoAsync(address));
-            _senderPhotos[address] = photo;
+            avatar.ProfilePicture = photo;
+            return;
         }
-        // The container may show another message by now (scrolling recycles rows).
-        if (container.Content == item) avatar.ProfilePicture = photo;
+        photo = await DecodePhotoAsync(await ViewModel.GetPhotoAsync(address));
+        _senderPhotos[address] = photo;
+        // The row may show another message by now (scrolling recycles rows).
+        if (avatar.Tag == item) avatar.ProfilePicture = photo;
     }
 
     private static async Task<ImageSource?> DecodePhotoAsync(byte[]? photo)

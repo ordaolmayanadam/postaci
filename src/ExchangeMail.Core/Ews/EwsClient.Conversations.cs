@@ -31,36 +31,42 @@ public sealed partial class EwsClient
     /// A message with copies in several folders (one sent to oneself sits in Sent Items and the Inbox) is returned
     /// once: the copy in <paramref name="preferredFolderId"/> when there is one there.
     /// </summary>
-    public async Task<IReadOnlyList<ThreadMessage>> GetConversationItemsAsync(string conversationId, string? preferredFolderId = null, CancellationToken ct = default)
+    /// <param name="withBodies">False lists the messages without their text (sender, time, preview: what a list row
+    /// shows), a far smaller answer for a long conversation; their <see cref="ThreadMessage.Body"/> is then empty.</param>
+    public async Task<IReadOnlyList<ThreadMessage>> GetConversationItemsAsync(string conversationId, string? preferredFolderId = null,
+        CancellationToken ct = default, bool withBodies = true)
     {
-        var shape = M("ItemShape",
-            T("BaseShape", "IdOnly"),
-            T("BodyType", "HTML"),
-            T("FilterHtmlContent", "true"),
-            T("AdditionalProperties",
-                Field("item:Subject"),
-                Field("message:From"),
-                Field("message:ToRecipients"),
-                Field("item:DateTimeReceived"),
-                Field("item:UniqueBody"),
-                Field("item:Preview"),
-                Field("item:ItemClass"),
-                Field("message:IsRead"),
-                Field("item:ParentFolderId")));
+        var message = Single(await ExecuteAsync(ConversationItemsRequest(ThreadShape(withBodies), [conversationId]), ct));
+        return ThreadMessages(message, preferredFolderId);
+    }
 
-        var message = Single(await ExecuteAsync(ConversationItemsRequest(shape, [conversationId]), ct));
-        return message.Descendants(TNs + "ConversationNode")
-            .Select(node => PreferredCopy(node, preferredFolderId))
-            .OfType<XElement>()
-            .Select(ParseThreadMessage)
-            .OrderByDescending(m => m.Received)
-            .ToList();
+    /// <summary>
+    /// The messages of several conversations at once, listed as <see cref="GetConversationItemsAsync"/> lists them
+    /// without their text (sender, time, preview: what a list row shows): copies of one message once, Deleted Items and
+    /// Drafts not at all. A list of conversations asks for them all together once its rows are shown, so opening one
+    /// needs no wait. Conversations the server could not read are left out.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<ThreadMessage>>> GetConversationsMessagesAsync(
+        IReadOnlyCollection<string> conversationIds, string? preferredFolderId = null, CancellationToken ct = default)
+    {
+        var result = new Dictionary<string, IReadOnlyList<ThreadMessage>>();
+        foreach (var chunk in conversationIds.Chunk(50))
+        {
+            var request = ConversationItemsRequest(ThreadShape(withBodies: false), chunk);
+            foreach (var message in ResponseMessages(await ExecuteAsync(request, ct)))
+            {
+                if ((string?)message.Attribute("ResponseClass") == "Error") continue;
+                if ((string?)message.Element(MNs + "Conversation")?.Element(TNs + "ConversationId")?.Attribute("Id") is not { } id) continue;
+                result[id] = ThreadMessages(message, preferredFolderId);
+            }
+        }
+        return result;
     }
 
     /// <summary>
     /// How many messages each conversation has, counted as <see cref="GetConversationItemsAsync"/> lists them: copies
-    /// of one message count once, Deleted Items and Drafts not at all. Conversations the server could not read are
-    /// left out.
+    /// of one message count once, Deleted Items and Drafts not at all. Only ids come back, so it is quick enough for a
+    /// list to wait for. Conversations the server could not read are left out.
     /// </summary>
     public async Task<IReadOnlyDictionary<string, int>> CountConversationMessagesAsync(IReadOnlyCollection<string> conversationIds, CancellationToken ct = default)
     {
@@ -78,6 +84,31 @@ public sealed partial class EwsClient
         }
         return result;
     }
+
+    /// <param name="withBodies">False leaves out each message's text: what a list row shows, a far smaller answer.</param>
+    private static XElement ThreadShape(bool withBodies) => M("ItemShape",
+        T("BaseShape", "IdOnly"),
+        withBodies ? T("BodyType", "HTML") : null,
+        withBodies ? T("FilterHtmlContent", "true") : null,
+        T("AdditionalProperties",
+            Field("item:Subject"),
+            Field("message:From"),
+            Field("message:ToRecipients"),
+            Field("item:DateTimeReceived"),
+            withBodies ? Field("item:UniqueBody") : null,
+            Field("item:Preview"),
+            Field("item:ItemClass"),
+            Field("message:IsRead"),
+            Field("item:ParentFolderId")));
+
+    /// <summary>A conversation's messages from its response, one copy each, newest first.</summary>
+    private static List<ThreadMessage> ThreadMessages(XElement responseMessage, string? preferredFolderId) =>
+        responseMessage.Descendants(TNs + "ConversationNode")
+            .Select(node => PreferredCopy(node, preferredFolderId))
+            .OfType<XElement>()
+            .Select(ParseThreadMessage)
+            .OrderByDescending(m => m.Received)
+            .ToList();
 
     private static XElement ConversationItemsRequest(XElement itemShape, IEnumerable<string> conversationIds) =>
         // Schema order: ItemShape, FoldersToIgnore, MaxItemsToReturn, SortOrder, MailboxScope, Conversations.

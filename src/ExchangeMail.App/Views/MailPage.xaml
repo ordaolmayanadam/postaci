@@ -295,7 +295,7 @@
                             instead of ColumnSpacing: a hidden chevron column then leaves no gap, and the unread dot no shift.
                             Unread is a dot by the sender's line, not a bar at the edge, which the selection indicator already uses.
                         -->
-                        <Grid Margin="{x:Bind h:Ui.LeftMargin(IndentWidth)}" Padding="0,8">
+                        <Grid x:Name="RowContent" Margin="{x:Bind h:Ui.LeftMargin(IndentWidth)}" Padding="0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="13" />
                                 <ColumnDefinition Width="Auto" />
@@ -324,7 +324,18 @@
                                     Tag="{x:Bind}"
                                     ToolTipService.ToolTip="{h:L Key=Mail_ShowConversation}"
                                     Visibility="{x:Bind CanExpand, Mode=OneWay}">
-                                    <FontIcon Glyph="{x:Bind ExpandGlyph, Mode=OneWay}" FontSize="10" />
+                                    <!--  One right chevron that turns down as the conversation opens (and back), as in Windows' tree views.  -->
+                                    <FontIcon
+                                        Width="10"
+                                        Height="10"
+                                        CenterPoint="5,5,0"
+                                        Glyph="&#xE76C;"
+                                        FontSize="10"
+                                        Rotation="{x:Bind h:Ui.ChevronAngle(IsExpanded), Mode=OneWay}">
+                                        <FontIcon.RotationTransition>
+                                            <ScalarTransition Duration="0:0:0.12" />
+                                        </FontIcon.RotationTransition>
+                                    </FontIcon>
                                 </Button>
                             </Grid>
                             <!--  The photo, and whether it shows at all, are set in OnMessageContainerContentChanging.  -->
@@ -338,7 +349,24 @@
                                 Style="{x:Bind h:Ui.AvatarStyle(AvatarKey), Mode=OneWay}"
                                 AutomationProperties.AccessibilityView="Raw"
                                 DisplayName="{x:Bind AvatarName, Mode=OneWay}" />
-                            <StackPanel Grid.Column="3" Spacing="2">
+                            <!--
+                                A stand-in row while an opened conversation's messages load: shapes in the list skeleton's
+                                fills. The circle, like the photo, is shown in OnMessageContainerContentChanging.
+                            -->
+                            <Ellipse
+                                x:Name="PlaceholderAvatar"
+                                Grid.Column="2"
+                                Width="32"
+                                Height="32"
+                                Margin="0,2,10,0"
+                                VerticalAlignment="Top"
+                                Fill="{ThemeResource ControlAltFillColorTertiaryBrush}"
+                                Visibility="Collapsed" />
+                            <StackPanel Grid.Column="3" Padding="0,4,0,0" Spacing="8" Visibility="{x:Bind IsPlaceholder}">
+                                <Rectangle Width="120" Height="11" HorizontalAlignment="Left" Fill="{ThemeResource ControlAltFillColorTertiaryBrush}" RadiusX="4" RadiusY="4" />
+                                <Rectangle Width="200" Height="9" HorizontalAlignment="Left" Fill="{ThemeResource ControlAltFillColorSecondaryBrush}" RadiusX="4" RadiusY="4" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="3" Spacing="2" Visibility="{x:Bind h:Ui.VisibleIfNot(IsPlaceholder)}">
                                 <Grid ColumnSpacing="6">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />

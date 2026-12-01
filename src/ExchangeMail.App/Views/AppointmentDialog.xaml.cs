@@ -1,5 +1,6 @@
 using System.Globalization;
 using ExchangeMail.App.Controls;
+using ExchangeMail.App.Helpers;
 using ExchangeMail.Core.Models;
 using ExchangeMail.ViewModels;
 using Microsoft.UI.Xaml;
@@ -70,6 +71,15 @@ public sealed partial class AppointmentDialog : ContentDialog
         StartDate.DateChanged += (_, _) => UpdateRepeatChoices();
         Loaded += (_, _) => SubjectBox.Focus(FocusState.Programmatic);
 
+        // The length beside the end, and the primary button's word (Save, or Send while someone is invited).
+        StartDate.DateChanged += (_, _) => UpdateDuration();
+        EndDate.DateChanged += (_, _) => UpdateDuration();
+        StartTime.TimeChanged += (_, _) => UpdateDuration();
+        EndTime.TimeChanged += (_, _) => UpdateDuration();
+        UpdateDuration();
+        AttendeesBox.ValueChanged += (_, _) => UpdatePrimaryButton();
+        UpdatePrimaryButton();
+
         // Once shown, the availability follows the form: a changed time moves the proposed band, a changed day or
         // attendee list loads it again.
         StartTime.TimeChanged += (_, _) => FollowForm();
@@ -98,7 +108,36 @@ public sealed partial class AppointmentDialog : ContentDialog
         RepeatBox.SelectedIndex = selected;
     }
 
-    private void OnRepeatChanged(object sender, SelectionChangedEventArgs e) => RepeatUntilDate.IsEnabled = RepeatBox.SelectedIndex > 0;
+    /// <summary>The last date shows only with a repeat; "Yinelenmez" leaves the row to the repeat choice.</summary>
+    private void OnRepeatChanged(object sender, SelectionChangedEventArgs e) =>
+        RepeatUntilDate.Visibility = RepeatBox.SelectedIndex > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>The date boxes as wide as a date, not half the dialog.</summary>
+    private double DateBoxWidth => 150 * Ui.TextScale;
+
+    private bool _isEdit;
+
+    /// <summary>"30 dk" beside the end; an all-day event in days. Nothing while the end is not after the start.</summary>
+    private void UpdateDuration()
+    {
+        if (StartDate.Date is not { } startDate || EndDate.Date is not { } endDate)
+        {
+            DurationText.Text = "";
+            return;
+        }
+        var allDay = AllDayCheck.IsChecked == true;
+        DurationText.Text = CalendarFormat.Duration(startDate.Date + (allDay ? TimeSpan.Zero : StartTime.Time),
+            endDate.Date + (allDay ? TimeSpan.Zero : EndTime.Time), allDay);
+    }
+
+    /// <summary>
+    /// The primary button says what happens: Save, or with someone invited Send (an edit: Send update), as in Outlook.
+    /// </summary>
+    private void UpdatePrimaryButton()
+    {
+        var invites = RecipientParser.Parse(AttendeesBox.Value, out _).Count > 0;
+        PrimaryButtonText = !invites ? Strings.Common_Save : _isEdit ? Strings.Appointment_SendUpdate : Strings.Compose_Send;
+    }
 
     /// <summary>Opens the dialog prefilled with an existing event.</summary>
     public static AppointmentDialog ForEdit(CalendarDetailViewModel detail, CalendarViewModel? calendar = null)
@@ -110,6 +149,7 @@ public sealed partial class AppointmentDialog : ContentDialog
                 : e.IsMeeting ? Strings.Appointment_EditMeeting
                 : Strings.Appointment_EditEvent,
         };
+        dialog._isEdit = true;
         // A series keeps its dates (they come from its recurrence); its time of day and duration can change.
         dialog.SeriesBar.IsOpen = detail.IsSeries;
         dialog.RepeatRow.Visibility = Visibility.Collapsed;
@@ -137,6 +177,8 @@ public sealed partial class AppointmentDialog : ContentDialog
             ? 0
             : Array.FindIndex(ReminderMinutes, m => m is { } x && x >= minutes) is var i and >= 0 ? i : ReminderMinutes.Length - 1;
         dialog.ShowAsBox.SelectedIndex = Math.Max(0, Array.IndexOf(ShowAs, e.FreeBusy));
+        dialog.UpdateDuration();
+        dialog.UpdatePrimaryButton();
         return dialog;
     }
 
@@ -159,9 +201,11 @@ public sealed partial class AppointmentDialog : ContentDialog
 
     private void OnAllDayChanged(object sender, RoutedEventArgs e)
     {
-        var timed = AllDayCheck.IsChecked != true;
-        StartTime.IsEnabled = timed;
-        EndTime.IsEnabled = timed;
+        // All day: no times (rather than greyed-out ones); the length counts days.
+        var timed = AllDayCheck.IsChecked != true ? Visibility.Visible : Visibility.Collapsed;
+        StartTime.Visibility = timed;
+        EndTime.Visibility = timed;
+        UpdateDuration();
     }
 
     private async void OnShowAvailability(object sender, RoutedEventArgs e) => await LoadAvailabilityAsync(bringIntoView: true);

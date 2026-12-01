@@ -637,7 +637,8 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
                     T("JobTitle", p.JobTitle),
                     T("OfficeLocation", p.Office),
                     Mailbox.Managers.TryGetValue(p, out var manager) ? T("ManagerMailbox", MailboxElement(manager)) : null,
-                    T("DirectReports", Mailbox.Managers.Where(kv => kv.Value == p).Select(kv => MailboxElement(kv.Key))))))));
+                    T("DirectReports", Mailbox.Managers.Where(kv => kv.Value == p).Select(kv => MailboxElement(kv.Key))),
+                    DemoPhoto.For(p.Address) is { } photo ? T("Photo", Convert.ToBase64String(photo)) : null)))));
     }
 
     private XElement ContactElement(DemoContact c) => T("Contact",

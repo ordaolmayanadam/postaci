@@ -252,6 +252,19 @@ public class DesignTests
         Assert.Equal(ExchangeMail.ViewModels.Theming.ColorMath.TextOn(fill), ColorOf("UnreadCountOnSolidBrush"));
     }
 
+    [Theory]
+    [InlineData("2026-12-01 22:00", "2026-12-01 22:30", false, "30 dk")]
+    [InlineData("2026-12-01 09:00", "2026-12-01 10:00", false, "1 sa")]
+    [InlineData("2026-12-01 09:00", "2026-12-01 10:30", false, "1 sa 30 dk")]
+    [InlineData("2026-12-01 09:00", "2026-12-02 11:15", false, "1 gün 2 sa 15 dk")]
+    [InlineData("2026-12-01 10:00", "2026-12-01 10:00", false, "")] // no length: nothing beside the end
+    [InlineData("2026-12-01 11:00", "2026-12-01 10:00", false, "")]
+    [InlineData("2026-12-01 00:00", "2026-12-01 00:00", true, "1 gün")] // all day: the end date counts
+    [InlineData("2026-12-01 00:00", "2026-12-03 00:00", true, "3 gün")]
+    [InlineData("2026-12-03 00:00", "2026-12-01 00:00", true, "")]
+    public void An_events_length_reads_in_days_hours_and_minutes(string start, string end, bool allDay, string text) =>
+        Assert.Equal(text, CalendarFormat.Duration(DateTime.Parse(start, CultureInfo.InvariantCulture), DateTime.Parse(end, CultureInfo.InvariantCulture), allDay));
+
     [Fact]
     public void A_long_recipient_list_shows_three_names_and_the_count_of_the_rest()
     {

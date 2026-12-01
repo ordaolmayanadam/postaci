@@ -28,9 +28,6 @@
   <data name="Appointment_Attendees" xml:space="preserve">
     <value>Katılımcılar</value>
   </data>
-  <data name="Appointment_AttendeesHint" xml:space="preserve">
-    <value>Kişi eklerseniz toplantı daveti gönderilir.</value>
-  </data>
   <data name="Appointment_AvailabilityFailed" xml:space="preserve">
     <value>Uygunluk alınamadı: {0}</value>
   </data>
@@ -51,6 +48,9 @@
   </data>
   <data name="Appointment_EndDate" xml:space="preserve">
     <value>Bitiş tarihi</value>
+  </data>
+  <data name="Appointment_EndTime" xml:space="preserve">
+    <value>Bitiş saati</value>
   </data>
   <data name="Appointment_InvalidAttendees" xml:space="preserve">
     <value>Geçersiz katılımcı adresi: {0}</value>
@@ -94,6 +94,9 @@
   <data name="Appointment_RepeatUntilPlaceholder" xml:space="preserve">
     <value>Bitiş yok</value>
   </data>
+  <data name="Appointment_SendUpdate" xml:space="preserve">
+    <value>Güncellemeyi gönder</value>
+  </data>
   <data name="Appointment_SeriesHint" xml:space="preserve">
     <value>Değişiklikler serinin tüm tekrarlarına uygulanır. Tarihler seriye bağlıdır; saati ve süreyi buradan değiştirebilirsiniz.</value>
   </data>
@@ -105,6 +108,9 @@
   </data>
   <data name="Appointment_StartDate" xml:space="preserve">
     <value>Başlangıç tarihi</value>
+  </data>
+  <data name="Appointment_StartTime" xml:space="preserve">
+    <value>Başlangıç saati</value>
   </data>
   <data name="Appointment_SubjectRequired" xml:space="preserve">
     <value>Konu girin.</value>
@@ -610,6 +616,18 @@
   <data name="Credentials_WriteFailed" xml:space="preserve">
     <value>Parola Kimlik Bilgisi Yöneticisi'ne yazılamadı (hata {0}).</value>
   </data>
+  <data name="Duration_Day_One" xml:space="preserve">
+    <value>{0} gün</value>
+  </data>
+  <data name="Duration_Days" xml:space="preserve">
+    <value>{0} gün</value>
+  </data>
+  <data name="Duration_Hours" xml:space="preserve">
+    <value>{0} sa</value>
+  </data>
+  <data name="Duration_Minutes" xml:space="preserve">
+    <value>{0} dk</value>
+  </data>
   <data name="Editor_Black" xml:space="preserve">
     <value>Siyah</value>
   </data>
@@ -880,6 +898,9 @@
   <data name="Mail_LightBackground" xml:space="preserve">
     <value>Açık arka plan</value>
   </data>
+  <data name="Mail_LoadingMessage" xml:space="preserve">
+    <value>İleti yükleniyor</value>
+  </data>
   <data name="Mail_MarkRead" xml:space="preserve">
     <value>Okundu yap</value>
   </data>
@@ -1110,6 +1131,9 @@
   </data>
   <data name="Reminder_Dismiss" xml:space="preserve">
     <value>Kapat</value>
+  </data>
+  <data name="Reminder_Join" xml:space="preserve">
+    <value>Katıl</value>
   </data>
   <data name="Reminder_Snooze" xml:space="preserve">
     <value>Ertele</value>

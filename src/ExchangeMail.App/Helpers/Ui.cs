@@ -30,6 +30,9 @@ public static class Ui
 
     public static Thickness LeftMargin(double width) => new(width, 0, 0, 0);
 
+    /// <summary>A conversation's chevron: pointing right while closed, turned down while open.</summary>
+    public static float ChevronAngle(bool open) => open ? 90 : 0;
+
     /// <summary>
     /// A style from App.xaml. Code-built or code-switched elements get their theme brushes this way: ThemeResource in
     /// a style follows the element's theme, a brush looked up in code would follow the Windows theme.

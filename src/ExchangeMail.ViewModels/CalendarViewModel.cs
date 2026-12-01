@@ -722,6 +722,26 @@ public sealed partial class CalendarDetailViewModel(CalendarEventDetail detail, 
 public static class CalendarFormat
 {
     /// <summary>
+    /// An event's length beside its end in the event dialog: "30 dk", "1 sa 30 dk", "1 gün 2 sa"; an all-day event in
+    /// days, its end date included ("2 gün" from 1 to 2 December). Empty when the end is not after the start.
+    /// </summary>
+    public static string Duration(DateTime start, DateTime end, bool allDay)
+    {
+        if (allDay)
+        {
+            var days = (end.Date - start.Date).Days + 1;
+            return days < 1 ? "" : Loc.Count(days, Strings.Duration_Day_One, Strings.Duration_Days);
+        }
+        var total = (int)Math.Round((end - start).TotalMinutes);
+        if (total <= 0) return "";
+        var parts = new List<string>();
+        if (total / 1440 is var d and > 0) parts.Add(Loc.Count(d, Strings.Duration_Day_One, Strings.Duration_Days));
+        if (total % 1440 / 60 is var h and > 0) parts.Add(Loc.Format(Strings.Duration_Hours, h));
+        if (total % 60 is var m and > 0) parts.Add(Loc.Format(Strings.Duration_Minutes, m));
+        return string.Join(" ", parts);
+    }
+
+    /// <summary>
     /// An availability row's label: "You" for the user, else the person's name when known, else the address.
     /// </summary>
     public static string AvailabilityLabel(string address, string selfAddress, IReadOnlyDictionary<string, string> names) =>
