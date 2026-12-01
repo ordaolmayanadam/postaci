@@ -1129,6 +1129,9 @@
   <data name="Reminder_Dismiss" xml:space="preserve">
     <value>Dismiss</value>
   </data>
+  <data name="Reminder_Join" xml:space="preserve">
+    <value>Join</value>
+  </data>
   <data name="Reminder_Snooze" xml:space="preserve">
     <value>Snooze</value>
   </data>

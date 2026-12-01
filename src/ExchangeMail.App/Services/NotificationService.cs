@@ -172,8 +172,9 @@ public sealed class NotificationService
             .AddText(WhenText(r));
         if (!string.IsNullOrEmpty(attendance)) builder.AddText(attendance);
         builder.AddComboBox(snooze);
+        // Windows gives the buttons equal widths; with four, "Toplantıya katıl" broke over two lines, so the short "Katıl".
         if (due.JoinUrl is { } join)
-            builder.AddButton(new AppNotificationButton(Strings.Meeting_Join).SetInvokeUri(new Uri(join)));
+            builder.AddButton(new AppNotificationButton(Strings.Reminder_Join).SetInvokeUri(new Uri(join)));
         // Opens the meeting in the calendar, with its attendance and files.
         if (r.IsCalendar)
             builder.AddButton(new AppNotificationButton(Strings.Reminder_Prepare)
