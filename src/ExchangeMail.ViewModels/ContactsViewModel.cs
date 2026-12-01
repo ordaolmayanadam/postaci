@@ -343,6 +343,17 @@ public static class ContactText
     public static string Organization(string? department, string? company) =>
         string.Join(" · ", new[] { department, company }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()));
 
+    /// <summary>
+    /// The contact editor's initials: the name they come from (first and last name) and what picks their color, as the
+    /// list will (the address when it is one, else the name).
+    /// </summary>
+    public static (string Name, string Key) Preview(string? givenName, string? surname, string? email)
+    {
+        var name = $"{givenName?.Trim()} {surname?.Trim()}".Trim();
+        var address = string.IsNullOrWhiteSpace(email) ? null : RecipientParser.Parse(email, out _) is [var one] ? one : null;
+        return (name, address ?? name);
+    }
+
     /// <summary>A "tel:" link for a phone number: its digits, with a leading "+" kept; null when it has no digits.</summary>
     public static Uri? PhoneUri(string? number)
     {

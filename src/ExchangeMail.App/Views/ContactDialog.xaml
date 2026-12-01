@@ -7,33 +7,57 @@
     Title="{h:L Key=Contacts_New}"
     CloseButtonText="{h:L Key=Common_Cancel}"
     DefaultButton="Primary"
+    IsPrimaryButtonEnabled="False"
     PrimaryButtonClick="OnPrimaryButtonClick"
     PrimaryButtonText="{h:L Key=Common_Save}">
-
-    <ScrollViewer MaxHeight="600" VerticalScrollBarVisibility="Auto">
-        <!--  The error sits outside the grid so that, while hidden, it adds no row spacing.  -->
-        <StackPanel Width="460" Padding="0,0,12,0" Spacing="12">
-            <Grid ColumnSpacing="12" RowSpacing="12">
+    <!--
+        The scroll bar sits in the dialog's own margin (the negative right margin), so the fields end on the same line
+        as the buttons below them.
+    -->
+    <ScrollViewer MaxHeight="600" Margin="0,0,-12,0" VerticalScrollBarVisibility="Auto">
+        <!--
+            Three groups, further apart than the fields within them: the name, the ways to reach the person, the work.
+            The error sits outside them so that, while hidden, it adds no spacing.
+        -->
+        <StackPanel Width="460" Padding="0,0,12,0" Spacing="24">
+            <!--  The initials as the contact will have them in the list: letters from the name, the color from the address.  -->
+            <Grid ColumnSpacing="16">
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <TextBox x:Name="GivenNameBox" Header="{h:L Key=Contacts_GivenName}" />
-                <TextBox x:Name="SurnameBox" Grid.Column="1" Header="{h:L Key=Contacts_Surname}" />
-                <TextBox x:Name="EmailBox" Grid.Row="1" Grid.ColumnSpan="2" Header="{h:L Key=Common_Email}" InputScope="EmailSmtpAddress" />
-                <TextBox x:Name="CompanyBox" Grid.Row="2" Grid.ColumnSpan="2" Header="{h:L Key=Contacts_Company}" />
-                <TextBox x:Name="JobTitleBox" Grid.Row="3" Header="{h:L Key=Contacts_JobTitle}" />
-                <TextBox x:Name="DepartmentBox" Grid.Row="3" Grid.Column="1" Header="{h:L Key=Contacts_Department}" />
-                <TextBox x:Name="BusinessPhoneBox" Grid.Row="4" Header="{h:L Key=Contacts_BusinessPhone}" InputScope="TelephoneNumber" />
-                <TextBox x:Name="MobilePhoneBox" Grid.Row="4" Grid.Column="1" Header="{h:L Key=Contacts_MobilePhone}" InputScope="TelephoneNumber" />
+                <PersonPicture
+                    x:Name="Preview"
+                    Width="48"
+                    Height="48"
+                    VerticalAlignment="Bottom"
+                    AutomationProperties.AccessibilityView="Raw" />
+                <TextBox x:Name="GivenNameBox" Grid.Column="1" Header="{h:L Key=Contacts_GivenName}" TextChanged="OnNameOrEmailChanged" />
+                <TextBox x:Name="SurnameBox" Grid.Column="2" Header="{h:L Key=Contacts_Surname}" TextChanged="OnNameOrEmailChanged" />
             </Grid>
+            <StackPanel Spacing="12">
+                <TextBox x:Name="EmailBox" Header="{h:L Key=Common_Email}" InputScope="EmailSmtpAddress" TextChanged="OnNameOrEmailChanged" />
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="BusinessPhoneBox" Header="{h:L Key=Contacts_BusinessPhone}" InputScope="TelephoneNumber" />
+                    <TextBox x:Name="MobilePhoneBox" Grid.Column="1" Header="{h:L Key=Contacts_MobilePhone}" InputScope="TelephoneNumber" />
+                </Grid>
+            </StackPanel>
+            <StackPanel Spacing="12">
+                <TextBox x:Name="CompanyBox" Header="{h:L Key=Contacts_Company}" />
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="JobTitleBox" Header="{h:L Key=Contacts_JobTitle}" />
+                    <TextBox x:Name="DepartmentBox" Grid.Column="1" Header="{h:L Key=Contacts_Department}" />
+                </Grid>
+            </StackPanel>
             <InfoBar x:Name="ErrorBar" IsClosable="False" Severity="Error" Visibility="{x:Bind ErrorBar.IsOpen, Mode=OneWay}" />
         </StackPanel>
     </ScrollViewer>

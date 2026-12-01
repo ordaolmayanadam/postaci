@@ -27,7 +27,8 @@
         Four groups, twice as far apart as the fields in them (the Margin on each group's first field): what and where;
         when, all day and repeating; who; reminder, free/busy and description.
     -->
-    <ScrollViewer MaxHeight="600" VerticalScrollBarVisibility="Auto">
+    <!--  The scroll bar sits in the dialog's own margin, so the fields end on the same line as the buttons.  -->
+    <ScrollViewer MaxHeight="600" Margin="0,0,-12,0" VerticalScrollBarVisibility="Auto">
         <StackPanel Width="560" Padding="0,0,12,0" Spacing="12">
             <InfoBar
                 x:Name="SeriesBar"

@@ -1,3 +1,4 @@
+using ExchangeMail.App.Helpers;
 using ExchangeMail.Core.Models;
 using ExchangeMail.ViewModels;
 using Microsoft.UI.Xaml;
@@ -11,6 +12,7 @@ public sealed partial class ContactDialog : ContentDialog
     {
         InitializeComponent();
         Loaded += (_, _) => GivenNameBox.Focus(FocusState.Programmatic);
+        UpdatePreview();
     }
 
     /// <summary>Edits an existing personal contact.</summary>
@@ -33,6 +35,21 @@ public sealed partial class ContactDialog : ContentDialog
         DepartmentBox.Text = existing.Department ?? "";
         BusinessPhoneBox.Text = existing.BusinessPhone ?? "";
         MobilePhoneBox.Text = existing.MobilePhone ?? "";
+    }
+
+    /// <summary>
+    /// Keeps the initials and Save up to date: Save waits for a first or last name (the one thing a contact needs), so
+    /// its warning is no longer shown at the bottom after pressing it.
+    /// </summary>
+    private void OnNameOrEmailChanged(object sender, TextChangedEventArgs e) => UpdatePreview();
+
+    private void UpdatePreview()
+    {
+        var (name, key) = ContactText.Preview(GivenNameBox.Text, SurnameBox.Text, EmailBox.Text);
+        Preview.DisplayName = name;
+        Preview.Style = Ui.AvatarStyle(key);
+        IsPrimaryButtonEnabled = name.Length > 0;
+        if (name.Length > 0 && ErrorBar.Message == Strings.Contacts_NameRequired) ErrorBar.IsOpen = false;
     }
 
     /// <summary>The contact to create, set when the user pressed Kaydet with valid input.</summary>

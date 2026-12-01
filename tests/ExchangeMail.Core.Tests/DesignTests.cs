@@ -242,4 +242,14 @@ public class DesignTests
         Assert.Equal(3, MailFormat.ShownRecipients(40));
         Assert.Equal(1, MailFormat.ShownRecipients(1));
     }
+
+    [Fact]
+    public void The_contact_editor_previews_the_initials_the_list_will_show()
+    {
+        Assert.Equal(("Grace Collins", "grace@atlas.example"), ContactText.Preview(" Grace ", "Collins", "grace@atlas.example"));
+        // Until the address is one, the name picks the color (as the list does for a contact without an address).
+        Assert.Equal(("Grace Collins", "Grace Collins"), ContactText.Preview("Grace", "Collins", "grace@"));
+        Assert.Equal(("Collins", "Collins"), ContactText.Preview("", "Collins", null));
+        Assert.Equal(("", ""), ContactText.Preview(null, "  ", ""));
+    }
 }
