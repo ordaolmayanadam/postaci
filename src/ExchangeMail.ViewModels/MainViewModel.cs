@@ -28,11 +28,26 @@ public sealed partial class MainViewModel : ObservableObject
     {
         _session = session;
         _isConversationView = session.Preferences.ConversationView;
-        Messages.CollectionChanged += (_, _) =>
+        Messages.CollectionChanged += (_, e) =>
         {
             OnPropertyChanged(nameof(IsListEmpty));
             OnPropertyChanged(nameof(ShowListSkeleton));
+            // An opened conversation's messages sit in one box: its first and last rows round its corners.
+            var parents = (e.NewItems?.OfType<MessageItemViewModel>() ?? []).Concat(e.OldItems?.OfType<MessageItemViewModel>() ?? [])
+                .Select(m => m.Parent).OfType<MessageItemViewModel>().Distinct();
+            foreach (var parent in parents) MarkGroupEnds(parent);
         };
+    }
+
+    /// <summary>Marks the first and last of a conversation's listed messages (the ends of its box in the list).</summary>
+    private void MarkGroupEnds(MessageItemViewModel parent)
+    {
+        var children = Messages.Where(m => m.Parent == parent).ToList();
+        for (var i = 0; i < children.Count; i++)
+        {
+            children[i].IsFirstInGroup = i == 0;
+            children[i].IsLastInGroup = i == children.Count - 1;
+        }
     }
 
     public string AccountEmail => _session.Account.Email;
@@ -92,7 +107,7 @@ public sealed partial class MainViewModel : ObservableObject
         _settingSelection = true;
         try
         {
-            _selection = items.ToList();
+            _selection = items.Where(i => !i.IsPlaceholder).ToList(); // stand-ins for loading messages are no choice
             SelectedMessage = _selection.Count == 1 ? _selection[0] : null;
         }
         finally
@@ -398,7 +413,8 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>Opens or closes a conversation in the list: its messages appear indented under it.</summary>
-    [RelayCommand]
+    // Concurrent: a conversation still loading its messages can be closed again.
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task ToggleConversationAsync(MessageItemViewModel? row)
     {
         if (row is not { CanExpand: true, Conversation: { } conversation }) return;
@@ -407,21 +423,44 @@ public sealed partial class MainViewModel : ObservableObject
             Collapse(row);
             return;
         }
+        // Opened before, or just read in the reading pane, with nothing new since: its messages open at once.
+        if (KnownThread(conversation) is { } known)
+        {
+            ShowThread(row, known);
+            return;
+        }
+
+        // Otherwise the conversation opens now with faint stand-in rows (as many as it has messages, up to five) that
+        // its messages replace when they arrive. They are listed without their text, which the rows don't show.
+        var index = Messages.IndexOf(row);
+        var placeholders = Enumerable.Range(0, Math.Clamp(row.MessageCount, 1, MaxPlaceholders))
+            .Select(_ => MessageItemViewModel.ForPlaceholder(row)).ToList();
+        foreach (var placeholder in placeholders) Messages.Insert(++index, placeholder);
+        row.IsExpanded = true;
         try
         {
-            // Opened before, or just read in the reading pane, with nothing new since: its messages open at once.
-            // Otherwise they are listed without their text, which the rows don't show and which made opening slow.
-            var thread = KnownThread(conversation)
-                ?? Remember(conversation, await Client.GetConversationItemsAsync(conversation.ConversationId, SelectedFolder?.Id, withBodies: false));
-            var index = Messages.IndexOf(row);
-            if (index < 0 || row.IsExpanded) return; // gone or opened twice meanwhile
-            foreach (var message in thread) Messages.Insert(++index, MessageItemViewModel.ForThreadMessage(message, row));
-            row.IsExpanded = true;
+            var thread = Remember(conversation, await Client.GetConversationItemsAsync(conversation.ConversationId, SelectedFolder?.Id, withBodies: false));
+            foreach (var placeholder in placeholders) Messages.Remove(placeholder);
+            if (row.IsExpanded && Messages.Contains(row)) ShowThread(row, thread); // not closed or gone meanwhile
         }
         catch (EwsException ex)
         {
+            foreach (var placeholder in placeholders) Messages.Remove(placeholder);
+            row.IsExpanded = false;
             ErrorMessage = Loc.Format(Strings.Mail_OpenFailed, ex.Message);
         }
+    }
+
+    private const int MaxPlaceholders = 5;
+
+    /// <summary>Lists a conversation's messages under its row and marks it open.</summary>
+    private void ShowThread(MessageItemViewModel row, IReadOnlyList<ThreadMessage> thread)
+    {
+        var index = Messages.IndexOf(row);
+        if (index < 0) return;
+        row.IsExpanded = true;
+        if (Messages.Any(m => m.Parent == row && !m.IsPlaceholder)) return; // already listed (by the background check)
+        foreach (var message in thread) Messages.Insert(++index, MessageItemViewModel.ForThreadMessage(message, row));
     }
 
     /// <summary>
@@ -1078,6 +1117,7 @@ public sealed partial class MainViewModel : ObservableObject
                 continue; // its messages stay as they were; the next activity tries again
             }
             if (!row.IsExpanded || !Messages.Contains(row)) continue; // closed or gone meanwhile
+            if (Messages.Any(m => m.Parent == row && m.IsPlaceholder)) continue; // still opening: it lists them itself
 
             var children = new Dictionary<string, MessageItemViewModel>();
             foreach (var child in Messages.Where(m => m.Parent == row)) children.TryAdd(child.Id.Id, child);

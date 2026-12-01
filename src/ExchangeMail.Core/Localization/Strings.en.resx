@@ -898,6 +898,9 @@
   <data name="Mail_LightBackground" xml:space="preserve">
     <value>Light background</value>
   </data>
+  <data name="Mail_LoadingMessage" xml:space="preserve">
+    <value>Loading message</value>
+  </data>
   <data name="Mail_MarkRead" xml:space="preserve">
     <value>Mark as read</value>
   </data>

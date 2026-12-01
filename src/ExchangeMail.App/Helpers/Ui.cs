@@ -31,6 +31,16 @@ public static class Ui
     public static Thickness LeftMargin(double width) => new(width, 0, 0, 0);
 
     /// <summary>
+    /// The box an opened conversation's messages sit in, drawn a row at a time: rounded at its first row's top and its
+    /// last row's bottom, a little apart from the conversation above and the next one below.
+    /// </summary>
+    /// <summary>A conversation's chevron: pointing right while closed, turned down while open.</summary>
+    public static float ChevronAngle(bool open) => open ? 90 : 0;
+
+    public static CornerRadius GroupBoxCorners(bool first, bool last) => new(first ? 6 : 0, first ? 6 : 0, last ? 6 : 0, last ? 6 : 0);
+    public static Thickness GroupBoxMargin(bool first, bool last) => new(13, first ? 2 : 0, 0, last ? 4 : 0);
+
+    /// <summary>
     /// A style from App.xaml. Code-built or code-switched elements get their theme brushes this way: ThemeResource in
     /// a style follows the element's theme, a brush looked up in code would follow the Windows theme.
     /// </summary>

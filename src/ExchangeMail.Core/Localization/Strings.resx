@@ -898,6 +898,9 @@
   <data name="Mail_LightBackground" xml:space="preserve">
     <value>Açık arka plan</value>
   </data>
+  <data name="Mail_LoadingMessage" xml:space="preserve">
+    <value>İleti yükleniyor</value>
+  </data>
   <data name="Mail_MarkRead" xml:space="preserve">
     <value>Okundu yap</value>
   </data>

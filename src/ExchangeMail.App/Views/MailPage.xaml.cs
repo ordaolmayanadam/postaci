@@ -75,16 +75,20 @@ public sealed partial class MailPage : Page
     private async Task ShowMessageRowAsync(SelectorItem container, Grid row, MessageItemViewModel item)
     {
         var preferences = App.Preferences;
-        // On the row's content, not the root: the conversation line beside it spans the whole row.
+        // A stand-in for a message still loading can't be selected or focused (rows are recycled: set it every time).
+        container.IsEnabled = !item.IsPlaceholder;
+        // On the row's content, not the root: a conversation's box behind it spans the whole row.
         if (row.FindName("RowContent") is Grid content)
             content.Padding = preferences.CompactMessageList ? new Thickness(0, 4, 0, 4) : new Thickness(0, 8, 0, 8);
         if (row.FindName("PreviewArea") is FrameworkElement preview)
             preview.Visibility = !preferences.CompactMessageList && item.HasPreview ? Visibility.Visible : Visibility.Collapsed;
+        if (row.FindName("PlaceholderAvatar") is FrameworkElement circle)
+            circle.Visibility = preferences.ShowSenderPhotos && item.IsPlaceholder ? Visibility.Visible : Visibility.Collapsed;
         if (row.FindName("Avatar") is not PersonPicture avatar) return;
 
-        avatar.Visibility = preferences.ShowSenderPhotos ? Visibility.Visible : Visibility.Collapsed;
+        avatar.Visibility = preferences.ShowSenderPhotos && !item.IsPlaceholder ? Visibility.Visible : Visibility.Collapsed;
         avatar.ProfilePicture = null;
-        if (!preferences.ShowSenderPhotos || item.PhotoAddress is not { } address) return;
+        if (!preferences.ShowSenderPhotos || item.IsPlaceholder || item.PhotoAddress is not { } address) return;
         if (!_senderPhotos.TryGetValue(address, out var photo))
         {
             photo = await DecodePhotoAsync(await ViewModel.GetPhotoAsync(address));

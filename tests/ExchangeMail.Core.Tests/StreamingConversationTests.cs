@@ -248,6 +248,49 @@ public class StreamingConversationTests
     }
 
     [Fact]
+    public async Task A_conversation_opens_at_once_with_stand_ins_until_its_messages_arrive()
+    {
+        var answer = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var (vm, _) = await ConversationInboxAsync(s => s.OnAsync("GetConversationItems", () => answer.Task));
+        var conversation = vm.Messages[0];
+
+        var opening = vm.ToggleConversationCommand.ExecuteAsync(conversation);
+
+        Assert.True(conversation.IsExpanded);
+        var standIns = vm.Messages.Skip(1).TakeWhile(m => m.Parent == conversation).ToList();
+        Assert.Equal(3, standIns.Count); // as many as the conversation has messages
+        Assert.All(standIns, m => Assert.True(m.IsPlaceholder));
+        Assert.Equal("İleti yükleniyor", standIns[0].ToString());
+        vm.SetSelection([standIns[0]]);
+        Assert.Empty(vm.SelectedItems); // a stand-in can't be chosen
+
+        answer.SetResult(FakeEwsServer.Xml(System.Net.HttpStatusCode.OK, FakeEwsServer.Envelope(Thread)));
+        await opening;
+
+        Assert.Equal(["I2", "S1", "I2", "I1", "I3"], vm.Messages.Select(m => m.Id.Id));
+        Assert.DoesNotContain(vm.Messages, m => m.IsPlaceholder);
+        Assert.True(vm.Messages[1].IsFirstInGroup);
+        Assert.True(vm.Messages[3].IsLastInGroup);
+        Assert.False(vm.Messages[2].IsFirstInGroup || vm.Messages[2].IsLastInGroup);
+    }
+
+    [Fact]
+    public async Task A_conversation_closed_while_loading_stays_closed()
+    {
+        var answer = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var (vm, _) = await ConversationInboxAsync(s => s.OnAsync("GetConversationItems", () => answer.Task));
+        var conversation = vm.Messages[0];
+
+        var opening = vm.ToggleConversationCommand.ExecuteAsync(conversation);
+        await vm.ToggleConversationCommand.ExecuteAsync(conversation); // closed again before the messages came
+        answer.SetResult(FakeEwsServer.Xml(System.Net.HttpStatusCode.OK, FakeEwsServer.Envelope(Thread)));
+        await opening;
+
+        Assert.False(conversation.IsExpanded);
+        Assert.Equal(["I2", "I3"], vm.Messages.Select(m => m.Id.Id));
+    }
+
+    [Fact]
     public async Task A_conversation_closed_and_opened_again_is_not_asked_for_again()
     {
         var (vm, server) = await ConversationInboxAsync(s => s.On("GetConversationItems", Thread));
