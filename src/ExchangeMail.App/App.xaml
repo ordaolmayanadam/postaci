@@ -249,6 +249,10 @@
                 <Setter Property="Fill" Value="{ThemeResource NowLineBrush}" />
                 <Setter Property="Height" Value="2" />
             </Style>
+            <!--  The small month's busy dot on today's accent circle (CalendarPage.BusyDays).  -->
+            <Style x:Key="CalendarTodayDotStyle" TargetType="Ellipse">
+                <Setter Property="Fill" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+            </Style>
             <!--  The dot at the now line's start (WeekGridView.NowDotSize).  -->
             <Style x:Key="NowDotStyle" TargetType="Ellipse">
                 <Setter Property="Fill" Value="{ThemeResource NowLineBrush}" />

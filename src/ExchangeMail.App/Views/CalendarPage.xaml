@@ -74,6 +74,26 @@
                     <Style TargetType="CalendarViewDayItem">
                         <Setter Property="MinWidth" Value="32" />
                         <Setter Property="MinHeight" Value="32" />
+                        <!--
+                            WinUI draws the day itself (background, number, selection) and its own template is empty; this
+                            one only adds the dot under the number for a day with events (shown by CalendarPage.BusyDays).
+                        -->
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="CalendarViewDayItem">
+                                    <!--  WinUI centers this on the day at its own size: 28 px tall puts the dot under the number.  -->
+                                    <Grid Height="28" IsHitTestVisible="False">
+                                        <Ellipse
+                                            Width="4"
+                                            Height="4"
+                                            Margin="0"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Bottom"
+                                            Visibility="Collapsed" />
+                                    </Grid>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
                     </Style>
                 </CalendarView.CalendarViewDayItemStyle>
             </CalendarView>
