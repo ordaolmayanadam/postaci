@@ -65,4 +65,14 @@ internal static class Palette
         }
         return Microsoft.UI.Colors.Gray;
     }
+
+    /// <summary>
+    /// The Windows accent as a set without one shows it, "#RRGGBB": the shade WinUI fills with in that theme (Dark1 in
+    /// light theme, Light2 in dark).
+    /// </summary>
+    public static string WindowsAccent(bool dark)
+    {
+        var c = new UISettings().GetColorValue(dark ? UIColorType.AccentLight2 : UIColorType.AccentDark1);
+        return $"#{c.R:X2}{c.G:X2}{c.B:X2}";
+    }
 }

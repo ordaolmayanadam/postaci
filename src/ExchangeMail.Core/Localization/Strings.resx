@@ -1108,6 +1108,12 @@
   <data name="Settings_AutoReplies" xml:space="preserve">
     <value>Otomatik yanıtlar (ofis dışında)</value>
   </data>
+  <data name="Settings_AutoRepliesShort" xml:space="preserve">
+    <value>Otomatik yanıtlar</value>
+  </data>
+  <data name="Settings_CloseKeepsSignedIn" xml:space="preserve">
+    <value>Pencereyi kapatmak oturumu kapatmaz.</value>
+  </data>
   <data name="Settings_Compose" xml:space="preserve">
     <value>Yeni ileti yazma</value>
   </data>
@@ -1176,6 +1182,24 @@
   </data>
   <data name="Settings_ForgetPassword" xml:space="preserve">
     <value>Kayıtlı parolayı sil</value>
+  </data>
+  <data name="Settings_GroupLanguage" xml:space="preserve">
+    <value>Dil</value>
+  </data>
+  <data name="Settings_GroupLists" xml:space="preserve">
+    <value>Listeler</value>
+  </data>
+  <data name="Settings_GroupNewMail" xml:space="preserve">
+    <value>Yeni posta</value>
+  </data>
+  <data name="Settings_GroupReading" xml:space="preserve">
+    <value>Okuma</value>
+  </data>
+  <data name="Settings_GroupThemeColors" xml:space="preserve">
+    <value>Tema ve renkler</value>
+  </data>
+  <data name="Settings_GroupWriting" xml:space="preserve">
+    <value>Yazma</value>
   </data>
   <data name="Settings_Interface" xml:space="preserve">
     <value>Arayüz</value>
@@ -1258,6 +1282,9 @@
   <data name="Settings_PasswordForgotten" xml:space="preserve">
     <value>Kayıtlı parola silindi. Bir sonraki açılışta parola sorulacak.</value>
   </data>
+  <data name="Settings_Privacy" xml:space="preserve">
+    <value>Gizlilik</value>
+  </data>
   <data name="Settings_PrivacyNote" xml:space="preserve">
     <value>Veriler yalnızca yapılandırılan Exchange sunucusuna gönderilir; uygulama telemetri toplamaz.</value>
   </data>
@@ -1327,6 +1354,9 @@
   <data name="Settings_ShortcutsHint" xml:space="preserve">
     <value>Outlook&apos;takilerle aynı kısayollar.</value>
   </data>
+  <data name="Settings_SignOutDeletesPassword" xml:space="preserve">
+    <value>"Oturumu kapat" kayıtlı parolayı da siler.</value>
+  </data>
   <data name="Settings_Signature" xml:space="preserve">
     <value>İmza</value>
   </data>
@@ -1345,8 +1375,14 @@
   <data name="Settings_SignOut" xml:space="preserve">
     <value>Oturumu kapat</value>
   </data>
-  <data name="Settings_SignOutHint" xml:space="preserve">
-    <value>Uygulamayı pencereden kapatmak oturumu kapatmaz; bir sonraki açılışta otomatik bağlanılır. "Oturumu kapat" kayıtlı parolayı da siler.</value>
+  <data name="Settings_SignedInAs" xml:space="preserve">
+    <value>{0} kullanıcı adı ve parolayla oturum açıldı.</value>
+  </data>
+  <data name="Settings_SignedInPassword" xml:space="preserve">
+    <value>Kullanıcı adı ve parolayla oturum açıldı.</value>
+  </data>
+  <data name="Settings_SignedInWindows" xml:space="preserve">
+    <value>Windows oturumuyla (tek oturum açma) oturum açıldı.</value>
   </data>
   <data name="Settings_Size" xml:space="preserve">
     <value>Boyut</value>
@@ -1392,9 +1428,6 @@
   </data>
   <data name="Settings_VersionFormat" xml:space="preserve">
     <value>Sürüm {0}</value>
-  </data>
-  <data name="Settings_WindowsSignIn" xml:space="preserve">
-    <value>Windows oturumu (tek oturum açma)</value>
   </data>
   <data name="Settings_Zoom" xml:space="preserve">
     <value>Yakınlaştırma</value>

@@ -105,4 +105,20 @@ public class DesignTests
         Assert.False(entry.HasResponseLine);
         Assert.Equal("AttendanceTentativePillStyle", entry.ResponsePillStyle);
     }
+
+    [Fact]
+    public void The_account_card_names_the_user_name_only_when_it_is_not_the_address()
+    {
+        var same = AccountText.Description(new AccountSettings { Email = "alex@harbor.example" });
+        Assert.DoesNotContain("alex@harbor.example", same);
+        Assert.StartsWith(Strings.Settings_SignedInPassword, same);
+        Assert.EndsWith(Strings.Settings_SignOutDeletesPassword, same);
+
+        var other = AccountText.Description(new AccountSettings { Email = "alex@harbor.example", UserName = @"HARBOR\alex" });
+        Assert.Contains(@"HARBOR\alex", other);
+
+        var windows = AccountText.Description(new AccountSettings { Email = "alex@harbor.example", UseWindowsAuth = true });
+        Assert.StartsWith(Strings.Settings_SignedInWindows, windows);
+        Assert.DoesNotContain(Strings.Settings_SignOutDeletesPassword, windows);
+    }
 }

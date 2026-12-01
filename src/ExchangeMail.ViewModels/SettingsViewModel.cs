@@ -123,7 +123,8 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public string AccountEmail => Account.Email;
     public string ServerUrl => _session.Client.EwsUrl.ToString();
-    public string SignInText => Account.UseWindowsAuth ? Strings.Settings_WindowsSignIn : Account.EffectiveUserName;
+    /// <summary>The account card's description: how the app signs in, and that closing the window keeps it signed in.</summary>
+    public string AccountDescription => AccountText.Description(Account);
     public string AppVersion => Loc.Format(Strings.Settings_VersionFormat, Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "1.0.0");
 
     public int MarkAsReadIndex
@@ -435,5 +436,23 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         _credentials.RemovePassword(Account.EffectiveUserName);
         SignedOut?.Invoke(this, EventArgs.Empty);
+    }
+}
+
+/// <summary>Texts of the account card in Settings.</summary>
+public static class AccountText
+{
+    /// <summary>
+    /// How the account signs in, then what closing the window and signing out do. The user name is named only when it
+    /// differs from the address (the card's title).
+    /// </summary>
+    public static string Description(AccountSettings account)
+    {
+        if (account.UseWindowsAuth) return $"{Strings.Settings_SignedInWindows} {Strings.Settings_CloseKeepsSignedIn}";
+        var user = account.EffectiveUserName;
+        var signIn = string.Equals(user, account.Email.Trim(), StringComparison.OrdinalIgnoreCase)
+            ? Strings.Settings_SignedInPassword
+            : Loc.Format(Strings.Settings_SignedInAs, user);
+        return $"{signIn} {Strings.Settings_CloseKeepsSignedIn} {Strings.Settings_SignOutDeletesPassword}";
     }
 }

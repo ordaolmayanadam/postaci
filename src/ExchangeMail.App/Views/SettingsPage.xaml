@@ -15,6 +15,16 @@
 
     <Page.Resources>
         <x:Double x:Key="SettingsCardSpacing">4</x:Double>
+        <!--
+            A group's title in a long section, as in Windows Settings: 24 px above it, 8 below (with the cards' spacing).
+            The first group of a section starts closer to the section title.
+        -->
+        <Style x:Key="SettingsGroupHeaderStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+            <Setter Property="Margin" Value="1,24,0,4" />
+        </Style>
+        <Style x:Key="SettingsFirstGroupHeaderStyle" TargetType="TextBlock" BasedOn="{StaticResource SettingsGroupHeaderStyle}">
+            <Setter Property="Margin" Value="1,8,0,4" />
+        </Style>
     </Page.Resources>
 
     <!--
@@ -63,10 +73,11 @@
                         <TextBlock Text="{h:L Key=Nav_Calendar}" />
                     </StackPanel>
                 </ListViewItem>
+                <!--  The short name fits the list; the section's title (from the item's name) says "out of office" too.  -->
                 <ListViewItem AutomationProperties.Name="{h:L Key=Settings_AutoReplies}" Tag="AutoRepliesSection">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <FontIcon FontSize="16" Glyph="&#xE97A;" />
-                        <TextBlock Text="{h:L Key=Settings_AutoReplies}" />
+                        <TextBlock Text="{h:L Key=Settings_AutoRepliesShort}" />
                     </StackPanel>
                 </ListViewItem>
                 <ListViewItem AutomationProperties.Name="{h:L Key=Settings_Appearance}" Tag="AppearanceSection">
@@ -160,6 +171,8 @@
 
                 <StackPanel x:Name="MailSection" Spacing="{StaticResource SettingsCardSpacing}" Visibility="Collapsed">
 
+                <TextBlock AutomationProperties.HeadingLevel="Level2" Text="{h:L Key=Settings_GroupReading}" Style="{StaticResource SettingsFirstGroupHeaderStyle}" />
+
                 <toolkit:SettingsCard Header="{h:L Key=Settings_MarkRead}" Description="{h:L Key=Settings_MarkReadHint}">
                     <toolkit:SettingsCard.HeaderIcon>
                         <FontIcon Glyph="&#xE8C3;" />
@@ -186,6 +199,18 @@
                     </StackPanel>
                 </toolkit:SettingsCard>
 
+                <toolkit:SettingsCard Header="{h:L Key=Settings_RemoteImages}" Description="{h:L Key=Settings_RemoteImagesHint}">
+                    <toolkit:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE91B;" />
+                    </toolkit:SettingsCard.HeaderIcon>
+                    <ToggleSwitch
+                        IsOn="{x:Bind ViewModel.AlwaysShowRemoteImages, Mode=TwoWay}"
+                        OffContent="{h:L Key=Common_Off}"
+                        OnContent="{h:L Key=Common_On}" />
+                </toolkit:SettingsCard>
+
+                <TextBlock AutomationProperties.HeadingLevel="Level2" Text="{h:L Key=Settings_GroupNewMail}" Style="{StaticResource SettingsGroupHeaderStyle}" />
+
                 <toolkit:SettingsCard Header="{h:L Key=Settings_RefreshInterval}" Description="{h:L Key=Settings_RefreshIntervalHint}">
                     <toolkit:SettingsCard.HeaderIcon>
                         <FontIcon Glyph="&#xE72C;" />
@@ -197,16 +222,6 @@
                         <ComboBoxItem Content="{h:L Key=Settings_Every5Minutes}" />
                         <ComboBoxItem Content="{h:L Key=Settings_Every15Minutes}" />
                     </ComboBox>
-                </toolkit:SettingsCard>
-
-                <toolkit:SettingsCard Header="{h:L Key=Settings_RemoteImages}" Description="{h:L Key=Settings_RemoteImagesHint}">
-                    <toolkit:SettingsCard.HeaderIcon>
-                        <FontIcon Glyph="&#xE91B;" />
-                    </toolkit:SettingsCard.HeaderIcon>
-                    <ToggleSwitch
-                        IsOn="{x:Bind ViewModel.AlwaysShowRemoteImages, Mode=TwoWay}"
-                        OffContent="{h:L Key=Common_Off}"
-                        OnContent="{h:L Key=Common_On}" />
                 </toolkit:SettingsCard>
 
                 <toolkit:SettingsCard Header="{h:L Key=Settings_Notifications}" Description="{h:L Key=Settings_NotificationsHint}">
@@ -269,6 +284,8 @@
                         </toolkit:SettingsCard>
                     </toolkit:SettingsExpander.Items>
                 </toolkit:SettingsExpander>
+
+                <TextBlock AutomationProperties.HeadingLevel="Level2" Text="{h:L Key=Settings_GroupWriting}" Style="{StaticResource SettingsGroupHeaderStyle}" />
 
                 <toolkit:SettingsCard Header="{h:L Key=Settings_AttachmentReminder}" Description="{h:L Key=Settings_AttachmentReminderHint}">
                     <toolkit:SettingsCard.HeaderIcon>
@@ -446,6 +463,8 @@
 
                 <StackPanel x:Name="AppearanceSection" Spacing="{StaticResource SettingsCardSpacing}" Visibility="Collapsed">
 
+                <TextBlock AutomationProperties.HeadingLevel="Level2" Text="{h:L Key=Settings_GroupThemeColors}" Style="{StaticResource SettingsFirstGroupHeaderStyle}" />
+
                 <toolkit:SettingsCard Header="{h:L Key=Settings_Theme}">
                     <toolkit:SettingsCard.HeaderIcon>
                         <FontIcon Glyph="&#xE790;" />
@@ -470,7 +489,10 @@
                         SelectedItem="{x:Bind ViewModel.Colors.Selected, Mode=TwoWay}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="theming:ColorSet">
-                                <TextBlock Text="{x:Bind Name}" />
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <controls:ColorSetSwatches Set="{x:Bind}" />
+                                    <TextBlock Text="{x:Bind Name}" />
+                                </StackPanel>
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
@@ -490,6 +512,8 @@
                         OffContent="{h:L Key=Common_Off}"
                         OnContent="{h:L Key=Common_On}" />
                 </toolkit:SettingsCard>
+
+                <TextBlock AutomationProperties.HeadingLevel="Level2" Text="{h:L Key=Settings_GroupLists}" Style="{StaticResource SettingsGroupHeaderStyle}" />
 
                 <toolkit:SettingsCard Header="{h:L Key=Settings_MessageDensity}" Description="{h:L Key=Settings_MessageDensityHint}">
                     <toolkit:SettingsCard.HeaderIcon>
@@ -513,13 +537,15 @@
 
                 <toolkit:SettingsCard Header="{h:L Key=Settings_FolderDensity}" Description="{h:L Key=Settings_FolderDensityHint}">
                     <toolkit:SettingsCard.HeaderIcon>
-                        <FontIcon Glyph="&#xE8FD;" />
+                        <FontIcon Glyph="&#xE8B7;" />
                     </toolkit:SettingsCard.HeaderIcon>
                     <ComboBox MinWidth="200" SelectedIndex="{x:Bind ViewModel.FolderDensityIndex, Mode=TwoWay}">
                         <ComboBoxItem Content="{h:L Key=Settings_DensityCompact}" />
                         <ComboBoxItem Content="{h:L Key=Settings_DensityComfortable}" />
                     </ComboBox>
                 </toolkit:SettingsCard>
+
+                <TextBlock AutomationProperties.HeadingLevel="Level2" Text="{h:L Key=Settings_GroupLanguage}" Style="{StaticResource SettingsGroupHeaderStyle}" />
 
                 <toolkit:SettingsCard Header="{h:L Key=Settings_Language}" Description="{h:L Key=Settings_LanguageHint}">
                     <toolkit:SettingsCard.HeaderIcon>
@@ -654,7 +680,7 @@
 
                 <StackPanel x:Name="AccountSection" Spacing="{StaticResource SettingsCardSpacing}" Visibility="Collapsed">
 
-                <toolkit:SettingsCard Header="{x:Bind ViewModel.AccountEmail}" Description="{x:Bind ViewModel.SignInText}">
+                <toolkit:SettingsCard Header="{x:Bind ViewModel.AccountEmail}" Description="{x:Bind ViewModel.AccountDescription}">
                     <toolkit:SettingsCard.HeaderIcon>
                         <FontIcon Glyph="&#xE77B;" />
                     </toolkit:SettingsCard.HeaderIcon>
@@ -678,40 +704,34 @@
                         IsTextSelectionEnabled="True"
                         TextWrapping="Wrap" />
                 </toolkit:SettingsCard>
-                <TextBlock
-                    Margin="1,4,0,0"
-                    Text="{h:L Key=Settings_SignOutHint}"
-                    Style="{StaticResource CaptionTextBlockStyle}"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    TextWrapping="Wrap" />
 
                 </StackPanel>
 
+                <!--  Three cards in view: the section has nothing else, so nothing needs to be opened first.  -->
                 <StackPanel x:Name="AboutSection" Spacing="{StaticResource SettingsCardSpacing}" Visibility="Collapsed">
 
-                <toolkit:SettingsExpander Header="Postacı" Description="{x:Bind ViewModel.AppVersion}">
-                    <toolkit:SettingsExpander.HeaderIcon>
+                <toolkit:SettingsCard Header="Postacı" Description="{x:Bind ViewModel.AppVersion}">
+                    <toolkit:SettingsCard.HeaderIcon>
                         <BitmapIcon ShowAsMonochrome="False" UriSource="ms-appx:///Assets/Postaci-64.png" />
-                    </toolkit:SettingsExpander.HeaderIcon>
-                    <toolkit:SettingsExpander.Items>
-                        <toolkit:SettingsCard ContentAlignment="Left">
-                            <TextBlock
-                                Text="{h:L Key=Settings_PrivacyNote}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                TextWrapping="Wrap" />
-                        </toolkit:SettingsCard>
-                        <toolkit:SettingsCard
-                            Click="OnOpenDiagnostics"
-                            Header="{h:L Key=Settings_OpenDiagnostics}"
-                            Description="{h:L Key=Settings_OpenDiagnosticsHint}"
-                            IsClickEnabled="True">
-                            <toolkit:SettingsCard.ActionIcon>
-                                <FontIcon Glyph="&#xE8A7;" />
-                            </toolkit:SettingsCard.ActionIcon>
-                        </toolkit:SettingsCard>
-                    </toolkit:SettingsExpander.Items>
-                </toolkit:SettingsExpander>
+                    </toolkit:SettingsCard.HeaderIcon>
+                </toolkit:SettingsCard>
+                <toolkit:SettingsCard Header="{h:L Key=Settings_Privacy}" Description="{h:L Key=Settings_PrivacyNote}">
+                    <toolkit:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE72E;" />
+                    </toolkit:SettingsCard.HeaderIcon>
+                </toolkit:SettingsCard>
+                <toolkit:SettingsCard
+                    Click="OnOpenDiagnostics"
+                    Header="{h:L Key=Settings_OpenDiagnostics}"
+                    Description="{h:L Key=Settings_OpenDiagnosticsHint}"
+                    IsClickEnabled="True">
+                    <toolkit:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE9D9;" />
+                    </toolkit:SettingsCard.HeaderIcon>
+                    <toolkit:SettingsCard.ActionIcon>
+                        <FontIcon Glyph="&#xE8A7;" />
+                    </toolkit:SettingsCard.ActionIcon>
+                </toolkit:SettingsCard>
                 </StackPanel>
                 </StackPanel>
                 </Grid>

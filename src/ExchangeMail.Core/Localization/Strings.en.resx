@@ -1108,6 +1108,12 @@
   <data name="Settings_AutoReplies" xml:space="preserve">
     <value>Automatic replies (out of office)</value>
   </data>
+  <data name="Settings_AutoRepliesShort" xml:space="preserve">
+    <value>Automatic replies</value>
+  </data>
+  <data name="Settings_CloseKeepsSignedIn" xml:space="preserve">
+    <value>Closing the window does not sign you out.</value>
+  </data>
   <data name="Settings_Compose" xml:space="preserve">
     <value>Writing new messages</value>
   </data>
@@ -1176,6 +1182,24 @@
   </data>
   <data name="Settings_ForgetPassword" xml:space="preserve">
     <value>Delete saved password</value>
+  </data>
+  <data name="Settings_GroupLanguage" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Settings_GroupLists" xml:space="preserve">
+    <value>Lists</value>
+  </data>
+  <data name="Settings_GroupNewMail" xml:space="preserve">
+    <value>New mail</value>
+  </data>
+  <data name="Settings_GroupReading" xml:space="preserve">
+    <value>Reading</value>
+  </data>
+  <data name="Settings_GroupThemeColors" xml:space="preserve">
+    <value>Theme and colors</value>
+  </data>
+  <data name="Settings_GroupWriting" xml:space="preserve">
+    <value>Writing</value>
   </data>
   <data name="Settings_Interface" xml:space="preserve">
     <value>Interface</value>
@@ -1258,6 +1282,9 @@
   <data name="Settings_PasswordForgotten" xml:space="preserve">
     <value>The saved password was deleted. You will be asked for it next time.</value>
   </data>
+  <data name="Settings_Privacy" xml:space="preserve">
+    <value>Privacy</value>
+  </data>
   <data name="Settings_PrivacyNote" xml:space="preserve">
     <value>Data is sent only to the configured Exchange server; the app collects no telemetry.</value>
   </data>
@@ -1327,6 +1354,9 @@
   <data name="Settings_ShortcutsHint" xml:space="preserve">
     <value>The same shortcuts as in Outlook.</value>
   </data>
+  <data name="Settings_SignOutDeletesPassword" xml:space="preserve">
+    <value>"Sign out" also deletes the saved password.</value>
+  </data>
   <data name="Settings_Signature" xml:space="preserve">
     <value>Signature</value>
   </data>
@@ -1345,8 +1375,14 @@
   <data name="Settings_SignOut" xml:space="preserve">
     <value>Sign out</value>
   </data>
-  <data name="Settings_SignOutHint" xml:space="preserve">
-    <value>Closing the app window does not sign you out; it connects automatically next time. "Sign out" also deletes the saved password.</value>
+  <data name="Settings_SignedInAs" xml:space="preserve">
+    <value>Signed in as {0} with a password.</value>
+  </data>
+  <data name="Settings_SignedInPassword" xml:space="preserve">
+    <value>Signed in with user name and password.</value>
+  </data>
+  <data name="Settings_SignedInWindows" xml:space="preserve">
+    <value>Signed in with your Windows session (single sign-on).</value>
   </data>
   <data name="Settings_Size" xml:space="preserve">
     <value>Size</value>
@@ -1392,9 +1428,6 @@
   </data>
   <data name="Settings_VersionFormat" xml:space="preserve">
     <value>Version {0}</value>
-  </data>
-  <data name="Settings_WindowsSignIn" xml:space="preserve">
-    <value>Windows session (single sign-on)</value>
   </data>
   <data name="Settings_Zoom" xml:space="preserve">
     <value>Zoom</value>
