@@ -46,6 +46,7 @@
             <!--  Like New mail: sized to its content, at the top left of the sidebar.  -->
             <Button
                 Margin="4,0"
+                AutomationProperties.Name="{h:L Key=Calendar_NewEvent}"
                 Click="OnNewEvent"
                 Style="{StaticResource AccentButtonStyle}">
                 <StackPanel Orientation="Horizontal" Spacing="8">

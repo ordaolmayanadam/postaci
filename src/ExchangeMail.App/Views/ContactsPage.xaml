@@ -30,6 +30,7 @@
                 <!--  Like New mail and New event: no page title, the new-item button at the top left.  -->
                 <StackPanel Orientation="Horizontal" Spacing="12">
                     <Button
+                        AutomationProperties.Name="{h:L Key=Contacts_New}"
                         Click="OnNewContact"
                         Style="{StaticResource AccentButtonStyle}"
                         ToolTipService.ToolTip="{h:L Key=Contacts_NewTooltip}">
