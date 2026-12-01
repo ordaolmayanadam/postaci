@@ -152,7 +152,7 @@ public partial class App : Application
         MainWindow.Closed += (_, _) => Notifications.Unregister();
         MainWindow.Activate();
 #if DEBUG
-        if (DemoMode.IsRequested) MainWindow.ShowMail(DemoMode.CreateSession(Preferences));
+        if (DemoMode.IsRequested && !DemoMode.ShowsLogin) MainWindow.ShowMail(DemoMode.CreateSession(Preferences));
 #endif
         if (StartedInTray) MainWindow.HideToTray(showHint: false);
     }
