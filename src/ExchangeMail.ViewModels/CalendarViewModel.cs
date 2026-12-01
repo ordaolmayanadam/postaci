@@ -748,6 +748,10 @@ public sealed partial class CalendarDetailViewModel(CalendarEventDetail detail, 
 
     public string DisplayHtml => MailFormat.PrepareForDisplay(detail.Body, detail.IsHtml, allowRemoteContent);
 
+    /// <summary>The event has a description; without one its frame is left out instead of standing empty.</summary>
+    public bool HasBody => !string.IsNullOrWhiteSpace(detail.IsHtml ? MailFormat.HtmlToPlainText(detail.Body) : detail.Body)
+        || (detail.IsHtml && detail.Body.Contains("<img", StringComparison.OrdinalIgnoreCase));
+
     private IEnumerable<Attendee> AllAttendees => detail.RequiredAttendees.Concat(detail.OptionalAttendees);
 
     /// <summary>Getting ready: how the attendees answered ("5 kabul, 1 reddetti"), null without attendees.</summary>

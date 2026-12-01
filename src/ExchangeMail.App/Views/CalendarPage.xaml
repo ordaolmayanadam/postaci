@@ -559,7 +559,8 @@
 
                 <Border
                     Grid.Row="1"
-                    Style="{StaticResource MessageBodyFrameStyle}">
+                    Style="{StaticResource MessageBodyFrameStyle}"
+                    Visibility="{x:Bind ViewModel.Detail.HasBody, Mode=OneWay, FallbackValue=Collapsed}">
                     <WebView2 x:Name="BodyView" />
                 </Border>
             </Grid>

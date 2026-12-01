@@ -293,7 +293,8 @@
                             Conversation view: a chevron opens the conversation, and its messages follow indented (IndentWidth)
                             so their text lines up with the conversation's, without repeating the subject. Fixed column widths
                             instead of ColumnSpacing: a hidden chevron column then leaves no gap, and the unread dot no shift.
-                            Unread is a dot by the sender's line, not a bar at the edge, which the selection indicator already uses.
+                            Unread is a dot by the sender's line, not a bar at the edge, which the selection indicator already uses;
+                            it is in the unread count's blue (the accent, gray-blue in the dark theme, made it faint).
                         -->
                         <Grid x:Name="RowContent" Margin="{x:Bind h:Ui.LeftMargin(IndentWidth)}" Padding="0,8">
                             <Grid.ColumnDefinitions>
@@ -308,7 +309,7 @@
                                 Margin="0,7,0,0"
                                 HorizontalAlignment="Left"
                                 VerticalAlignment="Top"
-                                Fill="{ThemeResource AccentFillColorDefaultBrush}"
+                                Fill="{ThemeResource UnreadCountSolidBrush}"
                                 Visibility="{x:Bind IsUnread, Mode=OneWay}" />
                             <Grid Grid.Column="1" Width="24" Visibility="{x:Bind HasExpanderColumn}">
                                 <Button
@@ -840,11 +841,17 @@
                                         </StackPanel>
                                     </Button>
                                 </StackPanel>
+                                <!--  With an icon, the links read as links in either theme (the accent alone is gray-blue in the dark one).  -->
                                 <HyperlinkButton
                                     Grid.Column="1"
+                                    AutomationProperties.Name="{h:L Key=Invite_ShowInCalendar}"
                                     Click="OnShowInvitationInCalendar"
-                                    Content="{h:L Key=Invite_ShowInCalendar}"
-                                    Visibility="{x:Bind ViewModel.HasInvitation, Mode=OneWay}" />
+                                    Visibility="{x:Bind ViewModel.HasInvitation, Mode=OneWay}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon FontSize="14" Glyph="&#xE787;" />
+                                        <TextBlock Text="{h:L Key=Invite_ShowInCalendar}" />
+                                    </StackPanel>
+                                </HyperlinkButton>
                             </Grid>
 
                             <!--  Answered already (in Outlook on the phone, say): the answer, and a way back to the buttons.  -->
@@ -859,7 +866,12 @@
                                     <FontIcon FontSize="11" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" Glyph="&#xE73E;" />
                                 </Grid>
                                 <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{x:Bind ViewModel.Invitation.AnsweredText, Mode=OneWay, FallbackValue=''}" TextWrapping="Wrap" />
-                                <HyperlinkButton Grid.Column="2" Command="{x:Bind ViewModel.Invitation.ChangeResponseCommand, Mode=OneWay, FallbackValue={x:Null}}" Content="{h:L Key=Invite_ChangeResponse}" />
+                                <HyperlinkButton Grid.Column="2" AutomationProperties.Name="{h:L Key=Invite_ChangeResponse}" Command="{x:Bind ViewModel.Invitation.ChangeResponseCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon FontSize="14" Glyph="&#xE70F;" />
+                                        <TextBlock Text="{h:L Key=Invite_ChangeResponse}" />
+                                    </StackPanel>
+                                </HyperlinkButton>
                             </Grid>
                         </StackPanel>
                     </Border>
