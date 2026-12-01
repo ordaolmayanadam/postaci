@@ -249,7 +249,13 @@
                 <Setter Property="Fill" Value="{ThemeResource NowLineBrush}" />
                 <Setter Property="Height" Value="2" />
             </Style>
-            <!--  The small month's busy dot on today's accent circle (CalendarPage.BusyDays).  -->
+            <!--
+                The small month's busy dot (CalendarPage.BusyDays): the unread count's blue, which stays readable on the
+                page in both themes; on today's accent circle the text-on-accent color.
+            -->
+            <Style x:Key="CalendarBusyDotStyle" TargetType="Ellipse">
+                <Setter Property="Fill" Value="{ThemeResource UnreadCountTextBrush}" />
+            </Style>
             <Style x:Key="CalendarTodayDotStyle" TargetType="Ellipse">
                 <Setter Property="Fill" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
             </Style>

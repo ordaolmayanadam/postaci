@@ -1,7 +1,6 @@
 using ExchangeMail.App.Helpers;
 using ExchangeMail.Core.Ews;
 using ExchangeMail.ViewModels;
-using ExchangeMail.ViewModels.Theming;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -10,8 +9,9 @@ using Microsoft.UI.Xaml.Shapes;
 namespace ExchangeMail.App.Views;
 
 /// <summary>
-/// Marks in the small month for the days that have events: a dot under the number in the busy color (the day cell's
-/// template in CalendarPage.xaml; WinUI's own density mark was a faint bar that today's circle covered). The
+/// Marks in the small month for the days that have events: a dot under the number in the message list's unread-count
+/// blue, the busy color made readable on the page (the day cell's template in CalendarPage.xaml; WinUI's own density
+/// mark was a faint bar that today's circle covered). The
 /// small month shows six weeks and can be scrolled to other months, more than the range the page loads, so each month
 /// it shows is read once on its own (from a week before it to two weeks after); the loaded range refreshes its days
 /// whenever it reloads (an event added, moved or deleted).
@@ -26,10 +26,8 @@ public sealed partial class CalendarPage
 
     private void SetUpBusyDays()
     {
+        // The dots' colors come from theme brushes (their styles), which follow the theme and color set on their own.
         MonthView.CalendarViewDayItemChanging += OnDayItemChanging;
-        MonthView.ActualThemeChanged += (_, _) => MarkAllBusyDays();
-        Palette.HighContrastChanged += (_, _) => MarkAllBusyDays();
-        ColorSetLibrary.Shared.CurrentChanged += (_, _) => MarkAllBusyDays();
     }
 
     private void OnDayItemChanging(CalendarView sender, CalendarViewDayItemChangingEventArgs args)
@@ -87,13 +85,7 @@ public sealed partial class CalendarPage
         if (VisualTreeHelper.GetChildrenCount(item) == 0 || VisualTreeHelper.GetChild(item, 0) is not Grid { Children: [Ellipse dot, ..] }) return;
         var busy = _busyDays.Contains(day);
         dot.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
-        if (!busy) return;
-        // Today sits on an accent circle: there the dot takes the text-on-accent color, elsewhere the busy color.
-        if (day == DateTime.Today)
-        {
-            dot.ClearValue(Shape.FillProperty);
-            dot.Style = Ui.AppStyle("CalendarTodayDotStyle");
-        }
-        else dot.Fill = Palette.StatusBrush(StatusKind.Busy, MonthView);
+        // Today sits on an accent circle: there the dot takes the text-on-accent color.
+        if (busy) dot.Style = Ui.AppStyle(day == DateTime.Today ? "CalendarTodayDotStyle" : "CalendarBusyDotStyle");
     }
 }

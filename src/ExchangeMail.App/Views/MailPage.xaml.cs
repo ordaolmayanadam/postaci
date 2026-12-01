@@ -316,6 +316,13 @@ public sealed partial class MailPage : Page
         LightBackgroundButton.IsEnabled = _shownDetail is not null;
     }
 
+    /// <summary>
+    /// In a narrow reading pane the light background button keeps only its icon (its name stays in the tooltip and
+    /// for screen readers), so the subject keeps most of the line.
+    /// </summary>
+    private void OnSubjectLineSizeChanged(object sender, SizeChangedEventArgs e) =>
+        LightBackgroundLabel.Visibility = e.NewSize.Width < 560 * Ui.TextScale ? Visibility.Collapsed : Visibility.Visible;
+
     private void OnLightBackgroundClick(object sender, RoutedEventArgs e) =>
         _body.ForceLight = LightBackgroundButton.IsChecked == true;
 
