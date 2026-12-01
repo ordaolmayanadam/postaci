@@ -5,6 +5,7 @@ using ExchangeMail.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Media;
 
 namespace ExchangeMail.App.Controls;
 
@@ -23,6 +24,11 @@ public sealed partial class RecipientBox : UserControl
         InitializeComponent();
         Header = null; // no label until one is set (see Header)
         Box.ItemsSource = _pills;
+        // The template's text boxes exist once the box has been laid out (a hidden Bcc box only when shown), and new
+        // ones as pills change.
+        Box.SizeChanged += (_, _) => NameTextInputs();
+        Box.GotFocus += OnBoxGotFocus;
+        _pills.CollectionChanged += (_, _) => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, NameTextInputs);
         _pills.CollectionChanged += (_, e) =>
         {
             foreach (var pill in e.NewItems?.OfType<RecipientPillViewModel>() ?? [])
@@ -99,7 +105,38 @@ public sealed partial class RecipientBox : UserControl
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Box, value);
             // The toolkit's automation peer reads the element's Name before AutomationProperties.Name.
             Box.Name = value;
+            if (Box.IsLoaded) NameTextInputs();
         }
+    }
+
+    /// <summary>
+    /// Gives the text boxes recipients are typed in the field's name too: a screen reader announces it when the cursor
+    /// gets there, and without it reads nothing (or the placeholder). They are parts of the toolkit's template, made
+    /// as the box loads and as pills come and go, so they are found in the visual tree then (a style through
+    /// AutoSuggestBoxTextBoxStyle is refused by the toolkit at run time).
+    /// </summary>
+    private void NameTextInputs()
+    {
+        var name = FieldName;
+        if (string.IsNullOrEmpty(name)) return;
+        foreach (var box in TextBoxesIn(Box)) Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, name);
+    }
+
+    private static IEnumerable<TextBox> TextBoxesIn(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is TextBox box) yield return box;
+            else foreach (var inner in TextBoxesIn(child)) yield return inner;
+        }
+    }
+
+    /// <summary>A text box getting the cursor is named right away, in case it was made after the last look.</summary>
+    private void OnBoxGotFocus(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource is TextBox box && !string.IsNullOrEmpty(FieldName))
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, FieldName);
     }
 
     /// <summary>
