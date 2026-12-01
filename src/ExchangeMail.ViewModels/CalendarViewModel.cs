@@ -27,6 +27,12 @@ public sealed partial class CalendarViewModel : ObservableObject
 
     public ObservableCollection<CalendarEntryViewModel> Events { get; } = [];
 
+    /// <summary>
+    /// <see cref="Events"/> by day, for the list (month) view: each day's name is a group header, outside the
+    /// selectable rows.
+    /// </summary>
+    public ObservableCollection<CalendarDay> Days { get; } = [];
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(RangeText))]
     private DateTime _anchorDate = DateTime.Today;
@@ -165,14 +171,14 @@ public sealed partial class CalendarViewModel : ObservableObject
 
             var selectedId = SelectedEvent?.Event.ItemId.Id;
             Events.Clear();
-            DateTime? lastDay = null;
             foreach (var e in events)
             {
                 // Events that started before the visible range are listed under its first day.
                 var day = e.Start.ToLocalTime().Date < start ? start : e.Start.ToLocalTime().Date;
-                Events.Add(new CalendarEntryViewModel(e, day, showDayHeader: day != lastDay));
-                lastDay = day;
+                Events.Add(new CalendarEntryViewModel(e, day));
             }
+            Days.Clear();
+            foreach (var day in Events.GroupBy(e => e.Day)) Days.Add(new CalendarDay(day.First().DayHeader, day));
             SelectedEvent = Events.FirstOrDefault(e => e.Event.ItemId.Id == selectedId);
             StatusText = events.Count == 0 ? "" : Loc.Count(events.Count, Strings.Calendar_EventCount_One, Strings.Calendar_EventCount);
             EventsReloaded?.Invoke(this, EventArgs.Empty);
@@ -188,6 +194,16 @@ public sealed partial class CalendarViewModel : ObservableObject
         {
             if (_loadCts == cts) IsLoading = false;
         }
+    }
+
+    /// <summary>
+    /// The days from <paramref name="from"/> up to <paramref name="to"/> that have events, for the marks in the small
+    /// month (which shows more weeks than the range loaded here).
+    /// </summary>
+    public async Task<IReadOnlySet<DateTime>> FindBusyDaysAsync(DateTime from, DateTime to, CancellationToken ct = default)
+    {
+        var events = await _session.Client.FindAppointmentsAsync(new DateTimeOffset(from), new DateTimeOffset(to), ct);
+        return CalendarFormat.BusyDays(events, from, to);
     }
 
     private async Task LoadDetailAsync(CalendarEntryViewModel? entry)
@@ -455,18 +471,26 @@ public sealed partial class CalendarViewModel : ObservableObject
     }
 }
 
-public sealed class CalendarEntryViewModel(CalendarEvent e, DateTime day, bool showDayHeader)
+/// <summary>A day of the list view: its name and its events.</summary>
+public sealed class CalendarDay(string header, IEnumerable<CalendarEntryViewModel> events) : List<CalendarEntryViewModel>(events)
+{
+    public string Header { get; } = header;
+    public override string ToString() => Header;
+}
+
+public sealed class CalendarEntryViewModel(CalendarEvent e, DateTime day)
 {
     public CalendarEvent Event { get; } = e;
-    public bool ShowDayHeader { get; } = showDayHeader;
+    /// <summary>The day the event is listed under (the range's first day for one that started before it).</summary>
+    public DateTime Day { get; } = day;
 
     public string DayHeader
     {
         get
         {
-            var text = day.ToString("dddd", CultureInfo.CurrentCulture) + ", " + MailFormat.DayMonth(day);
-            if (day == DateTime.Today) return Strings.Calendar_Today + " · " + text;
-            if (day == DateTime.Today.AddDays(1)) return Strings.Calendar_Tomorrow + " · " + text;
+            var text = Day.ToString("dddd", CultureInfo.CurrentCulture) + ", " + MailFormat.DayMonth(Day);
+            if (Day == DateTime.Today) return Strings.Calendar_Today + " · " + text;
+            if (Day == DateTime.Today.AddDays(1)) return Strings.Calendar_Tomorrow + " · " + text;
             return text;
         }
     }
@@ -474,6 +498,11 @@ public sealed class CalendarEntryViewModel(CalendarEvent e, DateTime day, bool s
     public string TimeText => Event.IsAllDay
         ? Strings.Calendar_AllDay
         : $"{Event.Start.LocalDateTime.ToString("t", CultureInfo.CurrentCulture)} – {Event.End.LocalDateTime.ToString("t", CultureInfo.CurrentCulture)}";
+
+    /// <summary>
+    /// A week view block's time: the start only, as the block's height shows the end ("All day" for all-day events).
+    /// </summary>
+    public string StartText => Event.IsAllDay ? Strings.Calendar_AllDay : Event.Start.LocalDateTime.ToString("t", CultureInfo.CurrentCulture);
 
     public string Subject => (Event.IsCancelled ? Strings.Calendar_CancelledPrefix : "") + (string.IsNullOrWhiteSpace(Event.Subject) ? Strings.Common_NoSubject : Event.Subject);
     public string Location => Event.Location;
@@ -580,6 +609,24 @@ public sealed partial class CalendarDetailViewModel(CalendarEventDetail detail, 
 
 public static class CalendarFormat
 {
+    /// <summary>
+    /// The local days in [<paramref name="from"/>, <paramref name="to"/>) that an event covers; cancelled events leave a
+    /// day free. An event ending at midnight does not cover the day it ends on.
+    /// </summary>
+    public static IReadOnlySet<DateTime> BusyDays(IEnumerable<CalendarEvent> events, DateTime from, DateTime to)
+    {
+        var days = new HashSet<DateTime>();
+        foreach (var e in events.Where(e => !e.IsCancelled))
+        {
+            var start = e.Start.LocalDateTime;
+            var end = e.End.LocalDateTime;
+            var last = end > start && end.TimeOfDay == TimeSpan.Zero ? end.Date.AddDays(-1) : end.Date;
+            for (var day = start.Date < from.Date ? from.Date : start.Date; day <= last && day < to.Date; day = day.AddDays(1))
+                days.Add(day);
+        }
+        return days;
+    }
+
     public static string Response(CalendarEvent e) => !e.IsMeeting ? "" : e.MyResponse switch
     {
         ResponseType.Organizer => Strings.Response_Organizer,

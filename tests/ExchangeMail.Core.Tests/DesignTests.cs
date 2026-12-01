@@ -100,7 +100,7 @@ public class DesignTests
         Assert.Null(CalendarFormat.ResponseKind(Event(true, ResponseType.Organizer)));
         Assert.Null(CalendarFormat.ResponseKind(Event(false, ResponseType.Organizer)));
 
-        var entry = new CalendarEntryViewModel(Event(true, ResponseType.Tentative), DateTime.Today, false);
+        var entry = new CalendarEntryViewModel(Event(true, ResponseType.Tentative), DateTime.Today);
         Assert.True(entry.HasResponsePill);
         Assert.False(entry.HasResponseLine);
         Assert.Equal("AttendanceTentativePillStyle", entry.ResponsePillStyle);
@@ -144,4 +144,45 @@ public class DesignTests
     [InlineData(null, null)]
     public void A_phone_number_links_to_its_digits(string? number, string? uri) =>
         Assert.Equal(uri, ContactText.PhoneUri(number)?.ToString());
+
+    private static CalendarEvent At(DateTime start, DateTime end, bool allDay = false, bool cancelled = false) =>
+        new(new EwsItemId("E", null), "Planlama", new DateTimeOffset(start, TimeZoneInfo.Local.GetUtcOffset(start)),
+            new DateTimeOffset(end, TimeZoneInfo.Local.GetUtcOffset(end)), allDay, "", null, ResponseType.Organizer, false, cancelled, false, FreeBusyStatus.Busy);
+
+    [Fact]
+    public void The_small_month_marks_every_day_an_event_covers()
+    {
+        var from = new DateTime(2026, 11, 23);
+        var to = new DateTime(2026, 12, 7);
+        var days = CalendarFormat.BusyDays(
+        [
+            At(new DateTime(2026, 12, 1, 9, 0, 0), new DateTime(2026, 12, 1, 10, 0, 0)),
+            // All day on the 3rd and 4th: it ends at midnight of the 5th, which stays free.
+            At(new DateTime(2026, 12, 3), new DateTime(2026, 12, 5), allDay: true),
+            At(new DateTime(2026, 12, 2, 9, 0, 0), new DateTime(2026, 12, 2, 10, 0, 0), cancelled: true),
+            // Started before the range: only its days inside count.
+            At(new DateTime(2026, 11, 20), new DateTime(2026, 11, 25), allDay: true),
+        ], from, to);
+
+        Assert.Equal(
+            [new DateTime(2026, 11, 23), new DateTime(2026, 11, 24), new DateTime(2026, 12, 1), new DateTime(2026, 12, 3), new DateTime(2026, 12, 4)],
+            days.Order());
+    }
+
+    [Fact]
+    public void A_week_block_shows_only_the_start()
+    {
+        var previous = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
+            var day = new DateTime(2026, 12, 2);
+            Assert.Equal("10:00", new CalendarEntryViewModel(At(day.AddHours(10), day.AddHours(12)), day).StartText);
+            Assert.Equal(Strings.Calendar_AllDay, new CalendarEntryViewModel(At(day, day.AddDays(1), allDay: true), day).StartText);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+    }
 }

@@ -21,6 +21,16 @@
         <ItemsPanelTemplate x:Key="AttendeeMarksPanel">
             <toolkit:WrapPanel HorizontalSpacing="14" VerticalSpacing="4" />
         </ItemsPanelTemplate>
+        <!--  The list view's days: each day's name is a group header, so selecting an event never selects it too.  -->
+        <CollectionViewSource x:Name="DaySource" IsSourceGrouped="True" Source="{x:Bind ViewModel.Days, Mode=OneWay}" />
+        <!--  The arrows beside Today: icon buttons without a frame, as in Outlook (the theme's hover fill still shows).  -->
+        <Style x:Key="CalendarStepButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
     </Page.Resources>
 
     <Grid>
@@ -95,12 +105,25 @@
                         HorizontalAlignment="Right"
                         IsActive="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
                 </Grid>
+                <!--
+                    As in Outlook: Today, then the arrows without frames, then the view. Refresh stays (as an icon at the
+                    end): the calendar does not pick up changes made elsewhere on its own.
+                -->
                 <StackPanel Orientation="Horizontal" Spacing="4">
-                    <Button Command="{x:Bind ViewModel.PreviousCommand}" ToolTipService.ToolTip="{h:L Key=Calendar_Previous}">
+                    <Button Content="{h:L Key=Calendar_Today}" Command="{x:Bind ViewModel.TodayCommand}" />
+                    <Button
+                        AutomationProperties.Name="{h:L Key=Calendar_Previous}"
+                        Command="{x:Bind ViewModel.PreviousCommand}"
+                        Style="{StaticResource CalendarStepButtonStyle}"
+                        ToolTipService.ToolTip="{h:L Key=Calendar_Previous}">
                         <FontIcon Glyph="&#xE76B;" FontSize="12" />
                     </Button>
-                    <Button Content="{h:L Key=Calendar_Today}" Command="{x:Bind ViewModel.TodayCommand}" />
-                    <Button Command="{x:Bind ViewModel.NextCommand}" ToolTipService.ToolTip="{h:L Key=Calendar_Next}">
+                    <Button
+                        Margin="0,0,8,0"
+                        AutomationProperties.Name="{h:L Key=Calendar_Next}"
+                        Command="{x:Bind ViewModel.NextCommand}"
+                        Style="{StaticResource CalendarStepButtonStyle}"
+                        ToolTipService.ToolTip="{h:L Key=Calendar_Next}">
                         <FontIcon Glyph="&#xE76C;" FontSize="12" />
                     </Button>
                     <ComboBox MinWidth="100" SelectedIndex="{x:Bind ViewModel.RangeIndex, Mode=TwoWay}">
@@ -108,7 +131,11 @@
                         <ComboBoxItem Content="{h:L Key=Calendar_Week}" />
                         <ComboBoxItem Content="{h:L Key=Calendar_Month}" />
                     </ComboBox>
-                    <Button Command="{x:Bind ViewModel.RefreshCommand}" ToolTipService.ToolTip="{h:L Key=Common_RefreshF5}">
+                    <Button
+                        AutomationProperties.Name="{h:L Key=Common_RefreshF5}"
+                        Command="{x:Bind ViewModel.RefreshCommand}"
+                        Style="{StaticResource CalendarStepButtonStyle}"
+                        ToolTipService.ToolTip="{h:L Key=Common_RefreshF5}">
                         <FontIcon Glyph="&#xE72C;" FontSize="12" />
                         <Button.KeyboardAccelerators>
                             <KeyboardAccelerator Key="F5" />
@@ -150,18 +177,37 @@
                 </StackPanel>
 
                 <ListView
-                    ItemsSource="{x:Bind ViewModel.Events}"
+                    ItemsSource="{x:Bind DaySource.View, Mode=OneWay}"
                     SelectedItem="{x:Bind ViewModel.SelectedEvent, Mode=TwoWay}"
                     SelectionMode="Single">
+                    <ListView.Resources>
+                        <!--  The day's name alone, without the template's divider line and 40 px height.  -->
+                        <SolidColorBrush x:Key="ListViewHeaderItemDividerStroke" Color="Transparent" />
+                        <x:Double x:Key="ListViewHeaderItemMinHeight">0</x:Double>
+                    </ListView.Resources>
+                    <!--  Not sticky: the pane's fill is translucent, so events would show through a header kept on top.  -->
+                    <ListView.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <ItemsStackPanel AreStickyGroupHeadersEnabled="False" />
+                        </ItemsPanelTemplate>
+                    </ListView.ItemsPanel>
+                    <ListView.GroupStyle>
+                        <GroupStyle>
+                            <GroupStyle.HeaderTemplate>
+                                <DataTemplate x:DataType="vm:CalendarDay">
+                                    <TextBlock
+                                        Margin="4,8,0,2"
+                                        AutomationProperties.HeadingLevel="Level2"
+                                        Text="{x:Bind Header}"
+                                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                </DataTemplate>
+                            </GroupStyle.HeaderTemplate>
+                        </GroupStyle>
+                    </ListView.GroupStyle>
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="vm:CalendarEntryViewModel">
                             <StackPanel Padding="0,4">
-                                <TextBlock
-                                    Margin="0,8,0,6"
-                                    Text="{x:Bind DayHeader}"
-                                    Style="{StaticResource BodyStrongTextBlockStyle}"
-                                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                    Visibility="{x:Bind ShowDayHeader}" />
                                 <Grid ColumnSpacing="12">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="4" />

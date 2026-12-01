@@ -249,6 +249,12 @@
                 <Setter Property="Fill" Value="{ThemeResource NowLineBrush}" />
                 <Setter Property="Height" Value="2" />
             </Style>
+            <!--  The dot at the now line's start (WeekGridView.NowDotSize).  -->
+            <Style x:Key="NowDotStyle" TargetType="Ellipse">
+                <Setter Property="Fill" Value="{ThemeResource NowLineBrush}" />
+                <Setter Property="Width" Value="10" />
+                <Setter Property="Height" Value="10" />
+            </Style>
 
             <!--  Scheduling timeline: each attendee's track, and the proposed time as an accent band.  -->
             <Style x:Key="AvailabilityTrackStyle" TargetType="Canvas">
