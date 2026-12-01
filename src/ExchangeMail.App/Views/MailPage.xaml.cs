@@ -76,7 +76,7 @@ public sealed partial class MailPage : Page
     {
         var preferences = App.Preferences;
         row.Padding = preferences.CompactMessageList ? new Thickness(0, 4, 0, 4) : new Thickness(0, 8, 0, 8);
-        if (row.FindName("PreviewText") is TextBlock preview)
+        if (row.FindName("PreviewArea") is FrameworkElement preview)
             preview.Visibility = !preferences.CompactMessageList && item.HasPreview ? Visibility.Visible : Visibility.Collapsed;
         if (row.FindName("Avatar") is not PersonPicture avatar) return;
 

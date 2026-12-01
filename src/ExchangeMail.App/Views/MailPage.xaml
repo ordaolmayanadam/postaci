@@ -382,27 +382,34 @@
                                         Visibility="{x:Bind HasCount, Mode=OneWay}">
                                         <TextBlock Text="{x:Bind CountText, Mode=OneWay}" Style="{x:Bind h:Ui.AppStyle(CountTextStyle), Mode=OneWay}" />
                                     </Border>
+                                    <!--  An opened conversation's row sums it up (people, topic, count): its newest message, with this time and preview, is the first row under it.  -->
                                     <TextBlock
                                         Grid.Column="5"
                                         VerticalAlignment="Center"
                                         Text="{x:Bind DateText, Mode=OneWay}"
                                         Style="{StaticResource CaptionTextBlockStyle}"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Visibility="{x:Bind h:Ui.VisibleIfNot(IsExpanded), Mode=OneWay}" />
                                 </Grid>
                                 <TextBlock
                                     Text="{x:Bind Subject, Mode=OneWay}"
                                     FontWeight="{x:Bind h:Ui.BoldIf(IsUnread), Mode=OneWay}"
                                     TextTrimming="CharacterEllipsis"
                                     Visibility="{x:Bind ShowSubject}" />
-                                <!--  Shown in OnMessageContainerContentChanging: not in the compact list.  -->
-                                <TextBlock
-                                    x:Name="PreviewText"
-                                    Text="{x:Bind Preview, Mode=OneWay}"
-                                    MaxLines="1"
-                                    Style="{StaticResource CaptionTextBlockStyle}"
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    TextTrimming="CharacterEllipsis"
-                                    TextWrapping="NoWrap" />
+                                <!--
+                                    The area is shown in OnMessageContainerContentChanging: not in the compact list. The text
+                                    goes on an opened conversation's row (its first message, right under it, has the same).
+                                -->
+                                <Border x:Name="PreviewArea">
+                                    <TextBlock
+                                        Text="{x:Bind Preview, Mode=OneWay}"
+                                        MaxLines="1"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        TextTrimming="CharacterEllipsis"
+                                        TextWrapping="NoWrap"
+                                        Visibility="{x:Bind h:Ui.VisibleIfNot(IsExpanded), Mode=OneWay}" />
+                                </Border>
                             </StackPanel>
                         </Grid>
                     </DataTemplate>
