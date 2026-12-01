@@ -868,6 +868,9 @@
   <data name="Mail_MeetingInvitationHint" xml:space="preserve">
     <value>Your response is sent to the organizer and the meeting is added to your calendar.</value>
   </data>
+  <data name="Mail_MoreRecipients" xml:space="preserve">
+    <value>and {0} more</value>
+  </data>
   <data name="Mail_Move" xml:space="preserve">
     <value>Move</value>
   </data>

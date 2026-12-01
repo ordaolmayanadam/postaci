@@ -36,7 +36,17 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     public string AccountEmail => _session.Account.Email;
-    public string ServerHost => _session.Client.EwsUrl.Host;
+
+    /// <summary>
+    /// The account's name in the company directory, over the folders with the address under it; null until it is
+    /// known (or when the directory has none), and then the address stands alone.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AccountTitle), nameof(HasAccountName))]
+    private string? _accountName;
+
+    public string AccountTitle => AccountName ?? AccountEmail;
+    public bool HasAccountName => AccountName is not null;
     public EwsClient Client => _session.Client;
 
     public ObservableCollection<FolderViewModel> Folders { get; } = [];
@@ -184,12 +194,28 @@ public sealed partial class MainViewModel : ObservableObject
 
     public async Task InitializeAsync()
     {
+        _ = LoadAccountNameAsync();
         await LoadFoldersAsync();
         SelectedFolder ??= Folders.FirstOrDefault(f => f.WellKnown == WellKnownFolder.Inbox) ?? Folders.FirstOrDefault();
         if (OpenWhenLoaded is { } id)
         {
             OpenWhenLoaded = null;
             await OpenInboxMessageAsync(id);
+        }
+    }
+
+    private async Task LoadAccountNameAsync()
+    {
+        try
+        {
+            var person = await Client.GetDirectoryPersonAsync(AccountEmail);
+            var name = person?.DisplayName?.Trim();
+            AccountName = string.IsNullOrEmpty(name) || string.Equals(name, AccountEmail, StringComparison.OrdinalIgnoreCase) ? null : name;
+        }
+        catch (Exception ex) when (ex is EwsException or HttpRequestException or TaskCanceledException)
+        {
+            // Only the header's first line: the address shows instead.
+            Diagnostics.Log("Reading the account's name", ex);
         }
     }
 

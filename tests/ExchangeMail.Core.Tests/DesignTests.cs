@@ -185,4 +185,61 @@ public class DesignTests
             CultureInfo.CurrentCulture = previous;
         }
     }
+
+    [Fact]
+    public void A_conversation_row_takes_its_newest_senders_initials()
+    {
+        var conversation = new ConversationSummary("c1", "Weekly agenda", ["Emma Clarke", "Alex Morgan"], [], DateTimeOffset.Now,
+            3, 3, 0, false, Importance.Normal, [new EwsItemId("m1", null)]);
+        var newest = new MailSummary(new EwsItemId("m1", null), "RE: Weekly agenda", new MailboxAddress("Emma Clarke", "emma@harbor.example"),
+            "", DateTimeOffset.Now, true, false, Importance.Normal, "", "IPM.Note");
+
+        var row = MessageItemViewModel.ForConversation(conversation, showRecipients: false, newest);
+        Assert.Equal("Emma Clarke, Alex Morgan", row.Sender);
+        Assert.Equal("Emma Clarke", row.AvatarName);
+        Assert.Equal("emma@harbor.example", row.AvatarKey);
+
+        var unknown = MessageItemViewModel.ForConversation(conversation, showRecipients: false);
+        Assert.Equal(unknown.Sender, unknown.AvatarName);
+    }
+
+    [Theory]
+    [InlineData("RE: Weekly agenda", "Weekly agenda")]
+    [InlineData("Re: FW: RE: Weekly agenda", "Weekly agenda")]
+    [InlineData("YNT: İLT: Haftalık gündem", "Haftalık gündem")]
+    [InlineData("AW[2]: Termin", "Termin")]
+    [InlineData("Regarding the shipment", "Regarding the shipment")]
+    [InlineData("RE:", "RE:")]
+    public void A_conversation_title_leaves_out_reply_prefixes(string subject, string topic) =>
+        Assert.Equal(topic, MailFormat.ConversationTopic(subject));
+
+    [Theory]
+    [InlineData("Emma Clarke", "EC")]
+    [InlineData("Emma Clarke (Operations)", "EC")]
+    [InlineData("emma", "E")]
+    [InlineData("Ali Veli Uzun", "AU")]
+    [InlineData("", "")]
+    public void Initials_are_the_first_and_last_words_first_letters(string name, string initials) =>
+        Assert.Equal(initials, AvatarColor.Initials(name));
+
+    [Fact]
+    public void Conversation_initials_use_the_apps_light_colors()
+    {
+        var xaml = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "ExchangeMail.App", "App.xaml"));
+        var light = xaml[xaml.IndexOf("x:Key=\"Light\"", StringComparison.Ordinal)..];
+        for (var i = 0; i < AvatarColor.Count; i++)
+        {
+            Assert.Contains($"x:Key=\"AvatarFill{i}\" Color=\"{AvatarColor.LightColors[i].Fill}\"", light);
+            Assert.Contains($"x:Key=\"AvatarText{i}\" Color=\"{AvatarColor.LightColors[i].Text}\"", light);
+        }
+    }
+
+    [Fact]
+    public void A_long_recipient_list_shows_three_names_and_the_count_of_the_rest()
+    {
+        Assert.Equal(4, MailFormat.ShownRecipients(4));
+        Assert.Equal(3, MailFormat.ShownRecipients(5));
+        Assert.Equal(3, MailFormat.ShownRecipients(40));
+        Assert.Equal(1, MailFormat.ShownRecipients(1));
+    }
 }

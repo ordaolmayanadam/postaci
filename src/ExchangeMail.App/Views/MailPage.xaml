@@ -72,16 +72,22 @@
                     Height="32"
                     VerticalAlignment="Center"
                     AutomationProperties.AccessibilityView="Raw"
-                    DisplayName="{x:Bind ViewModel.AccountEmail}"
+                    DisplayName="{x:Bind ViewModel.AccountTitle, Mode=OneWay}"
                     Style="{x:Bind h:Ui.AvatarStyle(ViewModel.AccountEmail)}" />
+                <!--  The name from the company directory with the address under it; the address alone until the name is known.  -->
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock
-                        Text="{x:Bind ViewModel.AccountEmail}"
+                        Text="{x:Bind ViewModel.AccountTitle, Mode=OneWay}"
                         Style="{StaticResource BodyStrongTextBlockStyle}"
                         TextTrimming="CharacterEllipsis"
                         TextWrapping="NoWrap"
                         ToolTipService.ToolTip="{x:Bind ViewModel.AccountEmail}" />
-                    <TextBlock Text="{x:Bind ViewModel.ServerHost}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock
+                        Text="{x:Bind ViewModel.AccountEmail}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        TextTrimming="CharacterEllipsis"
+                        Visibility="{x:Bind ViewModel.HasAccountName, Mode=OneWay}" />
                 </StackPanel>
             </Grid>
 
@@ -117,12 +123,14 @@
                                 Text="{x:Bind DisplayName}"
                                 FontWeight="{x:Bind h:Ui.BoldIf(HasUnread), Mode=OneWay}"
                                 TextTrimming="CharacterEllipsis" />
-                            <TextBlock
+                            <!--  The unread count in the same faint blue pill as the message list's.  -->
+                            <Border
                                 Grid.Column="2"
                                 VerticalAlignment="Center"
-                                Text="{x:Bind UnreadText, Mode=OneWay}"
-                                FontWeight="SemiBold"
-                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                Style="{StaticResource ConversationCountUnreadStyle}"
+                                Visibility="{x:Bind HasUnread, Mode=OneWay}">
+                                <TextBlock Text="{x:Bind UnreadText, Mode=OneWay}" Style="{StaticResource ConversationCountUnreadTextStyle}" />
+                            </Border>
                         </Grid>
                     </DataTemplate>
                 </ListView.ItemTemplate>
@@ -328,7 +336,7 @@
                                 VerticalAlignment="Top"
                                 Style="{x:Bind h:Ui.AvatarStyle(AvatarKey)}"
                                 AutomationProperties.AccessibilityView="Raw"
-                                DisplayName="{x:Bind Sender}" />
+                                DisplayName="{x:Bind AvatarName}" />
                             <StackPanel Grid.Column="3" Spacing="2">
                                 <Grid ColumnSpacing="6">
                                     <Grid.ColumnDefinitions>
@@ -561,7 +569,7 @@
                                 Foreground="{ThemeResource ImportanceBrush}"
                                 Visibility="{x:Bind ViewModel.Current.IsHighImportance, Mode=OneWay, FallbackValue=Collapsed}" />
                             <TextBlock
-                                Text="{x:Bind ViewModel.Current.Subject, Mode=OneWay}"
+                                Text="{x:Bind ViewModel.Current.HeaderSubject, Mode=OneWay}"
                                 Style="{StaticResource SubtitleTextBlockStyle}"
                                 IsTextSelectionEnabled="True"
                                 TextWrapping="Wrap" />
@@ -591,15 +599,20 @@
                                 <TextBlock Text="{h:L Key=Mail_LightBackground}" />
                             </StackPanel>
                         </ToggleButton>
+                        <!--
+                            A conversation shows no sender line here: each of its messages has its own header, the newest
+                            first, which repeated it.
+                        -->
                         <PersonPicture
                             x:Name="SenderPicture"
                             Width="40"
                             Height="40"
                             VerticalAlignment="Top"
+                            Visibility="{x:Bind h:Ui.VisibleIfNot(ViewModel.Current.IsThread), Mode=OneWay, FallbackValue=Collapsed}"
                             Style="{x:Bind h:Ui.AvatarStyle(ViewModel.Current.AvatarKey), Mode=OneWay}"
                             Tapped="OnSenderPictureTapped"
                             DisplayName="{x:Bind ViewModel.Current.FromName, Mode=OneWay}" />
-                        <StackPanel Grid.Column="1" Spacing="2">
+                        <StackPanel Grid.Column="1" Spacing="2" Visibility="{x:Bind h:Ui.VisibleIfNot(ViewModel.Current.IsThread), Mode=OneWay, FallbackValue=Collapsed}">
                             <!--  The date on the sender's line, at the right: a long address gives way ("…"), the date stays.  -->
                             <Grid ColumnSpacing="8">
                                 <Grid.ColumnDefinitions>

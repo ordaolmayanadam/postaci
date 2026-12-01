@@ -245,10 +245,15 @@ public sealed partial class MailPage : Page
     }
 
     /// <summary>One link per address, separated like Outlook's "; ". Link colors come from the theme.</summary>
-    private void FillAddresses(TextBlock line, IReadOnlyList<MailboxAddress> people)
+    /// <summary>
+    /// A recipient line: each name a link to the person's card. A long list shows its first names and "and N more",
+    /// which opens the rest, so a large distribution does not push the message down (see MailFormat.ShownRecipients).
+    /// </summary>
+    private void FillAddresses(TextBlock line, IReadOnlyList<MailboxAddress> people, bool all = false)
     {
         line.Inlines.Clear();
-        for (var i = 0; i < people.Count; i++)
+        var shown = all ? people.Count : MailFormat.ShownRecipients(people.Count);
+        for (var i = 0; i < shown; i++)
         {
             if (i > 0) line.Inlines.Add(new Run { Text = "; " });
             var person = people[i];
@@ -257,6 +262,12 @@ public sealed partial class MailPage : Page
             link.Click += (_, _) => ShowPersonCard(person, line);
             line.Inlines.Add(link);
         }
+        if (shown == people.Count) return;
+        var more = new Hyperlink { UnderlineStyle = UnderlineStyle.None };
+        more.Inlines.Add(new Run { Text = Loc.Format(Strings.Mail_MoreRecipients, people.Count - shown) });
+        more.Click += (_, _) => FillAddresses(line, people, all: true);
+        line.Inlines.Add(new Run { Text = " " });
+        line.Inlines.Add(more);
     }
 
     private void OnSenderPictureTapped(object sender, TappedRoutedEventArgs e)

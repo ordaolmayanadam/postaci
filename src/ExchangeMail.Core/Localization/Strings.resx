@@ -868,6 +868,9 @@
   <data name="Mail_MeetingInvitationHint" xml:space="preserve">
     <value>Yanıtınız düzenleyene gönderilir ve toplantı takviminize işlenir.</value>
   </data>
+  <data name="Mail_MoreRecipients" xml:space="preserve">
+    <value>ve {0} kişi daha</value>
+  </data>
   <data name="Mail_Move" xml:space="preserve">
     <value>Taşı</value>
   </data>

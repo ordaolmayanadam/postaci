@@ -73,6 +73,9 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
     /// <summary>The conversation this row stands for; null for a plain message.</summary>
     public ConversationSummary? Conversation { get; private init; }
 
+    /// <summary>A conversation's newest message's sender in this folder, when known: whose initials its row shows.</summary>
+    public MailboxAddress? LatestSender { get; private init; }
+
     /// <summary>Every item the row covers in the current folder; actions (delete, move, read) apply to all of them.</summary>
     public IReadOnlyList<EwsItemId> ItemIds => Conversation?.ItemIds ?? [Id];
 
@@ -158,6 +161,7 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
         return new MessageItemViewModel(summary, showRecipients)
         {
             Conversation = c,
+            LatestSender = newest?.From,
             MessageCount = messageCount ?? c.GlobalMessageCount,
             _conversationUnread = c.UnreadCount,
         };
@@ -175,13 +179,21 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
         : Summary.From?.Display ?? Strings.Mail_NoSender;
 
     /// <summary>
-    /// The address whose photo the row shows: the sender's. None in folders that list recipients, and none for a
-    /// conversation of several people (its row shows their names joined).
+    /// The address whose photo the row shows: the sender's; for a conversation of several people (whose row shows
+    /// their names joined), its newest message's sender. None in folders that list recipients.
     /// </summary>
-    public string? PhotoAddress => showRecipients || string.IsNullOrEmpty(Summary.From?.Address) ? null : Summary.From.Address;
+    public string? PhotoAddress => showRecipients ? null
+        : !string.IsNullOrEmpty(Summary.From?.Address) ? Summary.From.Address
+        : string.IsNullOrEmpty(LatestSender?.Address) ? null : LatestSender.Address;
 
-    /// <summary>What picks the initials color: the sender's address, else the name shown.</summary>
-    public string AvatarKey => PhotoAddress ?? Sender;
+    /// <summary>
+    /// The name the row's initials come from: the sender, or a conversation's newest sender; not the joined names,
+    /// whose first and last words belong to two people.
+    /// </summary>
+    public string AvatarName => !showRecipients && !string.IsNullOrWhiteSpace(LatestSender?.Display) ? LatestSender.Display : Sender;
+
+    /// <summary>What picks the initials color: the sender's address, else the name the initials come from.</summary>
+    public string AvatarKey => PhotoAddress ?? AvatarName;
 
     public string Subject => string.IsNullOrWhiteSpace(Summary.Subject) ? Strings.Common_NoSubject : Summary.Subject;
     public string Preview => Summary.Preview.ReplaceLineEndings(" ");
@@ -247,6 +259,9 @@ public sealed partial class MessageDetailViewModel : ObservableObject
 
     public MailDetail Detail { get; }
     public string Subject => string.IsNullOrWhiteSpace(Detail.Subject) ? Strings.Common_NoSubject : Detail.Subject;
+
+    /// <summary>The title over the reading pane: a conversation's topic as the list shows it (no "RE:" or "FW:").</summary>
+    public string HeaderSubject => IsThread ? MailFormat.ConversationTopic(Subject) : Subject;
     public string FromName => Detail.From?.Display ?? "";
     public string FromAddress => Detail.From?.Address ?? "";
     public string AvatarKey => string.IsNullOrEmpty(Detail.From?.Address) ? FromName : Detail.From.Address;

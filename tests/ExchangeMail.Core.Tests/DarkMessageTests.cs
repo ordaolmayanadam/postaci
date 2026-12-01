@@ -24,8 +24,11 @@ public class DarkMessageTests
                 DateTimeOffset.Now, "<p>Selam</p>", true, "Selam", "IPM.Note", true),
         ]);
 
-        // Fixed dark grays disappeared on a dark background; the header now follows the text color.
-        Assert.DoesNotContain("color:#", html);
+        // Fixed dark grays disappeared on a dark background; the header now follows the text color. Only the sender's
+        // initials have colors of their own (a light pair, which the dark page adapts like a message's colors).
+        var initials = System.Text.RegularExpressions.Regex.Match(html, "<span aria-hidden=\"true\"[^>]*>E</span>");
+        Assert.True(initials.Success);
+        Assert.DoesNotContain("color:#", html.Remove(initials.Index, initials.Length));
     }
 
     [Fact]

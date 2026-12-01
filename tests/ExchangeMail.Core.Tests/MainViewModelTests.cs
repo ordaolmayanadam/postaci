@@ -144,6 +144,7 @@ public class MainViewModelTests
         server.On("UpdateItem", MarkedRead).On("GetItem", Detail("B"));
         IReadOnlyCollection<string>? read = null;
         vm.MessagesRead += (_, ids) => read = ids;
+        var before = server.Operations.Count();
 
         vm.SelectedMessage = vm.Messages[0];
         await WaitUntil(() => vm.Current is not null);
@@ -151,7 +152,8 @@ public class MainViewModelTests
         Assert.True(vm.Messages[0].IsRead);
         Assert.Equal(["B"], read!);
         Assert.Equal(0, vm.SelectedFolder!.UnreadCount);
-        Assert.Equal(["UpdateItem", "GetItem"], server.Operations.Skip(3));
+        // The account's name is looked up alongside the first load; it is not part of opening the message.
+        Assert.Equal(["UpdateItem", "GetItem"], server.Operations.Skip(before).Where(o => o != "ResolveNames"));
         Assert.Null(vm.ErrorMessage);
     }
 
