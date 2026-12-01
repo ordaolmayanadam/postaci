@@ -409,7 +409,11 @@ public sealed partial class MainViewModel : ObservableObject
         }
         try
         {
-            var thread = await Client.GetConversationItemsAsync(conversation.ConversationId, SelectedFolder?.Id);
+            // The reading pane may have just read this conversation (it was selected): its messages open at once.
+            // Otherwise they are listed without their text, which the rows don't show and which made opening slow.
+            var thread = _readThread is { } read && read.ConversationId == conversation.ConversationId && read.LastDelivery == conversation.LastDelivery
+                ? read.Messages
+                : await Client.GetConversationItemsAsync(conversation.ConversationId, SelectedFolder?.Id, withBodies: false);
             var index = Messages.IndexOf(row);
             if (index < 0 || row.IsExpanded) return; // gone or opened twice meanwhile
             foreach (var message in thread) Messages.Insert(++index, MessageItemViewModel.ForThreadMessage(message, row));
@@ -420,6 +424,12 @@ public sealed partial class MainViewModel : ObservableObject
             ErrorMessage = Loc.Format(Strings.Mail_OpenFailed, ex.Message);
         }
     }
+
+    /// <summary>
+    /// The conversation the reading pane read last, as it was then (its newest delivery): opening it in the list uses
+    /// these messages instead of asking again, while nothing has arrived in it since.
+    /// </summary>
+    private (string ConversationId, DateTimeOffset LastDelivery, IReadOnlyList<ThreadMessage> Messages)? _readThread;
 
     private void Collapse(MessageItemViewModel row)
     {
@@ -435,6 +445,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (item is not { Conversation: { } conversation, MessageCount: > 1 }) return (item.Id, null);
         var thread = await Client.GetConversationItemsAsync(conversation.ConversationId, SelectedFolder?.Id, ct);
+        _readThread = (conversation.ConversationId, conversation.LastDelivery, thread);
         if (thread.Count <= 1) return (item.Id, null);
         var self = _session.Account.Email;
         var target = thread.FirstOrDefault(m => !string.Equals(m.From?.Address, self, StringComparison.OrdinalIgnoreCase)) ?? thread[0];
@@ -1039,7 +1050,7 @@ public sealed partial class MainViewModel : ObservableObject
             IReadOnlyList<ThreadMessage> thread;
             try
             {
-                thread = await Client.GetConversationItemsAsync(row.Conversation!.ConversationId, SelectedFolder?.Id);
+                thread = await Client.GetConversationItemsAsync(row.Conversation!.ConversationId, SelectedFolder?.Id, withBodies: false);
             }
             catch (EwsException ex)
             {

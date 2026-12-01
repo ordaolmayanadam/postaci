@@ -233,6 +233,39 @@ public class StreamingConversationTests
     }
 
     [Fact]
+    public async Task Opening_a_conversation_lists_its_messages_without_their_text()
+    {
+        var (vm, server) = await ConversationInboxAsync(s => s.On("GetConversationItems", Thread));
+
+        await vm.ToggleConversationCommand.ExecuteAsync(vm.Messages[0]);
+
+        Assert.True(vm.Messages[0].IsExpanded);
+        var request = server.Requests.Last(r => r.Name.LocalName == "GetConversationItems");
+        var fields = request.Descendants(T + "FieldURI").Select(f => (string?)f.Attribute("FieldURI")).ToList();
+        Assert.DoesNotContain("item:UniqueBody", fields); // the rows show sender, time and preview only
+        Assert.Contains("item:Preview", fields);
+        Assert.Null(request.Descendants(T + "BodyType").FirstOrDefault());
+    }
+
+    [Fact]
+    public async Task A_conversation_just_read_opens_without_asking_again()
+    {
+        var (vm, server) = await ConversationInboxAsync(s => s
+            .On("UpdateItem", Ok("UpdateItem", """<m:Items><t:Message><t:ItemId Id="I1" ChangeKey="k9" /></t:Message></m:Items>"""))
+            .On("GetConversationItems", Thread) // the reading pane
+            .On("GetItem", Ok("GetItem", """<m:Items><t:Message><t:ItemId Id="I2" ChangeKey="k2" /><t:Subject>YNT: Bütçe</t:Subject><t:Body BodyType="HTML">&lt;p&gt;x&lt;/p&gt;</t:Body><t:IsRead>true</t:IsRead></t:Message></m:Items>""")));
+        vm.SetSelection([vm.Messages[0]]);
+        await WaitUntil(() => vm.Current is not null);
+        var asked = server.Operations.Count(o => o == "GetConversationItems");
+
+        await vm.ToggleConversationCommand.ExecuteAsync(vm.Messages[0]);
+
+        Assert.True(vm.Messages[0].IsExpanded);
+        Assert.Equal(["I2", "S1", "I2", "I1", "I3"], vm.Messages.Select(m => m.Id.Id));
+        Assert.Equal(asked, server.Operations.Count(o => o == "GetConversationItems")); // nothing asked again
+    }
+
+    [Fact]
     public async Task New_mail_is_reported_in_conversation_view_from_the_first_check()
     {
         const string counts = """

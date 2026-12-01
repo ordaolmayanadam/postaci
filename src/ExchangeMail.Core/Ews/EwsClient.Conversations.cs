@@ -31,18 +31,21 @@ public sealed partial class EwsClient
     /// A message with copies in several folders (one sent to oneself sits in Sent Items and the Inbox) is returned
     /// once: the copy in <paramref name="preferredFolderId"/> when there is one there.
     /// </summary>
-    public async Task<IReadOnlyList<ThreadMessage>> GetConversationItemsAsync(string conversationId, string? preferredFolderId = null, CancellationToken ct = default)
+    /// <param name="withBodies">False lists the messages without their text (sender, time, preview: what a list row
+    /// shows), a far smaller answer for a long conversation; their <see cref="ThreadMessage.Body"/> is then empty.</param>
+    public async Task<IReadOnlyList<ThreadMessage>> GetConversationItemsAsync(string conversationId, string? preferredFolderId = null,
+        CancellationToken ct = default, bool withBodies = true)
     {
         var shape = M("ItemShape",
             T("BaseShape", "IdOnly"),
-            T("BodyType", "HTML"),
-            T("FilterHtmlContent", "true"),
+            withBodies ? T("BodyType", "HTML") : null,
+            withBodies ? T("FilterHtmlContent", "true") : null,
             T("AdditionalProperties",
                 Field("item:Subject"),
                 Field("message:From"),
                 Field("message:ToRecipients"),
                 Field("item:DateTimeReceived"),
-                Field("item:UniqueBody"),
+                withBodies ? Field("item:UniqueBody") : null,
                 Field("item:Preview"),
                 Field("item:ItemClass"),
                 Field("message:IsRead"),
