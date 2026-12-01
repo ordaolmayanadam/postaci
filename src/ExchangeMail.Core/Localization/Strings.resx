@@ -1033,6 +1033,9 @@
   <data name="Notification_NewMessages_One" xml:space="preserve">
     <value>{0} yeni ileti</value>
   </data>
+  <data name="Person_AddressCopied" xml:space="preserve">
+    <value>Adres kopyalandı</value>
+  </data>
   <data name="Person_AutomaticReply" xml:space="preserve">
     <value>Otomatik yanıt</value>
   </data>

@@ -1033,6 +1033,9 @@
   <data name="Notification_NewMessages_One" xml:space="preserve">
     <value>{0} new message</value>
   </data>
+  <data name="Person_AddressCopied" xml:space="preserve">
+    <value>Address copied</value>
+  </data>
   <data name="Person_AutomaticReply" xml:space="preserve">
     <value>Automatic reply</value>
   </data>
