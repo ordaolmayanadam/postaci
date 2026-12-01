@@ -97,7 +97,12 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <PersonPicture Width="32" Height="32" DisplayName="{x:Bind DisplayName}" Style="{x:Bind h:Ui.AvatarStyle(AvatarKey)}" />
+                            <PersonPicture
+                                Width="32"
+                                Height="32"
+                                DisplayName="{x:Bind DisplayName}"
+                                IsGroup="{x:Bind IsGroup}"
+                                Style="{x:Bind h:Ui.AvatarStyle(AvatarKey)}" />
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="{x:Bind DisplayName}" TextTrimming="CharacterEllipsis" />
                                 <TextBlock
@@ -156,6 +161,8 @@
                     Label="{h:L Key=Contacts_AddToMine}"
                     Command="{x:Bind ViewModel.AddToContactsCommand}"
                     Visibility="{x:Bind ViewModel.Selected.IsDirectoryEntry, Mode=OneWay, FallbackValue=Collapsed}" />
+                <!--  Reaching the person, then changing the contact: Delete kept apart from the everyday buttons.  -->
+                <AppBarSeparator Visibility="{x:Bind h:Ui.VisibleIfNot(ViewModel.IsDirectory), Mode=OneWay}" />
                 <AppBarButton
                     Icon="Edit"
                     Label="{h:L Key=Common_Edit}"
@@ -202,6 +209,7 @@
                                         Height="72"
                                         VerticalAlignment="Top"
                                         DisplayName="{x:Bind ViewModel.Selected.DisplayName, Mode=OneWay}"
+                                        IsGroup="{x:Bind ViewModel.Selected.IsGroup, Mode=OneWay, FallbackValue=False}"
                                         Style="{x:Bind h:Ui.AvatarStyle(ViewModel.Selected.AvatarKey), Mode=OneWay}" />
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                                         <TextBlock
@@ -227,39 +235,62 @@
                                     Style="{StaticResource CardDividerStyle}"
                                     Visibility="{x:Bind ViewModel.Selected.HasContactDetails, Mode=OneWay, FallbackValue=Collapsed}" />
 
-                                <Grid ColumnSpacing="12" Visibility="{x:Bind ViewModel.Selected.HasEmail, Mode=OneWay, FallbackValue=Collapsed}">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <FontIcon VerticalAlignment="Center" Glyph="&#xE715;" FontSize="16" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                    <StackPanel Grid.Column="1">
-                                        <TextBlock Text="{h:L Key=Common_Email}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Text="{x:Bind ViewModel.Selected.Email, Mode=OneWay}" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
-                                    </StackPanel>
-                                </Grid>
-                                <Grid ColumnSpacing="12" Visibility="{x:Bind ViewModel.Selected.HasBusinessPhone, Mode=OneWay, FallbackValue=Collapsed}">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <FontIcon VerticalAlignment="Center" Glyph="&#xE717;" FontSize="16" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                    <StackPanel Grid.Column="1">
-                                        <TextBlock Text="{h:L Key=Contacts_BusinessPhone}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Text="{x:Bind ViewModel.Selected.BusinessPhone, Mode=OneWay}" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
-                                    </StackPanel>
-                                </Grid>
-                                <Grid ColumnSpacing="12" Visibility="{x:Bind ViewModel.Selected.HasMobilePhone, Mode=OneWay, FallbackValue=Collapsed}">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <FontIcon VerticalAlignment="Center" Glyph="&#xE8EA;" FontSize="16" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                    <StackPanel Grid.Column="1">
-                                        <TextBlock Text="{h:L Key=Contacts_MobilePhone}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Text="{x:Bind ViewModel.Selected.MobilePhone, Mode=OneWay}" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
-                                    </StackPanel>
-                                </Grid>
+                                <!--
+                                    One line each: the icon says what it is, a phone's kind follows it faintly; screen
+                                    readers hear the label. A phone number is a tel: link (Windows' calling app) and stays
+                                    selectable.
+                                -->
+                                <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.Selected.HasContactDetails, Mode=OneWay, FallbackValue=Collapsed}">
+                                    <Grid ColumnSpacing="12" Visibility="{x:Bind ViewModel.Selected.HasEmail, Mode=OneWay, FallbackValue=Collapsed}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon VerticalAlignment="Center" Glyph="&#xE715;" FontSize="16" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock
+                                            Grid.Column="1"
+                                            AutomationProperties.Name="{x:Bind ViewModel.Selected.EmailAccessibleName, Mode=OneWay}"
+                                            Text="{x:Bind ViewModel.Selected.Email, Mode=OneWay}"
+                                            IsTextSelectionEnabled="True"
+                                            TextWrapping="Wrap" />
+                                    </Grid>
+                                    <Grid ColumnSpacing="12" Visibility="{x:Bind ViewModel.Selected.HasBusinessPhone, Mode=OneWay, FallbackValue=Collapsed}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon VerticalAlignment="Center" Glyph="&#xE717;" FontSize="16" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                            <TextBlock AutomationProperties.Name="{x:Bind ViewModel.Selected.BusinessPhoneAccessibleName, Mode=OneWay}" IsTextSelectionEnabled="True">
+                                                <Hyperlink UnderlineStyle="None" NavigateUri="{x:Bind ViewModel.Selected.BusinessPhoneUri, Mode=OneWay}"><Run Text="{x:Bind ViewModel.Selected.BusinessPhone, Mode=OneWay}" /></Hyperlink>
+                                            </TextBlock>
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                AutomationProperties.AccessibilityView="Raw"
+                                                Text="{h:L Key=Contacts_BusinessShort}"
+                                                Style="{StaticResource CaptionTextBlockStyle}"
+                                                Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid ColumnSpacing="12" Visibility="{x:Bind ViewModel.Selected.HasMobilePhone, Mode=OneWay, FallbackValue=Collapsed}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon VerticalAlignment="Center" Glyph="&#xE8EA;" FontSize="16" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                            <TextBlock AutomationProperties.Name="{x:Bind ViewModel.Selected.MobilePhoneAccessibleName, Mode=OneWay}" IsTextSelectionEnabled="True">
+                                                <Hyperlink UnderlineStyle="None" NavigateUri="{x:Bind ViewModel.Selected.MobilePhoneUri, Mode=OneWay}"><Run Text="{x:Bind ViewModel.Selected.MobilePhone, Mode=OneWay}" /></Hyperlink>
+                                            </TextBlock>
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                AutomationProperties.AccessibilityView="Raw"
+                                                Text="{h:L Key=Contacts_MobileShort}"
+                                                Style="{StaticResource CaptionTextBlockStyle}"
+                                                Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
 
                                 <!--  From the company directory, as on a person card (see ContactsPage.ShowDirectoryInfo).  -->
                                 <ContentControl x:Name="DirectoryInfo" HorizontalContentAlignment="Stretch" IsTabStop="False" />

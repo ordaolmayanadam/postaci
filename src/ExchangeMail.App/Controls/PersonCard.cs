@@ -212,7 +212,7 @@ public sealed partial class PersonCard : UserControl
         _root.Children.Add(Section(Loc.Format(Strings.Person_Members, list.TotalCount)));
         var members = new StackPanel { Spacing = 0 };
         foreach (var member in list.Members.OrderBy(m => !m.IsGroup).ThenBy(m => m.Address.Display, StringComparer.CurrentCultureIgnoreCase).Take(Shown))
-            members.Children.Add(Link(member.Address.Display, member.Address, 0, member.IsGroup ? "" : null));
+            members.Children.Add(Link(member.Address.Display, member.Address, 0, member.IsGroup));
         _root.Children.Add(members);
         var hidden = list.TotalCount - Math.Min(Shown, list.Members.Count);
         if (hidden > 0) _root.Children.Add(Secondary(Loc.Format(Strings.Person_MoreMembers, hidden)));
@@ -223,26 +223,33 @@ public sealed partial class PersonCard : UserControl
         var indent = level * IndentStep;
         if (isSelf)
         {
-            var self = new StackPanel { Margin = new Thickness(indent, 4, 0, 4), Style = Ui.AppStyle("PersonCardSelfStyle") };
-            self.Children.Add(Text(p.DisplayName, 14 * Ui.TextScale, FontWeights.SemiBold));
-            if (p.JobTitle is { } title) self.Children.Add(Secondary(title));
+            var self = new StackPanel
+            {
+                Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(indent, 4, 0, 4), Style = Ui.AppStyle("PersonCardSelfStyle"),
+            };
+            var lines = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            lines.Children.Add(Text(p.DisplayName, 14 * Ui.TextScale, FontWeights.SemiBold));
+            if (p.JobTitle is { } title) lines.Children.Add(Secondary(title));
+            self.Children.Add(SmallPicture(p.DisplayName, p.Email, group: false));
+            self.Children.Add(lines);
             return self;
         }
         return Link(p.DisplayName + (p.JobTitle is { } t ? " · " + t : ""), new MailboxAddress(p.DisplayName, p.Email ?? ""), indent);
     }
 
-    /// <summary>A name that opens that person's card in place; <paramref name="glyph"/> marks it (e.g. a group).</summary>
-    private HyperlinkButton Link(string text, MailboxAddress target, double indent, string? glyph = null)
+    /// <summary>
+    /// A name that opens that person's card in place, after their initials in their color (as in the recipient boxes),
+    /// or the group picture for a distribution list.
+    /// </summary>
+    private HyperlinkButton Link(string text, MailboxAddress target, double indent, bool group = false)
     {
-        object content = new TextBlock { Text = text, TextTrimming = TextTrimming.CharacterEllipsis };
-        if (glyph is not null)
-        {
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-            row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 13 * Ui.TextScale });
-            row.Children.Add((TextBlock)content);
-            content = row;
-        }
-        // The text starts at the indent, level with the section heading; the padding (the hover area) reaches past it.
+        // A grid, so a long name ends in "…" instead of running past the card's edge.
+        var content = new Grid { ColumnSpacing = 8, ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition() } };
+        content.Children.Add(SmallPicture(target.Display, target.Address, group));
+        var name = new TextBlock { Text = text, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+        Grid.SetColumn(name, 1);
+        content.Children.Add(name);
+        // The picture starts at the indent, level with the section heading; the padding (the hover area) reaches past it.
         var link = new HyperlinkButton
         {
             Content = content,
@@ -256,6 +263,18 @@ public sealed partial class PersonCard : UserControl
             else _ = _vm.LoadAsync(target);
         };
         return link;
+    }
+
+    /// <summary>20 px initials (or group picture) beside a name; the name itself is what screen readers hear.</summary>
+    private static PersonPicture SmallPicture(string name, string? address, bool group)
+    {
+        var picture = new PersonPicture
+        {
+            Width = 20, Height = 20, DisplayName = name, IsGroup = group, VerticalAlignment = VerticalAlignment.Center,
+            Style = Ui.AvatarStyle(string.IsNullOrWhiteSpace(address) ? name : address),
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetAccessibilityView(picture, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
+        return picture;
     }
 
     private static void AddLine(Panel lines, string glyph, string? value)

@@ -297,15 +297,36 @@ public sealed class ContactItemViewModel(ContactInfo contact)
     public string AvatarKey => HasEmail ? Contact.Email! : DisplayName;
     public bool IsDirectoryEntry => Contact.IsDirectoryEntry;
 
-    public string Subtitle => string.Join(" · ", new[] { Contact.JobTitle, Contact.Department, Contact.Company }
-        .Where(s => !string.IsNullOrWhiteSpace(s)));
+    /// <summary>A distribution list: drawn with the group picture instead of initials.</summary>
+    public bool IsGroup => Contact.IsDistributionList;
 
-    public string ListSecondLine => Contact.IsDistributionList ? Strings.Contacts_DistributionList : Email ?? Subtitle;
+    /// <summary>
+    /// The list's second line: who the person is (title and company; in the company directory, where everyone has the
+    /// same company, title and department), else the address. Addresses look alike and are on the card anyway.
+    /// </summary>
+    public string ListSecondLine
+    {
+        get
+        {
+            if (Contact.IsDistributionList) return Strings.Contacts_DistributionList;
+            var place = IsDirectoryEntry && !string.IsNullOrWhiteSpace(Contact.Department) ? Contact.Department : Contact.Company;
+            var who = ContactText.Organization(Contact.JobTitle, place);
+            return who.Length > 0 ? who : Email ?? "";
+        }
+    }
+
     public string BusinessPhone => Contact.BusinessPhone ?? "";
     public string MobilePhone => Contact.MobilePhone ?? "";
     public bool HasBusinessPhone => !string.IsNullOrWhiteSpace(Contact.BusinessPhone);
     public bool HasMobilePhone => !string.IsNullOrWhiteSpace(Contact.MobilePhone);
-    public bool HasSubtitle => Subtitle.Length > 0;
+    /// <summary>tel: links: a click hands the number to Windows' calling app.</summary>
+    public Uri? BusinessPhoneUri => ContactText.PhoneUri(Contact.BusinessPhone);
+    public Uri? MobilePhoneUri => ContactText.PhoneUri(Contact.MobilePhone);
+
+    // The card's one-line rows show no labels; screen readers still hear them.
+    public string EmailAccessibleName => AccessibleText.Join(Strings.Common_Email, Email);
+    public string BusinessPhoneAccessibleName => AccessibleText.Join(Strings.Contacts_BusinessPhone, BusinessPhone);
+    public string MobilePhoneAccessibleName => AccessibleText.Join(Strings.Contacts_MobilePhone, MobilePhone);
 
     // The contact card: the title on a line of its own, department and company together under it.
     public string JobTitle => Contact.JobTitle ?? "";
@@ -321,4 +342,13 @@ public static class ContactText
     /// <summary>"Department · Company", whichever are known ("" for neither).</summary>
     public static string Organization(string? department, string? company) =>
         string.Join(" · ", new[] { department, company }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()));
+
+    /// <summary>A "tel:" link for a phone number: its digits, with a leading "+" kept; null when it has no digits.</summary>
+    public static Uri? PhoneUri(string? number)
+    {
+        if (string.IsNullOrWhiteSpace(number)) return null;
+        var digits = new string([.. number.Where(char.IsAsciiDigit)]);
+        if (digits.Length == 0) return null;
+        return new Uri("tel:" + (number.TrimStart().StartsWith('+') ? "+" : "") + digits);
+    }
 }

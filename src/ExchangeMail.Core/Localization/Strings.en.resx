@@ -478,6 +478,9 @@
   <data name="Contacts_BusinessPhone" xml:space="preserve">
     <value>Business phone</value>
   </data>
+  <data name="Contacts_BusinessShort" xml:space="preserve">
+    <value>Business</value>
+  </data>
   <data name="Contacts_Company" xml:space="preserve">
     <value>Company</value>
   </data>
@@ -528,6 +531,9 @@
   </data>
   <data name="Contacts_MobilePhone" xml:space="preserve">
     <value>Mobile phone</value>
+  </data>
+  <data name="Contacts_MobileShort" xml:space="preserve">
+    <value>Mobile</value>
   </data>
   <data name="Contacts_NameRequired" xml:space="preserve">
     <value>Enter a first or last name.</value>

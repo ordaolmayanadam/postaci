@@ -121,4 +121,27 @@ public class DesignTests
         Assert.StartsWith(Strings.Settings_SignedInWindows, windows);
         Assert.DoesNotContain(Strings.Settings_SignOutDeletesPassword, windows);
     }
+
+    [Fact]
+    public void The_contact_list_says_who_someone_is_and_falls_back_to_the_address()
+    {
+        var id = new EwsItemId("c1", null);
+        ContactItemViewModel Item(EwsItemId? itemId, string? company, string? title, string? department, bool list = false) =>
+            new(new ContactInfo(itemId, "Emma Clarke", "emma@harbor.example", company, title, department, null, null, list));
+
+        Assert.Equal("Operations Manager · Harbor Logistics", Item(id, "Harbor Logistics", "Operations Manager", "Operations").ListSecondLine);
+        // In the company directory everyone shares the company: the department says more.
+        Assert.Equal("Operations Manager · Operations", Item(null, "Harbor Logistics", "Operations Manager", "Operations").ListSecondLine);
+        Assert.Equal("emma@harbor.example", Item(id, null, " ", null).ListSecondLine);
+        Assert.Equal(Strings.Contacts_DistributionList, Item(null, null, null, null, list: true).ListSecondLine);
+        Assert.True(Item(null, null, null, null, list: true).IsGroup);
+    }
+
+    [Theory]
+    [InlineData("+44 20 7946 0101", "tel:+442079460101")]
+    [InlineData("(0212) 555 01 42", "tel:02125550142")]
+    [InlineData("dahili", null)]
+    [InlineData(null, null)]
+    public void A_phone_number_links_to_its_digits(string? number, string? uri) =>
+        Assert.Equal(uri, ContactText.PhoneUri(number)?.ToString());
 }
