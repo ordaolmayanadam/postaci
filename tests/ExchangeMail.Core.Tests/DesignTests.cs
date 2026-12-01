@@ -278,4 +278,19 @@ public class DesignTests
         Assert.False(new RecipientPillViewModel(new MailboxAddress("Liam Foster", "liam@harbor.example")).NeedsName);
         Assert.False(RecipientPillViewModel.FromText("not an address").NeedsName);
     }
+
+    [Fact]
+    public void The_automatic_reply_card_says_what_the_server_has()
+    {
+        var now = new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
+        AutoReplySettings Settings(AutoReplyState state, int? startDays = null, int? endDays = null) =>
+            new(state, startDays is { } s ? now.AddDays(s) : null, endDays is { } e ? now.AddDays(e) : null, "", "", ExternalAudience.None);
+
+        Assert.Equal("", AutoReplyViewModel.Status(null, now));
+        Assert.Equal(Strings.AutoReply_StatusOff, AutoReplyViewModel.Status(Settings(AutoReplyState.Disabled), now));
+        Assert.Equal(Strings.AutoReply_StatusOn, AutoReplyViewModel.Status(Settings(AutoReplyState.Enabled), now));
+        Assert.StartsWith(Strings.AutoReply_StatusUntil[..^4], AutoReplyViewModel.Status(Settings(AutoReplyState.Scheduled, -1, 3), now));
+        Assert.StartsWith(Strings.AutoReply_StatusStarts[..^4], AutoReplyViewModel.Status(Settings(AutoReplyState.Scheduled, 1, 3), now));
+        Assert.StartsWith(Strings.AutoReply_StatusEnded[..^4], AutoReplyViewModel.Status(Settings(AutoReplyState.Scheduled, -3, -1), now));
+    }
 }

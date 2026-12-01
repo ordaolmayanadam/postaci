@@ -109,6 +109,24 @@
   <data name="Appointment_SubjectRequired" xml:space="preserve">
     <value>Konu girin.</value>
   </data>
+  <data name="AutoReply_StatusEnded" xml:space="preserve">
+    <value>Süresi doldu · bitiş: {0}</value>
+  </data>
+  <data name="AutoReply_StatusOff" xml:space="preserve">
+    <value>Kapalı</value>
+  </data>
+  <data name="AutoReply_StatusOn" xml:space="preserve">
+    <value>Açık</value>
+  </data>
+  <data name="AutoReply_StatusStarts" xml:space="preserve">
+    <value>Zamanlandı · başlangıç: {0}</value>
+  </data>
+  <data name="AutoReply_StatusUntil" xml:space="preserve">
+    <value>Açık · bitiş: {0}</value>
+  </data>
+  <data name="AutoReply_Unsaved" xml:space="preserve">
+    <value>Kaydedilmemiş değişiklikler var</value>
+  </data>
   <data name="Autodiscover_AuthFailed" xml:space="preserve">
     <value>Autodiscover kimlik doğrulaması başarısız. Kullanıcı adı ve parolayı kontrol edin.</value>
   </data>
@@ -1132,6 +1150,9 @@
   <data name="Settings_ComposeSample" xml:space="preserve">
     <value>Merhaba Ayşe Hanım, yarınki toplantı için gündemi paylaşıyorum.</value>
   </data>
+  <data name="Settings_CopyInternalReply" xml:space="preserve">
+    <value>İç yanıtı kopyala</value>
+  </data>
   <data name="Settings_DarkBodies" xml:space="preserve">
     <value>Koyu temada iletiler de koyu</value>
   </data>
@@ -1191,6 +1212,12 @@
   </data>
   <data name="Settings_ForgetPassword" xml:space="preserve">
     <value>Kayıtlı parolayı sil</value>
+  </data>
+  <data name="Settings_GroupExternal" xml:space="preserve">
+    <value>Kuruluş dışındaki kişilere</value>
+  </data>
+  <data name="Settings_GroupInternal" xml:space="preserve">
+    <value>Kuruluşumdaki kişilere</value>
   </data>
   <data name="Settings_GroupLanguage" xml:space="preserve">
     <value>Dil</value>

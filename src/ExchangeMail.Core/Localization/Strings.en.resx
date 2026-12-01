@@ -109,6 +109,24 @@
   <data name="Appointment_SubjectRequired" xml:space="preserve">
     <value>Enter a subject.</value>
   </data>
+  <data name="AutoReply_StatusEnded" xml:space="preserve">
+    <value>Ended · {0}</value>
+  </data>
+  <data name="AutoReply_StatusOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="AutoReply_StatusOn" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="AutoReply_StatusStarts" xml:space="preserve">
+    <value>Scheduled · starts {0}</value>
+  </data>
+  <data name="AutoReply_StatusUntil" xml:space="preserve">
+    <value>On · until {0}</value>
+  </data>
+  <data name="AutoReply_Unsaved" xml:space="preserve">
+    <value>You have unsaved changes</value>
+  </data>
   <data name="Autodiscover_AuthFailed" xml:space="preserve">
     <value>Autodiscover authentication failed. Check the user name and password.</value>
   </data>
@@ -1132,6 +1150,9 @@
   <data name="Settings_ComposeSample" xml:space="preserve">
     <value>Hello Jane, here is the agenda for tomorrow's meeting.</value>
   </data>
+  <data name="Settings_CopyInternalReply" xml:space="preserve">
+    <value>Copy the internal reply</value>
+  </data>
   <data name="Settings_DarkBodies" xml:space="preserve">
     <value>Dark messages in dark theme</value>
   </data>
@@ -1191,6 +1212,12 @@
   </data>
   <data name="Settings_ForgetPassword" xml:space="preserve">
     <value>Delete saved password</value>
+  </data>
+  <data name="Settings_GroupExternal" xml:space="preserve">
+    <value>People outside my organization</value>
+  </data>
+  <data name="Settings_GroupInternal" xml:space="preserve">
+    <value>People in my organization</value>
   </data>
   <data name="Settings_GroupLanguage" xml:space="preserve">
     <value>Language</value>

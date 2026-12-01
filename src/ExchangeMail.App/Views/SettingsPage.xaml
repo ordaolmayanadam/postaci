@@ -345,71 +345,126 @@
 
                 <StackPanel x:Name="AutoRepliesSection" Spacing="{StaticResource SettingsCardSpacing}" Visibility="Collapsed">
 
-                <toolkit:SettingsExpander Header="{h:L Key=Settings_SendAutoReplies}" IsExpanded="{x:Bind ViewModel.AutoReply.IsEnabled, Mode=OneWay}">
-                    <toolkit:SettingsExpander.HeaderIcon>
+                <!--
+                    The switch on top, with what the server has; the rest always in view and editable, also while off (a
+                    reply can be written first and turned on later). Nothing reaches the server before Save.
+                -->
+                <toolkit:SettingsCard Header="{h:L Key=Settings_SendAutoReplies}" Description="{x:Bind ViewModel.AutoReply.StatusText, Mode=OneWay}">
+                    <toolkit:SettingsCard.HeaderIcon>
                         <FontIcon Glyph="&#xE8CA;" />
-                    </toolkit:SettingsExpander.HeaderIcon>
+                    </toolkit:SettingsCard.HeaderIcon>
                     <ToggleSwitch
                         IsOn="{x:Bind ViewModel.AutoReply.IsEnabled, Mode=TwoWay}"
+                        OffContent="{h:L Key=Common_Off}"
+                        OnContent="{h:L Key=Common_On}" />
+                </toolkit:SettingsCard>
+
+                <!--  Start and end on two rows, under their own switch.  -->
+                <toolkit:SettingsExpander Header="{h:L Key=Settings_OnlyDuringRange}" IsExpanded="{x:Bind ViewModel.AutoReply.IsScheduled, Mode=OneWay}">
+                    <toolkit:SettingsExpander.HeaderIcon>
+                        <FontIcon Glyph="&#xE787;" />
+                    </toolkit:SettingsExpander.HeaderIcon>
+                    <ToggleSwitch
+                        IsOn="{x:Bind ViewModel.AutoReply.IsScheduled, Mode=TwoWay}"
+                        OffContent="{h:L Key=Common_Off}"
+                        OnContent="{h:L Key=Common_On}" />
+                    <toolkit:SettingsExpander.Items>
+                        <toolkit:SettingsCard HorizontalContentAlignment="Left" ContentAlignment="Left">
+                            <Grid ColumnSpacing="12" RowSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock MinWidth="80" VerticalAlignment="Center" Text="{h:L Key=Common_Start}" />
+                                <CalendarDatePicker
+                                    Grid.Column="1"
+                                    AutomationProperties.Name="{h:L Key=Common_Start}"
+                                    Date="{x:Bind ViewModel.AutoReply.StartDate, Mode=TwoWay}" />
+                                <TimePicker
+                                    Grid.Column="2"
+                                    AutomationProperties.Name="{h:L Key=Common_Time}"
+                                    ClockIdentifier="24HourClock"
+                                    MinuteIncrement="30"
+                                    Time="{x:Bind ViewModel.AutoReply.StartTime, Mode=TwoWay}" />
+                                <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="{h:L Key=Common_End}" />
+                                <CalendarDatePicker
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    AutomationProperties.Name="{h:L Key=Common_End}"
+                                    Date="{x:Bind ViewModel.AutoReply.EndDate, Mode=TwoWay}" />
+                                <TimePicker
+                                    Grid.Row="1"
+                                    Grid.Column="2"
+                                    AutomationProperties.Name="{h:L Key=Common_Time}"
+                                    ClockIdentifier="24HourClock"
+                                    MinuteIncrement="30"
+                                    Time="{x:Bind ViewModel.AutoReply.EndTime, Mode=TwoWay}" />
+                            </Grid>
+                        </toolkit:SettingsCard>
+                    </toolkit:SettingsExpander.Items>
+                </toolkit:SettingsExpander>
+
+                <TextBlock AutomationProperties.HeadingLevel="Level2" Text="{h:L Key=Settings_GroupInternal}" Style="{StaticResource SettingsGroupHeaderStyle}" />
+                <toolkit:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
+                    <TextBox
+                        MinHeight="90"
+                        AcceptsReturn="True"
+                        AutomationProperties.Name="{h:L Key=Settings_InternalReply}"
+                        PlaceholderText="{h:L Key=Settings_InternalReplyPlaceholder}"
+                        Text="{x:Bind ViewModel.AutoReply.InternalMessage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        TextWrapping="Wrap" />
+                </toolkit:SettingsCard>
+
+                <!--  Outside the organization: its own switch; the audience and the text open with it.  -->
+                <TextBlock AutomationProperties.HeadingLevel="Level2" Text="{h:L Key=Settings_GroupExternal}" Style="{StaticResource SettingsGroupHeaderStyle}" />
+                <toolkit:SettingsExpander Header="{h:L Key=Settings_ReplyExternal}" IsExpanded="{x:Bind ViewModel.AutoReply.ReplyToExternal, Mode=OneWay}">
+                    <toolkit:SettingsExpander.HeaderIcon>
+                        <FontIcon Glyph="&#xE774;" />
+                    </toolkit:SettingsExpander.HeaderIcon>
+                    <ToggleSwitch
+                        IsOn="{x:Bind ViewModel.AutoReply.ReplyToExternal, Mode=TwoWay}"
                         OffContent="{h:L Key=Common_Off}"
                         OnContent="{h:L Key=Common_On}" />
                     <toolkit:SettingsExpander.Items>
                         <toolkit:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
                             <StackPanel Spacing="8">
-                                <CheckBox Content="{h:L Key=Settings_OnlyDuringRange}" IsChecked="{x:Bind ViewModel.AutoReply.IsScheduled, Mode=TwoWay}" />
-                                <StackPanel
-                                    Orientation="Horizontal"
-                                    Spacing="8"
-                                    Visibility="{x:Bind ViewModel.AutoReply.CanEditSchedule, Mode=OneWay}">
-                                    <CalendarDatePicker Header="{h:L Key=Common_Start}" Date="{x:Bind ViewModel.AutoReply.StartDate, Mode=TwoWay}" />
-                                    <TimePicker
-                                        Header="{h:L Key=Common_Time}"
-                                        ClockIdentifier="24HourClock"
-                                        MinuteIncrement="30"
-                                        Time="{x:Bind ViewModel.AutoReply.StartTime, Mode=TwoWay}" />
-                                    <CalendarDatePicker Margin="16,0,0,0" Header="{h:L Key=Common_End}" Date="{x:Bind ViewModel.AutoReply.EndDate, Mode=TwoWay}" />
-                                    <TimePicker
-                                        Header="{h:L Key=Common_Time}"
-                                        ClockIdentifier="24HourClock"
-                                        MinuteIncrement="30"
-                                        Time="{x:Bind ViewModel.AutoReply.EndTime, Mode=TwoWay}" />
-                                </StackPanel>
-                            </StackPanel>
-                        </toolkit:SettingsCard>
-                        <toolkit:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
-                            <TextBox
-                                MinHeight="90"
-                                AcceptsReturn="True"
-                                Header="{h:L Key=Settings_InternalReply}"
-                                PlaceholderText="{h:L Key=Settings_InternalReplyPlaceholder}"
-                                Text="{x:Bind ViewModel.AutoReply.InternalMessage, Mode=TwoWay}"
-                                TextWrapping="Wrap" />
-                        </toolkit:SettingsCard>
-                        <toolkit:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
-                            <StackPanel Spacing="8">
-                                <CheckBox Content="{h:L Key=Settings_ReplyExternal}" IsChecked="{x:Bind ViewModel.AutoReply.ReplyToExternal, Mode=TwoWay}" />
-                                <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.AutoReply.CanEditExternal, Mode=OneWay}">
+                                <Grid>
                                     <RadioButtons MaxColumns="2" SelectedIndex="{x:Bind ViewModel.AutoReply.ExternalAudienceIndex, Mode=TwoWay}">
                                         <RadioButton Content="{h:L Key=Settings_ExternalContactsOnly}" />
                                         <RadioButton Content="{h:L Key=Settings_ExternalEveryone}" />
                                     </RadioButtons>
-                                    <TextBox
-                                        MinHeight="90"
-                                        AcceptsReturn="True"
-                                        Header="{h:L Key=Settings_ExternalReply}"
-                                        Text="{x:Bind ViewModel.AutoReply.ExternalMessage, Mode=TwoWay}"
-                                        TextWrapping="Wrap" />
-                                </StackPanel>
-                            </StackPanel>
-                        </toolkit:SettingsCard>
-                        <toolkit:SettingsCard ContentAlignment="Left">
-                            <StackPanel Orientation="Horizontal" Spacing="12">
-                                <Button Content="{h:L Key=Settings_SaveAutoReplies}" Command="{x:Bind ViewModel.AutoReply.SaveCommand}" Style="{StaticResource AccentButtonStyle}" />
-                                <ProgressRing Width="20" Height="20" IsActive="{x:Bind ViewModel.AutoReply.IsBusy, Mode=OneWay}" />
+                                    <HyperlinkButton
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Bottom"
+                                        Command="{x:Bind ViewModel.AutoReply.CopyInternalReplyCommand}"
+                                        Content="{h:L Key=Settings_CopyInternalReply}" />
+                                </Grid>
+                                <TextBox
+                                    MinHeight="90"
+                                    AcceptsReturn="True"
+                                    AutomationProperties.Name="{h:L Key=Settings_ExternalReply}"
+                                    Text="{x:Bind ViewModel.AutoReply.ExternalMessage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    TextWrapping="Wrap" />
                             </StackPanel>
                         </toolkit:SettingsCard>
                     </toolkit:SettingsExpander.Items>
                 </toolkit:SettingsExpander>
+
+                <!--  Save waits for a change; while there is one, it says so.  -->
+                <StackPanel Margin="0,12,0,0" Orientation="Horizontal" Spacing="12">
+                    <Button Content="{h:L Key=Settings_SaveAutoReplies}" Command="{x:Bind ViewModel.AutoReply.SaveCommand}" Style="{StaticResource AccentButtonStyle}" />
+                    <ProgressRing Width="20" Height="20" IsActive="{x:Bind ViewModel.AutoReply.IsBusy, Mode=OneWay}" />
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Text="{h:L Key=AutoReply_Unsaved}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Visibility="{x:Bind ViewModel.AutoReply.HasChanges, Mode=OneWay}" />
+                </StackPanel>
                 <InfoBar
                     x:Name="AutoReplyErrorInfo"
                     Severity="Error"
