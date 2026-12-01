@@ -358,6 +358,9 @@
   <data name="Common_On" xml:space="preserve">
     <value>Açık</value>
   </data>
+  <data name="Common_Or" xml:space="preserve">
+    <value>veya</value>
+  </data>
   <data name="Common_Refresh" xml:space="preserve">
     <value>Yenile</value>
   </data>
@@ -1243,9 +1246,6 @@
   <data name="Settings_InterfaceHint" xml:space="preserve">
     <value>Menüler, listeler ve düğmeler. Uygulama yeniden başlatılınca uygulanır.</value>
   </data>
-  <data name="Settings_InterfaceSample" xml:space="preserve">
-    <value>Örnek: Gelen Kutusu · Yanıtla · Toplantı 14:30</value>
-  </data>
   <data name="Settings_InternalReply" xml:space="preserve">
     <value>Kuruluşumdaki kişilere gönderilecek yanıt</value>
   </data>
@@ -1356,6 +1356,12 @@
   </data>
   <data name="Settings_RestartNow" xml:space="preserve">
     <value>Şimdi yeniden başlat</value>
+  </data>
+  <data name="Settings_SampleSender" xml:space="preserve">
+    <value>Ayşe Demir</value>
+  </data>
+  <data name="Settings_SampleSubject" xml:space="preserve">
+    <value>Haftalık toplantı gündemi</value>
   </data>
   <data name="Settings_SaveAutoReplies" xml:space="preserve">
     <value>Otomatik yanıtları kaydet</value>
@@ -1482,6 +1488,12 @@
   </data>
   <data name="Shortcuts_GoToMail" xml:space="preserve">
     <value>Posta&apos;ya git</value>
+  </data>
+  <data name="Shortcuts_GroupCompose" xml:space="preserve">
+    <value>Yeni ileti</value>
+  </data>
+  <data name="Shortcuts_GroupNavigation" xml:space="preserve">
+    <value>Gezinme</value>
   </data>
   <data name="Shortcuts_LeaveSelectMode" xml:space="preserve">
     <value>Seç modundan çık</value>

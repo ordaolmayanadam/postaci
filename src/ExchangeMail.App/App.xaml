@@ -278,6 +278,32 @@
                 <Setter Property="Fill" Value="{ThemeResource CalendarAccentBrush}" />
                 <Setter Property="Opacity" Value="{ThemeResource ProposalFillOpacity}" />
             </Style>
+            <!--  A key in the keyboard shortcut list (Settings): a small key cap, deeper at the bottom, and the list's group names.  -->
+            <Style x:Key="KeyCapStyle" TargetType="Border">
+                <Setter Property="MinWidth" Value="24" />
+                <Setter Property="Padding" Value="6,1,6,1" />
+                <Setter Property="Background" Value="{ThemeResource ControlFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1,1,1,2" />
+                <Setter Property="CornerRadius" Value="4" />
+            </Style>
+            <Style x:Key="KeyCapTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                <Setter Property="HorizontalAlignment" Value="Center" />
+            </Style>
+            <Style x:Key="ShortcutGroupHeaderStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}" />
+            <!--  Font samples in Settings: a message list row, and a message (or the writing area) on its page.  -->
+            <Style x:Key="FontSampleRowStyle" TargetType="Border">
+                <Setter Property="Padding" Value="12,8" />
+                <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+                <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+            </Style>
+            <Style x:Key="FontSampleMessageStyle" TargetType="Border">
+                <Setter Property="Padding" Value="14,12" />
+                <Setter Property="Background" Value="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+            </Style>
             <!--  The proposed time's start and end over its band, and the timeline's faint hour lines.  -->
             <Style x:Key="ProposalLabelStyle" TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}" />

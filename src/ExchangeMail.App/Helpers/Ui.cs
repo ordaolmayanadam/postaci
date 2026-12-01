@@ -84,6 +84,9 @@ public static class Ui
     public static double UiPreviewSize(int scaleIndex) =>
         14 * ViewModels.SettingsViewModel.UiTextScales[Math.Clamp(scaleIndex, 0, ViewModels.SettingsViewModel.UiTextScales.Length - 1)] / 100.0;
 
+    /// <summary>The interface sample's second line and time: caption size (12) at the chosen scale.</summary>
+    public static double UiPreviewSmallSize(int scaleIndex) => UiPreviewSize(scaleIndex) * 12 / 14;
+
     public static double ReadingPreviewSize(int zoomIndex) =>
         10.5 * 96 / 72 * ViewModels.SettingsViewModel.ReadingZooms[Math.Clamp(zoomIndex, 0, ViewModels.SettingsViewModel.ReadingZooms.Length - 1)] / 100.0;
 

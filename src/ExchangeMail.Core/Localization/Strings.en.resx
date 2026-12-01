@@ -358,6 +358,9 @@
   <data name="Common_On" xml:space="preserve">
     <value>On</value>
   </data>
+  <data name="Common_Or" xml:space="preserve">
+    <value>or</value>
+  </data>
   <data name="Common_Refresh" xml:space="preserve">
     <value>Refresh</value>
   </data>
@@ -1243,9 +1246,6 @@
   <data name="Settings_InterfaceHint" xml:space="preserve">
     <value>Menus, lists and buttons. Applied after the app restarts.</value>
   </data>
-  <data name="Settings_InterfaceSample" xml:space="preserve">
-    <value>Sample: Inbox · Reply · Meeting 14:30</value>
-  </data>
   <data name="Settings_InternalReply" xml:space="preserve">
     <value>Reply to people in my organization</value>
   </data>
@@ -1356,6 +1356,12 @@
   </data>
   <data name="Settings_RestartNow" xml:space="preserve">
     <value>Restart now</value>
+  </data>
+  <data name="Settings_SampleSender" xml:space="preserve">
+    <value>Emma Clarke</value>
+  </data>
+  <data name="Settings_SampleSubject" xml:space="preserve">
+    <value>Weekly meeting agenda</value>
   </data>
   <data name="Settings_SaveAutoReplies" xml:space="preserve">
     <value>Save automatic replies</value>
@@ -1482,6 +1488,12 @@
   </data>
   <data name="Shortcuts_GoToMail" xml:space="preserve">
     <value>Go to Mail</value>
+  </data>
+  <data name="Shortcuts_GroupCompose" xml:space="preserve">
+    <value>New message</value>
+  </data>
+  <data name="Shortcuts_GroupNavigation" xml:space="preserve">
+    <value>Navigation</value>
   </data>
   <data name="Shortcuts_LeaveSelectMode" xml:space="preserve">
     <value>Leave select mode</value>

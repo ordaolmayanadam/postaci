@@ -645,12 +645,43 @@
                                 <ComboBoxItem Content="{h:L Key=Settings_SizeExtraLarge}" />
                             </ComboBox>
                         </toolkit:SettingsCard>
-                        <toolkit:SettingsCard ContentAlignment="Left">
-                            <TextBlock
-                                Text="{h:L Key=Settings_InterfaceSample}"
-                                FontFamily="{x:Bind h:Ui.Font(ViewModel.UiFontChoice), Mode=OneWay}"
-                                FontSize="{x:Bind h:Ui.UiPreviewSize(ViewModel.UiTextScaleIndex), Mode=OneWay}"
-                                TextWrapping="Wrap" />
+                        <!--  The sample as a message list row: initials, sender, subject and time, in the chosen font and size.  -->
+                        <toolkit:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
+                            <Border Style="{StaticResource FontSampleRowStyle}">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <PersonPicture
+                                        Width="32"
+                                        Height="32"
+                                        AutomationProperties.AccessibilityView="Raw"
+                                        DisplayName="{x:Bind SampleSender}"
+                                        Style="{x:Bind h:Ui.AvatarStyle(SampleSender)}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock
+                                            Text="{x:Bind SampleSender}"
+                                            FontFamily="{x:Bind h:Ui.Font(ViewModel.UiFontChoice), Mode=OneWay}"
+                                            FontSize="{x:Bind h:Ui.UiPreviewSize(ViewModel.UiTextScaleIndex), Mode=OneWay}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            Text="{h:L Key=Settings_SampleSubject}"
+                                            FontFamily="{x:Bind h:Ui.Font(ViewModel.UiFontChoice), Mode=OneWay}"
+                                            FontSize="{x:Bind h:Ui.UiPreviewSmallSize(ViewModel.UiTextScaleIndex), Mode=OneWay}"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <TextBlock
+                                        Grid.Column="2"
+                                        VerticalAlignment="Top"
+                                        Text="14:30"
+                                        FontFamily="{x:Bind h:Ui.Font(ViewModel.UiFontChoice), Mode=OneWay}"
+                                        FontSize="{x:Bind h:Ui.UiPreviewSmallSize(ViewModel.UiTextScaleIndex), Mode=OneWay}"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </Grid>
+                            </Border>
                         </toolkit:SettingsCard>
                     </toolkit:SettingsExpander.Items>
                 </toolkit:SettingsExpander>
@@ -675,16 +706,8 @@
                             <ComboBox Width="220" ItemsSource="{x:Bind ViewModel.FontChoices}" SelectedItem="{x:Bind ViewModel.ReadingFontChoice, Mode=TwoWay}" />
                         </toolkit:SettingsCard>
                         <toolkit:SettingsCard Header="{h:L Key=Settings_Zoom}">
-                            <ComboBox Width="220" SelectedIndex="{x:Bind ViewModel.ReadingZoomIndex, Mode=TwoWay}">
-                                <ComboBoxItem Content="%80" />
-                                <ComboBoxItem Content="%90" />
-                                <ComboBoxItem Content="%100" />
-                                <ComboBoxItem Content="%110" />
-                                <ComboBoxItem Content="%125" />
-                                <ComboBoxItem Content="%150" />
-                                <ComboBoxItem Content="%175" />
-                                <ComboBoxItem Content="%200" />
-                            </ComboBox>
+                            <!--  The percentages in the interface language's form ("%100", "100%"); filled in the constructor.  -->
+                            <ComboBox x:Name="ReadingZoomBox" Width="220" SelectedIndex="{x:Bind ViewModel.ReadingZoomIndex, Mode=TwoWay}" />
                         </toolkit:SettingsCard>
                         <toolkit:SettingsCard Header="{h:L Key=Settings_OverrideFonts}">
                             <ToggleSwitch
@@ -692,12 +715,15 @@
                                 OffContent="{h:L Key=Common_Off}"
                                 OnContent="{h:L Key=Common_On}" />
                         </toolkit:SettingsCard>
-                        <toolkit:SettingsCard ContentAlignment="Left">
-                            <TextBlock
-                                Text="{h:L Key=Settings_ReadingSample}"
-                                FontFamily="{x:Bind h:Ui.Font(ViewModel.ReadingFontChoice), Mode=OneWay}"
-                                FontSize="{x:Bind h:Ui.ReadingPreviewSize(ViewModel.ReadingZoomIndex), Mode=OneWay}"
-                                TextWrapping="Wrap" />
+                        <!--  The sample as a message, on the message's own page.  -->
+                        <toolkit:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
+                            <Border Style="{StaticResource FontSampleMessageStyle}">
+                                <TextBlock
+                                    Text="{h:L Key=Settings_ReadingSample}"
+                                    FontFamily="{x:Bind h:Ui.Font(ViewModel.ReadingFontChoice), Mode=OneWay}"
+                                    FontSize="{x:Bind h:Ui.ReadingPreviewSize(ViewModel.ReadingZoomIndex), Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                            </Border>
                         </toolkit:SettingsCard>
                     </toolkit:SettingsExpander.Items>
                 </toolkit:SettingsExpander>
@@ -721,12 +747,15 @@
                                 <ComboBoxItem Content="18 pt" />
                             </ComboBox>
                         </toolkit:SettingsCard>
-                        <toolkit:SettingsCard ContentAlignment="Left">
-                            <TextBlock
-                                Text="{h:L Key=Settings_ComposeSample}"
-                                FontFamily="{x:Bind h:Ui.Font(ViewModel.ComposeFontChoice), Mode=OneWay}"
-                                FontSize="{x:Bind h:Ui.ComposePreviewSize(ViewModel.ComposeFontSizeIndex), Mode=OneWay}"
-                                TextWrapping="Wrap" />
+                        <!--  The sample as the writing area.  -->
+                        <toolkit:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
+                            <Border Style="{StaticResource FontSampleMessageStyle}">
+                                <TextBlock
+                                    Text="{h:L Key=Settings_ComposeSample}"
+                                    FontFamily="{x:Bind h:Ui.Font(ViewModel.ComposeFontChoice), Mode=OneWay}"
+                                    FontSize="{x:Bind h:Ui.ComposePreviewSize(ViewModel.ComposeFontSizeIndex), Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                            </Border>
                         </toolkit:SettingsCard>
                     </toolkit:SettingsExpander.Items>
                 </toolkit:SettingsExpander>
