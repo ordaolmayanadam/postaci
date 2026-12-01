@@ -236,6 +236,22 @@ public class DesignTests
         }
     }
 
+    [Theory]
+    [InlineData("Default")]
+    [InlineData("Light")]
+    public void An_unread_conversations_count_reads_on_its_fill_as_a_color_set_would_make_it(string theme)
+    {
+        var xaml = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "ExchangeMail.App", "App.xaml"));
+        var dictionary = xaml[xaml.IndexOf($"x:Key=\"{theme}\"", StringComparison.Ordinal)..];
+        string ColorOf(string key) =>
+            System.Text.RegularExpressions.Regex.Match(dictionary, $"x:Key=\"{key}\" Color=\"(#[0-9A-F]{{6}})\"").Groups[1].Value;
+
+        var fill = ColorOf("UnreadCountSolidBrush");
+        // The same color as the count's text on the page, and the text on it as ColorSetApplier picks it.
+        Assert.Equal(ColorOf("UnreadCountTextBrush"), fill);
+        Assert.Equal(ExchangeMail.ViewModels.Theming.ColorMath.TextOn(fill), ColorOf("UnreadCountOnSolidBrush"));
+    }
+
     [Fact]
     public void A_long_recipient_list_shows_three_names_and_the_count_of_the_rest()
     {

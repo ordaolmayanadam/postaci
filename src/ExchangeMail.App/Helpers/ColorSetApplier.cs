@@ -58,7 +58,8 @@ internal static class ColorSetApplier
     }
 
     // Our own brushes the set colors (see App.xaml), left alone by the accent recoloring.
-    private static readonly string[] SetBrushKeys = ["ImportanceBrush", "NowLineBrush", "MeetingIconBrush", "UnreadCountTextBrush", "UnreadCountFillBrush"];
+    private static readonly string[] SetBrushKeys =
+        ["ImportanceBrush", "NowLineBrush", "MeetingIconBrush", "UnreadCountTextBrush", "UnreadCountFillBrush", "UnreadCountSolidBrush", "UnreadCountOnSolidBrush"];
 
     // The brush objects stay and only their color changes, so everything bound to them updates on its own.
     private static void SetBrushes(ResourceDictionary resources, string theme, ColorSetValues values, bool dark)
@@ -70,11 +71,15 @@ internal static class ColorSetApplier
         }
         Set("ImportanceBrush", values.Importance);
         Set("NowLineBrush", values.NowLine);
-        // The message list's invitation mark and unread count in the busy color of the week view's events: an icon
-        // needs 3:1 against the page, the count's small text 4.5:1; the count's fill is the color itself, faint.
+        // The message list's invitation mark and conversation counts in the busy color of the week view's events: an
+        // icon needs 3:1 against the page, a count's small text 4.5:1. A read conversation's count is that text on the
+        // color itself, faint; an unread one's is filled with the readable color, in white or black on it.
+        var readable = ColorMath.ReadableOnPage(values.StatusBusy, dark, 4.5);
         Set("MeetingIconBrush", ColorMath.ReadableOnPage(values.StatusBusy, dark, 3));
-        Set("UnreadCountTextBrush", ColorMath.ReadableOnPage(values.StatusBusy, dark, 4.5));
+        Set("UnreadCountTextBrush", readable);
         Set("UnreadCountFillBrush", values.StatusBusy);
+        Set("UnreadCountSolidBrush", readable);
+        Set("UnreadCountOnSolidBrush", ColorMath.TextOn(readable));
     }
 
     private static void ApplyAccent(ResourceDictionary resources, ColorSet set, bool runtime, bool systemAccentChanged = false)

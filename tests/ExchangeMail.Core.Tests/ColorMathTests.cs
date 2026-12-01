@@ -72,4 +72,15 @@ public class ColorMathTests
         // A color that already reads stays as it is.
         Assert.Equal(readable, ColorMath.ReadableOnPage(readable, dark, minimum));
     }
+
+    [Theory]
+    [InlineData("#0F6CBD", "#FFFFFF")] // the light theme's unread badge
+    [InlineData("#4B98DB", "#000000")] // the dark theme's
+    [InlineData("#C19C00", "#000000")]
+    [InlineData("#7A1F2B", "#FFFFFF")]
+    public void A_solid_badge_gets_the_text_color_that_reads_best(string fill, string text)
+    {
+        Assert.Equal(text, ColorMath.TextOn(fill));
+        Assert.True(ColorMath.Contrast(fill, text) >= 4.5);
+    }
 }

@@ -48,6 +48,8 @@
                     <SolidColorBrush x:Key="MeetingIconBrush" Color="#1A7ACF" />
                     <SolidColorBrush x:Key="UnreadCountTextBrush" Color="#4B98DB" />
                     <SolidColorBrush x:Key="UnreadCountFillBrush" Color="#1A7ACF" Opacity="0.22" />
+                    <SolidColorBrush x:Key="UnreadCountSolidBrush" Color="#4B98DB" />
+                    <SolidColorBrush x:Key="UnreadCountOnSolidBrush" Color="#000000" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="AttendancePillBorderBrush" Color="Transparent" />
@@ -78,6 +80,8 @@
                     <SolidColorBrush x:Key="MeetingIconBrush" Color="#0F6CBD" />
                     <SolidColorBrush x:Key="UnreadCountTextBrush" Color="#0F6CBD" />
                     <SolidColorBrush x:Key="UnreadCountFillBrush" Color="#0F6CBD" Opacity="0.12" />
+                    <SolidColorBrush x:Key="UnreadCountSolidBrush" Color="#0F6CBD" />
+                    <SolidColorBrush x:Key="UnreadCountOnSolidBrush" Color="#FFFFFF" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="HighContrast">
                     <SolidColorBrush x:Key="AttendancePillBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
@@ -108,6 +112,8 @@
                     <SolidColorBrush x:Key="MeetingIconBrush" Color="{ThemeResource SystemColorHighlightColor}" />
                     <SolidColorBrush x:Key="UnreadCountTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
                     <SolidColorBrush x:Key="UnreadCountFillBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="UnreadCountSolidBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="UnreadCountOnSolidBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 
@@ -150,21 +156,23 @@
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
             </Style>
             <!--
-                A conversation's message count in the message list: gray, or a faint wash and text in the busy blue of
-                the week view's events while the conversation has unread messages (the color set's, not the accent;
-                high contrast: no wash, the window text color).
+                A conversation's message count in the message list, in the busy blue of the week view's events (the
+                color set's, not the accent): a faint wash under blue text, filled with white or black text on it
+                while the conversation has unread messages (high contrast: window text on nothing, highlight filled).
             -->
             <Style x:Key="ConversationCountStyle" TargetType="Border">
                 <Setter Property="Padding" Value="6,0" />
                 <Setter Property="CornerRadius" Value="8" />
-                <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
-            </Style>
-            <Style x:Key="ConversationCountUnreadStyle" TargetType="Border" BasedOn="{StaticResource ConversationCountStyle}">
                 <Setter Property="Background" Value="{ThemeResource UnreadCountFillBrush}" />
             </Style>
-            <Style x:Key="ConversationCountTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}" />
-            <Style x:Key="ConversationCountUnreadTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+            <Style x:Key="ConversationCountUnreadStyle" TargetType="Border" BasedOn="{StaticResource ConversationCountStyle}">
+                <Setter Property="Background" Value="{ThemeResource UnreadCountSolidBrush}" />
+            </Style>
+            <Style x:Key="ConversationCountTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
                 <Setter Property="Foreground" Value="{ThemeResource UnreadCountTextBrush}" />
+            </Style>
+            <Style x:Key="ConversationCountUnreadTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                <Setter Property="Foreground" Value="{ThemeResource UnreadCountOnSolidBrush}" />
                 <Setter Property="FontWeight" Value="SemiBold" />
             </Style>
 

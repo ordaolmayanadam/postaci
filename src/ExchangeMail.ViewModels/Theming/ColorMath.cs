@@ -67,6 +67,10 @@ public static class ColorMath
         return Normalize(toward);
     }
 
+    /// <summary>White or black, whichever reads better on <paramref name="fill"/>: text on a solid colored badge.</summary>
+    public static string TextOn(string fill) =>
+        Contrast(fill, "#FFFFFF") >= Contrast(fill, "#000000") ? "#FFFFFF" : "#000000";
+
     private static double Luminance(string hex)
     {
         var (r, g, b) = Rgb(hex);
