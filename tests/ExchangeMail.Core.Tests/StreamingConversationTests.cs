@@ -406,6 +406,29 @@ public class StreamingConversationTests
                 </m:ResponseMessages></m:GetItemResponse>
                 """)
             .On("GetConversationItems", c2Count)
+            // The reading pane reads the conversation again: marked read (shown), its messages, the one replies go to.
+            .On("UpdateItem", Ok("UpdateItem", """<m:Items><t:Message><t:ItemId Id="I3" ChangeKey="k3b" /></t:Message></m:Items></m:UpdateItemResponseMessage><m:UpdateItemResponseMessage ResponseClass="Success"><m:ResponseCode>NoError</m:ResponseCode><m:Items><t:Message><t:ItemId Id="I4" ChangeKey="k4b" /></t:Message></m:Items>"""))
+            .On("GetConversationItems", """
+                <m:GetConversationItemsResponse><m:ResponseMessages>
+                  <m:GetConversationItemsResponseMessage ResponseClass="Success"><m:ResponseCode>NoError</m:ResponseCode>
+                    <m:Conversation><t:ConversationId Id="C2" /><t:ConversationNodes>
+                      <t:ConversationNode><t:Items><t:Message>
+                        <t:ItemId Id="I3" ChangeKey="k3" /><t:Subject>Tek ileti</t:Subject>
+                        <t:From><t:Mailbox><t:Name>Mehmet</t:Name><t:EmailAddress>mehmet@sirket.com</t:EmailAddress></t:Mailbox></t:From>
+                        <t:DateTimeReceived>2026-10-19T09:00:00Z</t:DateTimeReceived>
+                        <t:UniqueBody BodyType="HTML">&lt;p&gt;İlk ileti.&lt;/p&gt;</t:UniqueBody>
+                      </t:Message></t:Items></t:ConversationNode>
+                      <t:ConversationNode><t:Items><t:Message>
+                        <t:ItemId Id="I4" ChangeKey="k4" /><t:Subject>YNT: Tek ileti</t:Subject>
+                        <t:From><t:Mailbox><t:Name>Zeynep Ak</t:Name><t:EmailAddress>zeynep@sirket.com</t:EmailAddress></t:Mailbox></t:From>
+                        <t:DateTimeReceived>2026-10-21T09:00:00Z</t:DateTimeReceived>
+                        <t:UniqueBody BodyType="HTML">&lt;p&gt;Yanıtım ekte.&lt;/p&gt;</t:UniqueBody>
+                      </t:Message></t:Items></t:ConversationNode>
+                    </t:ConversationNodes></m:Conversation>
+                  </m:GetConversationItemsResponseMessage>
+                </m:ResponseMessages></m:GetConversationItemsResponse>
+                """)
+            .On("GetItem", Ok("GetItem", """<m:Items><t:Message><t:ItemId Id="I4" ChangeKey="k4" /><t:Subject>YNT: Tek ileti</t:Subject><t:Body BodyType="HTML">&lt;p&gt;Yanıtım ekte.&lt;/p&gt;</t:Body><t:IsRead>true</t:IsRead></t:Message></m:Items>"""))
             .On("FindItem", NoItems));
         var reading = vm.Messages[1];
         vm.SetSelection([reading]);
@@ -422,10 +445,40 @@ public class StreamingConversationTests
         Assert.False(vm.IsReorderingList);
         Assert.Equal("2", reading.CountText);
         Assert.Equal("Yanıtım ekte.", reading.Preview);
-        Assert.True(reading.IsUnread);
         Assert.True(reading.CanExpand);
         Assert.Equal(["I3", "I4"], reading.ItemIds.Select(i => i.Id));
         Assert.Equal("C1", vm.Messages[1].Conversation?.ConversationId);
+        // The reading pane shows the reply too; being on screen, it counts as read (the default "when selected").
+        Assert.True(vm.Current!.IsThread);
+        Assert.Equal(2, vm.Current.ThreadCount);
+        Assert.Contains("Yanıtım ekte.", vm.Current.DisplayHtml);
+        Assert.Equal("I4", vm.Current.Detail.ItemId.Id); // a reply now answers the newest message
+        Assert.True(reading.IsRead);
+        Assert.Null(vm.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task Reading_a_conversation_marked_read_elsewhere_does_not_reload_the_pane()
+    {
+        // The poll sees only the read state changed (it was read here, or in Outlook): no new messages.
+        var read = Conversations.Replace("<t:UnreadCount>1</t:UnreadCount>", "<t:UnreadCount>0</t:UnreadCount>");
+        var (vm, server) = await ConversationInboxAsync(s => s
+            .On("UpdateItem", Ok("UpdateItem", """<m:Items><t:Message><t:ItemId Id="I1" ChangeKey="k9" /></t:Message></m:Items>"""))
+            .On("GetConversationItems", Thread)
+            .On("GetItem", Ok("GetItem", """<m:Items><t:Message><t:ItemId Id="I2" ChangeKey="k2" /><t:Subject>YNT: Bütçe</t:Subject><t:Body BodyType="HTML">&lt;p&gt;x&lt;/p&gt;</t:Body><t:IsRead>true</t:IsRead></t:Message></m:Items>"""))
+            .On("GetFolder", ActivityCounts)
+            .On("FindConversation", read)
+            .On("GetItem", Summaries)
+            .On("GetConversationItems", Thread)
+            .On("FindItem", NoItems));
+        vm.SetSelection([vm.Messages[0]]);
+        await WaitUntil(() => vm.Current is not null);
+        var shown = vm.Current;
+
+        await vm.BackgroundRefreshAsync();
+
+        Assert.Same(shown, vm.Current);
+        Assert.Equal(1, server.Operations.Count(o => o == "UpdateItem"));
     }
 
     [Fact]

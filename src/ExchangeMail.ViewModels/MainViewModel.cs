@@ -441,7 +441,9 @@ public sealed partial class MainViewModel : ObservableObject
         return (target.ItemId, thread);
     }
 
-    private async Task LoadDetailAsync(MessageItemViewModel? item)
+    /// <param name="again">The shown conversation is read again because new messages arrived in it: no loading
+    /// indicator, images stay shown if they were, and on failure what is shown stays.</param>
+    private async Task LoadDetailAsync(MessageItemViewModel? item, bool again = false)
     {
         _detailCts?.Cancel();
         if (item is null)
@@ -452,7 +454,8 @@ public sealed partial class MainViewModel : ObservableObject
 
         var cts = _detailCts = new CancellationTokenSource();
         var ct = cts.Token;
-        IsLoadingMessage = true;
+        var showImages = again && Current?.AllowRemoteContent == true;
+        if (!again) IsLoadingMessage = true;
         try
         {
             var preferences = _session.Preferences;
@@ -460,7 +463,7 @@ public sealed partial class MainViewModel : ObservableObject
                 await TryMarkReadAsync(item, ct);
 
             var (id, thread) = await ResolveConversationAsync(item, ct);
-            var detail = new MessageDetailViewModel(await Client.GetItemAsync(id, ct), preferences.AlwaysShowRemoteImages, thread);
+            var detail = new MessageDetailViewModel(await Client.GetItemAsync(id, ct), preferences.AlwaysShowRemoteImages || showImages, thread);
             await detail.LoadInlineImagesAsync(Client, ct);
             if (ct.IsCancellationRequested) return;
             Current = detail;
@@ -470,6 +473,10 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
+        }
+        catch (EwsException ex) when (again)
+        {
+            Diagnostics.Log("Reading the shown conversation again", ex); // the next new message tries again
         }
         catch (EwsException ex)
         {
@@ -913,8 +920,12 @@ public sealed partial class MainViewModel : ObservableObject
                     var (newest, messageCounts) = await RowDetailsAsync(changed, CancellationToken.None);
                     if (folder == SelectedFolder && !IsLoadingList && UsesConversations)
                     {
+                        var reading = SelectedMessage is { Parent: null, Conversation: { } shown } ? (Row: SelectedMessage, Before: shown) : default;
                         added = MergeConversations(folder, conversations, newest, messageCounts, out var opened);
                         await RefreshOpenedConversationsAsync(opened);
+                        // New messages in the conversation being read appear in the reading pane too.
+                        if (reading.Row is { Conversation: { } now } && reading.Row == SelectedMessage && HasNewMessages(reading.Before, now))
+                            await LoadDetailAsync(reading.Row, again: true);
                     }
                 }
                 else
@@ -1046,6 +1057,14 @@ public sealed partial class MainViewModel : ObservableObject
             }
         }
     }
+
+    /// <summary>
+    /// Messages were added (or taken out) since <paramref name="before"/>; a change of read state alone (reading it
+    /// here marks it read) is not one, so the reading pane isn't reloaded for it.
+    /// </summary>
+    private static bool HasNewMessages(ConversationSummary before, ConversationSummary now) =>
+        before.LastDelivery != now.LastDelivery || before.MessageCount != now.MessageCount
+        || before.GlobalMessageCount != now.GlobalMessageCount;
 
     /// <summary>Same conversation with no new activity. The record holds lists, so compare what can change.</summary>
     private static bool Unchanged(ConversationSummary a, ConversationSummary b) =>
