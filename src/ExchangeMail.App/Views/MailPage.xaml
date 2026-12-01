@@ -296,14 +296,14 @@
                             Unread is a dot by the sender's line, not a bar at the edge, which the selection indicator already uses.
                         -->
                         <!--
-                            An opened conversation's messages have a thin line on their left, under the chevron, from the
-                            first to the last: where it ends, the conversation ends (as the manager chain on a person card).
-                            It spans each message row's whole height, so the rows' lines join into one.
+                            An opened conversation's messages have a thin line on their left, under the conversation's unread
+                            dot (the messages' own dots are further in, clear of it), from the first to the last: where it
+                            ends, the conversation ends. It spans each message row's whole height, so the rows' lines join.
                         -->
                         <Grid>
                         <Rectangle
                             Width="2"
-                            Margin="22,0,0,0"
+                            Margin="3,0,0,0"
                             HorizontalAlignment="Left"
                             Style="{StaticResource ConversationLineStyle}"
                             Visibility="{x:Bind IsChild}" />
