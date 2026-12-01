@@ -248,6 +248,23 @@ public class StreamingConversationTests
     }
 
     [Fact]
+    public async Task A_conversation_closed_and_opened_again_is_not_asked_for_again()
+    {
+        var (vm, server) = await ConversationInboxAsync(s => s.On("GetConversationItems", Thread));
+        var conversation = vm.Messages[0];
+        await vm.ToggleConversationCommand.ExecuteAsync(conversation);
+        var asked = server.Operations.Count(o => o == "GetConversationItems");
+
+        await vm.ToggleConversationCommand.ExecuteAsync(conversation); // closed
+        Assert.Equal(2, vm.Messages.Count);
+        await vm.ToggleConversationCommand.ExecuteAsync(conversation); // opened again
+
+        Assert.True(conversation.IsExpanded);
+        Assert.Equal(["I2", "S1", "I2", "I1", "I3"], vm.Messages.Select(m => m.Id.Id));
+        Assert.Equal(asked, server.Operations.Count(o => o == "GetConversationItems"));
+    }
+
+    [Fact]
     public async Task A_conversation_just_read_opens_without_asking_again()
     {
         var (vm, server) = await ConversationInboxAsync(s => s

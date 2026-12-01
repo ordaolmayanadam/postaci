@@ -409,11 +409,10 @@ public sealed partial class MainViewModel : ObservableObject
         }
         try
         {
-            // The reading pane may have just read this conversation (it was selected): its messages open at once.
+            // Opened before, or just read in the reading pane, with nothing new since: its messages open at once.
             // Otherwise they are listed without their text, which the rows don't show and which made opening slow.
-            var thread = _readThread is { } read && read.ConversationId == conversation.ConversationId && read.LastDelivery == conversation.LastDelivery
-                ? read.Messages
-                : await Client.GetConversationItemsAsync(conversation.ConversationId, SelectedFolder?.Id, withBodies: false);
+            var thread = KnownThread(conversation)
+                ?? Remember(conversation, await Client.GetConversationItemsAsync(conversation.ConversationId, SelectedFolder?.Id, withBodies: false));
             var index = Messages.IndexOf(row);
             if (index < 0 || row.IsExpanded) return; // gone or opened twice meanwhile
             foreach (var message in thread) Messages.Insert(++index, MessageItemViewModel.ForThreadMessage(message, row));
@@ -426,10 +425,31 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// The conversation the reading pane read last, as it was then (its newest delivery): opening it in the list uses
-    /// these messages instead of asking again, while nothing has arrived in it since.
+    /// Conversations' messages as last listed here (opened in the list or read in the reading pane), by folder and
+    /// conversation, with the conversation's newest delivery then: opening one again uses them while nothing has
+    /// arrived since. A change of read state here drops the conversations it touches, so they come back as they are.
     /// </summary>
-    private (string ConversationId, DateTimeOffset LastDelivery, IReadOnlyList<ThreadMessage> Messages)? _readThread;
+    private readonly Dictionary<string, (DateTimeOffset LastDelivery, IReadOnlyList<ThreadMessage> Messages)> _threads = [];
+    private const int KnownThreadsKept = 200;
+
+    private string ThreadKey(ConversationSummary c) => $"{SelectedFolder?.Id}|{c.ConversationId}";
+
+    private IReadOnlyList<ThreadMessage>? KnownThread(ConversationSummary c) =>
+        _threads.TryGetValue(ThreadKey(c), out var known) && known.LastDelivery == c.LastDelivery ? known.Messages : null;
+
+    private IReadOnlyList<ThreadMessage> Remember(ConversationSummary c, IReadOnlyList<ThreadMessage> messages)
+    {
+        if (_threads.Count >= KnownThreadsKept) _threads.Clear(); // a session reading hundreds of threads starts over
+        _threads[ThreadKey(c)] = (c.LastDelivery, messages);
+        return messages;
+    }
+
+    /// <summary>Forgets the conversations holding these items: their read state just changed.</summary>
+    private void ForgetThreadsWith(IReadOnlyCollection<string> itemIds)
+    {
+        foreach (var key in _threads.Where(t => t.Value.Messages.Any(m => itemIds.Contains(m.ItemId.Id))).Select(t => t.Key).ToList())
+            _threads.Remove(key);
+    }
 
     private void Collapse(MessageItemViewModel row)
     {
@@ -444,8 +464,7 @@ public sealed partial class MainViewModel : ObservableObject
     private async Task<(EwsItemId Id, IReadOnlyList<ThreadMessage>? Thread)> ResolveConversationAsync(MessageItemViewModel item, CancellationToken ct)
     {
         if (item is not { Conversation: { } conversation, MessageCount: > 1 }) return (item.Id, null);
-        var thread = await Client.GetConversationItemsAsync(conversation.ConversationId, SelectedFolder?.Id, ct);
-        _readThread = (conversation.ConversationId, conversation.LastDelivery, thread);
+        var thread = Remember(conversation, await Client.GetConversationItemsAsync(conversation.ConversationId, SelectedFolder?.Id, ct));
         if (thread.Count <= 1) return (item.Id, null);
         var self = _session.Account.Email;
         var target = thread.FirstOrDefault(m => !string.Equals(m.From?.Address, self, StringComparison.OrdinalIgnoreCase)) ?? thread[0];
@@ -534,6 +553,7 @@ public sealed partial class MainViewModel : ObservableObject
     private async Task SetReadAsync(IReadOnlyList<MessageItemViewModel> items, bool isRead, CancellationToken ct = default)
     {
         var ids = await Client.SetReadStateAsync(items.SelectMany(i => i.ItemIds).ToList(), isRead, ct);
+        ForgetThreadsWith(items.SelectMany(i => i.ItemIds).Select(i => i.Id).ToHashSet());
         var index = 0;
         foreach (var item in items)
         {
@@ -1050,7 +1070,7 @@ public sealed partial class MainViewModel : ObservableObject
             IReadOnlyList<ThreadMessage> thread;
             try
             {
-                thread = await Client.GetConversationItemsAsync(row.Conversation!.ConversationId, SelectedFolder?.Id, withBodies: false);
+                thread = Remember(row.Conversation!, await Client.GetConversationItemsAsync(row.Conversation!.ConversationId, SelectedFolder?.Id, withBodies: false));
             }
             catch (EwsException ex)
             {
