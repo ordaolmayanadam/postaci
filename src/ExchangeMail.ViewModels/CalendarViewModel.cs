@@ -610,13 +610,14 @@ public sealed partial class CalendarDetailViewModel(CalendarEventDetail detail, 
 public static class CalendarFormat
 {
     /// <summary>
-    /// The local days in [<paramref name="from"/>, <paramref name="to"/>) that an event covers; cancelled events leave a
-    /// day free. An event ending at midnight does not cover the day it ends on.
+    /// The local days in [<paramref name="from"/>, <paramref name="to"/>) that an event covers; cancelled and recurring
+    /// events leave a day free (a weekly meeting would mark every week alike and say nothing). An event ending at
+    /// midnight does not cover the day it ends on.
     /// </summary>
     public static IReadOnlySet<DateTime> BusyDays(IEnumerable<CalendarEvent> events, DateTime from, DateTime to)
     {
         var days = new HashSet<DateTime>();
-        foreach (var e in events.Where(e => !e.IsCancelled))
+        foreach (var e in events.Where(e => !e.IsCancelled && !e.IsRecurring))
         {
             var start = e.Start.LocalDateTime;
             var end = e.End.LocalDateTime;

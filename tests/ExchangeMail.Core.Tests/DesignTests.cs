@@ -145,9 +145,9 @@ public class DesignTests
     public void A_phone_number_links_to_its_digits(string? number, string? uri) =>
         Assert.Equal(uri, ContactText.PhoneUri(number)?.ToString());
 
-    private static CalendarEvent At(DateTime start, DateTime end, bool allDay = false, bool cancelled = false) =>
+    private static CalendarEvent At(DateTime start, DateTime end, bool allDay = false, bool cancelled = false, bool recurring = false) =>
         new(new EwsItemId("E", null), "Planlama", new DateTimeOffset(start, TimeZoneInfo.Local.GetUtcOffset(start)),
-            new DateTimeOffset(end, TimeZoneInfo.Local.GetUtcOffset(end)), allDay, "", null, ResponseType.Organizer, false, cancelled, false, FreeBusyStatus.Busy);
+            new DateTimeOffset(end, TimeZoneInfo.Local.GetUtcOffset(end)), allDay, "", null, ResponseType.Organizer, false, cancelled, recurring, FreeBusyStatus.Busy);
 
     [Fact]
     public void The_small_month_marks_every_day_an_event_covers()
@@ -160,6 +160,8 @@ public class DesignTests
             // All day on the 3rd and 4th: it ends at midnight of the 5th, which stays free.
             At(new DateTime(2026, 12, 3), new DateTime(2026, 12, 5), allDay: true),
             At(new DateTime(2026, 12, 2, 9, 0, 0), new DateTime(2026, 12, 2, 10, 0, 0), cancelled: true),
+            // A weekly meeting marks nothing: it would be on every week alike.
+            At(new DateTime(2026, 12, 6, 9, 0, 0), new DateTime(2026, 12, 6, 10, 0, 0), recurring: true),
             // Started before the range: only its days inside count.
             At(new DateTime(2026, 11, 20), new DateTime(2026, 11, 25), allDay: true),
         ], from, to);

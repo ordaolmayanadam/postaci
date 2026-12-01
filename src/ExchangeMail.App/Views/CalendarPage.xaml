@@ -84,8 +84,8 @@
                                     <!--  WinUI centers this on the day at its own size: 28 px tall puts the dot under the number.  -->
                                     <Grid Height="28" IsHitTestVisible="False">
                                         <Ellipse
-                                            Width="5"
-                                            Height="5"
+                                            Width="4"
+                                            Height="4"
                                             Margin="0"
                                             HorizontalAlignment="Center"
                                             VerticalAlignment="Bottom"
