@@ -73,9 +73,14 @@ public class PersonAndForwardTests
             .On("ResolveNames", Person("Genel Müdür", "gm@sirket.com", "Genel Müdür", null, null))
             .On("GetUserAvailabilityRequest", NoFreeBusy);
         var card = new PersonCardViewModel(server.CreateClient());
+        var chainsShown = 0;
+        card.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(PersonCardViewModel.Managers)) chainsShown++; };
 
         await card.LoadAsync(new MailboxAddress("Ayşe Kaya", "ayse@sirket.com"));
 
+        // The chain comes whole, once, not a level at a time (which grew the card a row at a time).
+        Assert.Equal(1, chainsShown);
+        Assert.False(card.IsLoadingToday);
         Assert.Equal("Uzman", card.Title);
         Assert.StartsWith("Bilgi Teknolojileri", card.Organization);
         Assert.Equal(["Genel Müdür", "Ali Veli"], card.Managers.Select(m => m.DisplayName));

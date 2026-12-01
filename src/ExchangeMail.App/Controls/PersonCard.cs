@@ -7,6 +7,7 @@ using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.ApplicationModel.DataTransfer;
 
@@ -60,46 +61,89 @@ public sealed partial class PersonCard : UserControl
             _root.Width = CardWidth;
             Content = new ScrollViewer { Content = _root, MaxHeight = 560, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 8, 0) };
         }
+        // The card's parts, each in its own place, drawn again only when what it shows changed: arriving details fill
+        // their part (fading in) instead of redrawing the whole card, and parts below move smoothly when one grows.
+        foreach (var part in (Panel[])[_headerPart, _statusPart, _detailsPart, _replyPart, _orgPart, _reportsPart, _membersPart])
+            _root.Children.Add(part);
+        _root.ChildrenTransitions = [new RepositionThemeTransition()];
         _vm.PropertyChanged += OnChanged;
         Unloaded += (_, _) => _vm.PropertyChanged -= OnChanged;
         Render();
     }
 
+    private readonly StackPanel _headerPart = Part(), _statusPart = Part(), _detailsPart = Part(12), _replyPart = Part(),
+        _orgPart = Part(12), _reportsPart = Part(12), _membersPart = Part(12);
+
+    /// <summary>What each part shows now; a part is drawn again only when this changes.</summary>
+    private readonly Dictionary<Panel, string> _shown = [];
+
+    /// <summary>A part of the card: what comes into it fades in where it is (no slide).</summary>
+    private static StackPanel Part(double spacing = 0) => new()
+    {
+        Spacing = spacing,
+        Visibility = Visibility.Collapsed,
+        ChildrenTransitions = [new EntranceThemeTransition { FromHorizontalOffset = 0, FromVerticalOffset = 0, IsStaggeringEnabled = false }],
+    };
+
     private void OnChanged(object? sender, PropertyChangedEventArgs e) => Render();
+
+    /// <summary>Fills <paramref name="part"/> with what <paramref name="build"/> adds, unless it shows <paramref name="what"/> already.</summary>
+    private void Show(Panel part, string what, Action<Panel> build)
+    {
+        if (_shown.TryGetValue(part, out var shown) && shown == what) return;
+        _shown[part] = what;
+        part.Children.Clear();
+        build(part);
+        // An empty part takes no room (its spacing in the card neither).
+        part.Visibility = part.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     private void Render()
     {
-        _root.Children.Clear();
         var person = _vm.Person;
         var address = _vm.Address;
+        var loading = _vm.IsLoading;
+        var failed = _vm.ErrorMessage is not null;
+        var listed = !loading && !failed && person is not null;
 
         // The Contacts page shows the photo, name and contact details itself.
-        if (!_embedded) AddHeader(person, address);
+        if (!_embedded)
+            Show(_headerPart, $"{person?.DisplayName}|{address}|{_vm.Title}|{_vm.Organization}|{person?.Photo?.Length}", p => AddHeader(p, person, address));
 
-        if (_vm.IsLoading)
+        // Today's status: its place is kept with a faint bar while it loads, so nothing below moves when it comes.
+        var expectsStatus = (loading || _vm.IsLoadingToday) && !failed && (person?.Email ?? address?.Address)?.Contains('@') == true;
+        Show(_statusPart, expectsStatus ? "loading" : listed && _vm.TodayPill is { } pill ? $"{pill.Kind}|{pill.Text}" : "",
+            p =>
+            {
+                if (expectsStatus) p.Children.Add(Placeholder(150, 18, indent: 28));
+                else if (listed) AddPillLine(p, "\uE787", _vm.TodayPill);
+            });
+
+        if (!_embedded)
         {
-            _root.Children.Add(new ProgressRing { IsActive = true, Width = 20, Height = 20, HorizontalAlignment = HorizontalAlignment.Left });
-            return;
+            Show(_detailsPart, loading ? "loading" : $"{_vm.ErrorMessage}|{person?.Email}|{address}|{person is null}", p =>
+            {
+                if (loading)
+                {
+                    // The address, office and phone lines to come, then the buttons.
+                    p.Children.Add(Placeholder(220, 14, indent: 28));
+                    p.Children.Add(Placeholder(160, 14, indent: 28));
+                    p.Children.Add(Placeholder(260, 30));
+                }
+                else if (_vm.ErrorMessage is { } error) p.Children.Add(Text(error, 12 * Ui.TextScale, FontWeights.Normal, wrap: true));
+                else
+                {
+                    AddContactLines(p, person, address);
+                    // Outside the company there is nothing to add to what the card shows.
+                    if (person is null) p.Children.Add(Secondary(Strings.Person_NotInDirectory));
+                }
+            });
         }
-        if (_vm.ErrorMessage is { } error)
-        {
-            _root.Children.Add(Text(error, 12 * Ui.TextScale, FontWeights.Normal, wrap: true));
-            return;
-        }
 
-        if (_embedded) AddPillLine(_root, "\uE787", _vm.TodayPill);
-        else AddContactLines(person, address);
-
-        if (person is null)
+        Show(_replyPart, listed && _vm.AutomaticReply is not null ? $"{_vm.AutomaticReplyTitle}|{_vm.AutomaticReplyText}" : "", p =>
         {
-            // Outside the company there is nothing to add to what the page shows.
-            if (!_embedded) _root.Children.Add(Secondary(Strings.Person_NotInDirectory));
-            return;
-        }
-
-        if (_vm.AutomaticReply is not null)
-        {
-            _root.Children.Add(new InfoBar
+            if (!listed || _vm.AutomaticReply is null) return;
+            p.Children.Add(new InfoBar
             {
                 IsOpen = true,
                 IsClosable = false,
@@ -107,38 +151,60 @@ public sealed partial class PersonCard : UserControl
                 Title = _vm.AutomaticReplyTitle,
                 Message = _vm.AutomaticReplyText,
             });
-        }
+        });
 
-        if (person.IsDistributionList)
+        // Organization: managers from the top down, then the person, each one level further in. While the chain loads
+        // its place is held (only for someone with a manager: without one the part stays empty), and it comes whole.
+        var isPerson = listed && !person!.IsDistributionList;
+        var chainLoading = isPerson && _vm.IsLoadingManagers;
+        Show(_orgPart, !isPerson ? "" : chainLoading ? "loading" : string.Join("|", _vm.Managers.Select(m => m.Email ?? m.DisplayName)), p =>
         {
-            AddMembers();
-            return;
-        }
-
-        // Organization: managers from the top down, then the person, each one level further in.
-        if (_vm.Managers.Count > 0 || _vm.IsLoadingManagers)
-        {
-            _root.Children.Add(Section(Strings.Person_Organization));
+            if (!isPerson || (!chainLoading && _vm.Managers.Count == 0)) return;
+            p.Children.Add(Section(Strings.Person_Organization));
             var chain = new StackPanel { Spacing = 2 };
-            for (var i = 0; i < _vm.Managers.Count; i++)
-                chain.Children.Add(PersonRow(_vm.Managers[i], i, isSelf: false));
-            if (_vm.IsLoadingManagers)
-                chain.Children.Add(new ProgressRing { IsActive = true, Width = 14, Height = 14, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(_vm.Managers.Count * IndentStep, 4, 0, 4) });
-            chain.Children.Add(PersonRow(person, _vm.Managers.Count, isSelf: true));
-            _root.Children.Add(chain);
-        }
+            if (chainLoading)
+            {
+                chain.Children.Add(Placeholder(200, 16, indent: 0));
+                chain.Children.Add(Placeholder(150, 16, indent: IndentStep));
+            }
+            else
+            {
+                for (var i = 0; i < _vm.Managers.Count; i++)
+                    chain.Children.Add(PersonRow(_vm.Managers[i], i, isSelf: false));
+                chain.Children.Add(PersonRow(person!, _vm.Managers.Count, isSelf: true));
+            }
+            p.Children.Add(chain);
+        });
 
-        if (person.DirectReports.Count > 0)
+        Show(_reportsPart, isPerson ? string.Join("|", person!.DirectReports.Select(r => r.Address)) : "", p =>
         {
-            _root.Children.Add(Section(Loc.Format(Strings.Person_DirectReports, person.DirectReports.Count)));
+            if (!isPerson || person!.DirectReports.Count == 0) return;
+            p.Children.Add(Section(Loc.Format(Strings.Person_DirectReports, person.DirectReports.Count)));
             var reports = new StackPanel { Spacing = 0 };
             foreach (var report in person.DirectReports.OrderBy(r => r.Display, StringComparer.CurrentCultureIgnoreCase))
                 reports.Children.Add(Link(report.Display, report, 0));
-            _root.Children.Add(reports);
-        }
+            p.Children.Add(reports);
+        });
+
+        var isList = listed && person!.IsDistributionList;
+        Show(_membersPart, !isList ? "" : _vm.IsLoadingMembers ? "loading" : $"{_vm.Members?.TotalCount}|{_vm.Members?.Members.Count}", p =>
+        {
+            if (isList) AddMembers(p);
+        });
     }
 
-    private void AddHeader(DirectoryPerson? person, MailboxAddress? address)
+    /// <summary>A faint rounded bar standing for a line still loading, in the message list skeleton's fill.</summary>
+    private static FrameworkElement Placeholder(double width, double height, double indent = 0) => new Border
+    {
+        Width = width * Ui.TextScale,
+        Height = height,
+        Margin = new Thickness(indent, 2, 0, 2),
+        HorizontalAlignment = HorizontalAlignment.Left,
+        CornerRadius = new CornerRadius(4),
+        Style = Ui.AppStyle("PlaceholderBarStyle"), // a theme brush that follows the card's own theme
+    };
+
+    private void AddHeader(Panel part, DirectoryPerson? person, MailboxAddress? address)
     {
         var picture = new PersonPicture
         {
@@ -157,25 +223,24 @@ public sealed partial class PersonCard : UserControl
         header.Children.Add(picture);
         Grid.SetColumn(names, 1);
         header.Children.Add(names);
-        _root.Children.Add(header);
+        part.Children.Add(header);
     }
 
     /// <summary>
-    /// Today's status, the address (with its copy button right beside it), office and phones (links that call, as on
-    /// the Contacts page), then Send email, Send file and Schedule meeting.
+    /// The address (with its copy button right beside it), office and phones (links that call, as on the Contacts
+    /// page), then Send email, Send file and Schedule meeting. Today's status has its own part above.
     /// </summary>
-    private void AddContactLines(DirectoryPerson? person, MailboxAddress? address)
+    private void AddContactLines(Panel part, DirectoryPerson? person, MailboxAddress? address)
     {
         var email = person?.Email ?? address?.Address;
         var canWrite = !string.IsNullOrEmpty(email) && email.Contains('@');
         var lines = new StackPanel { Spacing = 6 };
-        AddPillLine(lines, "\uE787", _vm.TodayPill);
         if (canWrite) AddEmailLine(lines, email!);
         else AddLine(lines, "\uE715", email);
         AddLine(lines, "\uE821", person?.Office);
         AddPhoneLine(lines, "\uE717", person?.BusinessPhone, Strings.Contacts_BusinessPhone);
         AddPhoneLine(lines, "\uE8EA", person?.MobilePhone, Strings.Contacts_MobilePhone);
-        if (lines.Children.Count > 0) _root.Children.Add(lines);
+        if (lines.Children.Count > 0) part.Children.Add(lines);
 
         if (!canWrite) return;
         // Wraps to a second line rather than widening the card at a large text size.
@@ -185,7 +250,7 @@ public sealed partial class PersonCard : UserControl
         if (_sendFile is not null) actions.Children.Add(ActionButton("\uE723", Strings.Person_SendFile, () => _sendFile(target)));
         if (_schedule is not null) actions.Children.Add(ActionButton("\uE787", Strings.Person_ScheduleMeeting, () => _schedule(target)));
         if (actions.Children.Count == 0) return;
-        _root.Children.Add(actions);
+        part.Children.Add(actions);
     }
 
     private static Button ActionButton(string glyph, string text, Action click, bool accent = false)
@@ -277,23 +342,25 @@ public sealed partial class PersonCard : UserControl
         row.Children.Add(text);
         lines.Children.Add(row);
     }
+
     /// <summary>A distribution list's members; each opens its card in place (a nested list shows its own members).</summary>
-    private void AddMembers()
+    private void AddMembers(Panel part)
     {
         if (_vm.IsLoadingMembers)
         {
-            _root.Children.Add(new ProgressRing { IsActive = true, Width = 16, Height = 16, HorizontalAlignment = HorizontalAlignment.Left });
+            // The members to come, as faint name rows.
+            for (var i = 0; i < 3; i++) part.Children.Add(Placeholder(180 - i * 30, 16));
             return;
         }
         if (_vm.Members is not { } list) return;
         const int Shown = 100;
-        _root.Children.Add(Section(Loc.Format(Strings.Person_Members, list.TotalCount)));
+        part.Children.Add(Section(Loc.Format(Strings.Person_Members, list.TotalCount)));
         var members = new StackPanel { Spacing = 0 };
         foreach (var member in list.Members.OrderBy(m => !m.IsGroup).ThenBy(m => m.Address.Display, StringComparer.CurrentCultureIgnoreCase).Take(Shown))
             members.Children.Add(Link(member.Address.Display, member.Address, 0, member.IsGroup));
-        _root.Children.Add(members);
+        part.Children.Add(members);
         var hidden = list.TotalCount - Math.Min(Shown, list.Members.Count);
-        if (hidden > 0) _root.Children.Add(Secondary(Loc.Format(Strings.Person_MoreMembers, hidden)));
+        if (hidden > 0) part.Children.Add(Secondary(Loc.Format(Strings.Person_MoreMembers, hidden)));
     }
 
     private FrameworkElement PersonRow(DirectoryPerson p, int level, bool isSelf)

@@ -200,6 +200,10 @@
             </Style>
 
             <!--  The person a card is about, in its organization chain.  -->
+            <!--  A bar standing for a line still loading (person card), in the message list skeleton's fill.  -->
+            <Style x:Key="PlaceholderBarStyle" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource ControlAltFillColorTertiaryBrush}" />
+            </Style>
             <!--  The box an opened conversation's messages sit in, in the message list: a see-through wash.  -->
             <Style x:Key="ConversationBoxStyle" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
