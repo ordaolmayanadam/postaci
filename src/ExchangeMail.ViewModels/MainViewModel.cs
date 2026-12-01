@@ -28,26 +28,11 @@ public sealed partial class MainViewModel : ObservableObject
     {
         _session = session;
         _isConversationView = session.Preferences.ConversationView;
-        Messages.CollectionChanged += (_, e) =>
+        Messages.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(IsListEmpty));
             OnPropertyChanged(nameof(ShowListSkeleton));
-            // An opened conversation's messages sit in one box: its first and last rows round its corners.
-            var parents = (e.NewItems?.OfType<MessageItemViewModel>() ?? []).Concat(e.OldItems?.OfType<MessageItemViewModel>() ?? [])
-                .Select(m => m.Parent).OfType<MessageItemViewModel>().Distinct();
-            foreach (var parent in parents) MarkGroupEnds(parent);
         };
-    }
-
-    /// <summary>Marks the first and last of a conversation's listed messages (the ends of its box in the list).</summary>
-    private void MarkGroupEnds(MessageItemViewModel parent)
-    {
-        var children = Messages.Where(m => m.Parent == parent).ToList();
-        for (var i = 0; i < children.Count; i++)
-        {
-            children[i].IsFirstInGroup = i == 0;
-            children[i].IsLastInGroup = i == children.Count - 1;
-        }
     }
 
     public string AccountEmail => _session.Account.Email;
@@ -371,16 +356,20 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>
     /// Message counts of the conversations the server reports more than one item for. Its count includes every copy,
-    /// so a message sent to oneself (in Sent Items and the Inbox) would look like a two-message conversation. On
-    /// failure the server's counts are used.
+    /// so a message sent to oneself (in Sent Items and the Inbox) would look like a two-message conversation. The
+    /// messages themselves come in the same request and are kept, so opening one of these conversations in the list
+    /// needs no wait. On failure the server's counts are used (and opening asks then).
     /// </summary>
     private async Task<IReadOnlyDictionary<string, int>> MessageCountsAsync(IReadOnlyList<ConversationSummary> conversations, CancellationToken ct)
     {
-        var ids = conversations.Where(c => c.GlobalMessageCount > 1).Select(c => c.ConversationId).ToList();
-        if (ids.Count == 0) return new Dictionary<string, int>();
+        var several = conversations.Where(c => c.GlobalMessageCount > 1).ToList();
+        if (several.Count == 0) return new Dictionary<string, int>();
         try
         {
-            return await Client.CountConversationMessagesAsync(ids, ct);
+            var lists = await Client.GetConversationsMessagesAsync(several.Select(c => c.ConversationId).ToList(), SelectedFolder?.Id, ct);
+            foreach (var c in several)
+                if (lists.TryGetValue(c.ConversationId, out var messages)) Remember(c, messages);
+            return lists.ToDictionary(l => l.Key, l => l.Value.Count);
         }
         catch (EwsException)
         {

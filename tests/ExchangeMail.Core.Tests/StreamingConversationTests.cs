@@ -233,9 +233,26 @@ public class StreamingConversationTests
     }
 
     [Fact]
+    public async Task A_conversation_listed_with_its_messages_opens_without_asking()
+    {
+        var (vm, server) = await ConversationInboxAsync(_ => { });
+        var asked = server.Operations.Count(o => o == "GetConversationItems");
+
+        await vm.ToggleConversationCommand.ExecuteAsync(vm.Messages[0]);
+
+        Assert.Equal(["I2", "S1", "I2", "I1", "I3"], vm.Messages.Select(m => m.Id.Id));
+        Assert.DoesNotContain(vm.Messages, m => m.IsPlaceholder); // no stand-ins: nothing to wait for
+        Assert.Equal(asked, server.Operations.Count(o => o == "GetConversationItems"));
+        // The page's request (which also counts the messages) asked for what a row shows, without bodies.
+        var fields = server.Request("GetConversationItems").Descendants(T + "FieldURI").Select(f => (string?)f.Attribute("FieldURI")).ToList();
+        Assert.Contains("item:Preview", fields);
+        Assert.DoesNotContain("item:UniqueBody", fields);
+    }
+
+    [Fact]
     public async Task Opening_a_conversation_lists_its_messages_without_their_text()
     {
-        var (vm, server) = await ConversationInboxAsync(s => s.On("GetConversationItems", Thread));
+        var (vm, server) = await ConversationInboxAsync(s => s.On("GetConversationItems", Thread), listed: false);
 
         await vm.ToggleConversationCommand.ExecuteAsync(vm.Messages[0]);
 
@@ -251,7 +268,7 @@ public class StreamingConversationTests
     public async Task A_conversation_opens_at_once_with_stand_ins_until_its_messages_arrive()
     {
         var answer = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var (vm, _) = await ConversationInboxAsync(s => s.OnAsync("GetConversationItems", () => answer.Task));
+        var (vm, _) = await ConversationInboxAsync(s => s.OnAsync("GetConversationItems", () => answer.Task), listed: false);
         var conversation = vm.Messages[0];
 
         var opening = vm.ToggleConversationCommand.ExecuteAsync(conversation);
@@ -269,16 +286,13 @@ public class StreamingConversationTests
 
         Assert.Equal(["I2", "S1", "I2", "I1", "I3"], vm.Messages.Select(m => m.Id.Id));
         Assert.DoesNotContain(vm.Messages, m => m.IsPlaceholder);
-        Assert.True(vm.Messages[1].IsFirstInGroup);
-        Assert.True(vm.Messages[3].IsLastInGroup);
-        Assert.False(vm.Messages[2].IsFirstInGroup || vm.Messages[2].IsLastInGroup);
     }
 
     [Fact]
     public async Task A_conversation_closed_while_loading_stays_closed()
     {
         var answer = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var (vm, _) = await ConversationInboxAsync(s => s.OnAsync("GetConversationItems", () => answer.Task));
+        var (vm, _) = await ConversationInboxAsync(s => s.OnAsync("GetConversationItems", () => answer.Task), listed: false);
         var conversation = vm.Messages[0];
 
         var opening = vm.ToggleConversationCommand.ExecuteAsync(conversation);
@@ -293,7 +307,7 @@ public class StreamingConversationTests
     [Fact]
     public async Task A_conversation_closed_and_opened_again_is_not_asked_for_again()
     {
-        var (vm, server) = await ConversationInboxAsync(s => s.On("GetConversationItems", Thread));
+        var (vm, server) = await ConversationInboxAsync(s => s.On("GetConversationItems", Thread), listed: false);
         var conversation = vm.Messages[0];
         await vm.ToggleConversationCommand.ExecuteAsync(conversation);
         var asked = server.Operations.Count(o => o == "GetConversationItems");
@@ -417,8 +431,7 @@ public class StreamingConversationTests
             .On("FindFolder", InboxOnly)
             .On("FindConversation", Conversations)
             .On("GetItem", Summaries)
-            .On("GetConversationItems", Thread)
-            .On("GetConversationItems", Thread)
+            .On("GetConversationItems", Thread) // the page's conversations, with their messages: opening needs no more
             .On("GetFolder", counts)
             .On("FindConversation", withNew)
             .On("GetConversationItems", SelfSentCount)
@@ -447,14 +460,22 @@ public class StreamingConversationTests
         </m:ResponseMessages></m:GetFolderResponse>
         """;
 
-    private static async Task<(MainViewModel Vm, FakeEwsServer Server)> ConversationInboxAsync(Action<FakeEwsServer> more)
+    /// <summary>The server could not list the conversation's messages along with the page: opening it asks then.</summary>
+    private const string NotListed = """
+        <m:GetConversationItemsResponse><m:ResponseMessages>
+          <m:GetConversationItemsResponseMessage ResponseClass="Error"><m:MessageText>yok</m:MessageText><m:ResponseCode>ErrorItemNotFound</m:ResponseCode></m:GetConversationItemsResponseMessage>
+        </m:ResponseMessages></m:GetConversationItemsResponse>
+        """;
+
+    /// <param name="listed">The page's multi-message conversation ("Bütçe") comes with its messages, as normally.</param>
+    private static async Task<(MainViewModel Vm, FakeEwsServer Server)> ConversationInboxAsync(Action<FakeEwsServer> more, bool listed = true)
     {
         var server = new FakeEwsServer()
             .On("GetFolder", WellKnownFolders)
             .On("FindFolder", InboxOnly)
             .On("FindConversation", Conversations)
             .On("GetItem", Summaries)
-            .On("GetConversationItems", Thread);
+            .On("GetConversationItems", listed ? Thread : NotListed);
         more(server);
         var session = new MailSession(server.CreateClient(), new AccountSettings { Email = "ben@sirket.com" });
         session.Preferences.ConversationView = true;
@@ -591,8 +612,7 @@ public class StreamingConversationTests
                 <t:UniqueBody BodyType="HTML">&lt;p&gt;Onaylandı.&lt;/p&gt;</t:UniqueBody>
               </t:Message></t:Items></t:ConversationNode>
             """);
-        var (vm, _) = await ConversationInboxAsync(server => server
-            .On("GetConversationItems", Thread) // opening it
+        var (vm, _) = await ConversationInboxAsync(server => server // opening it needs no request: listed with the page
             .On("GetFolder", ActivityCounts)
             .On("FindConversation", replied)
             .On("GetItem", $"""
@@ -670,13 +690,16 @@ public class StreamingConversationTests
         var server = new FakeEwsServer().On("GetConversationItems", both);
         using var client = server.CreateClient();
 
-        var counts = await client.CountConversationMessagesAsync(["C3", "C1", "GONE"], TestContext.Current.CancellationToken);
+        var lists = await client.GetConversationsMessagesAsync(["C3", "C1", "GONE"], "INBOX", TestContext.Current.CancellationToken);
 
-        Assert.Equal(new Dictionary<string, int> { ["C3"] = 1, ["C1"] = 3 }, counts);
+        Assert.Equal(new Dictionary<string, int> { ["C3"] = 1, ["C1"] = 3 }, lists.ToDictionary(l => l.Key, l => l.Value.Count));
+        Assert.Equal(["S1", "I2", "I1"], lists["C1"].Select(m => m.ItemId.Id)); // listed as opening the conversation lists them
         var request = server.Request("GetConversationItems");
         Assert.Equal(["ItemShape", "FoldersToIgnore", "MaxItemsToReturn", "SortOrder", "Conversations"], request.Elements().Select(e => e.Name.LocalName));
         Assert.Equal(["C3", "C1", "GONE"], request.Descendants(T + "ConversationId").Select(c => (string?)c.Attribute("Id")));
-        Assert.Null(request.Descendants(T + "AdditionalProperties").FirstOrDefault()); // ids only, no bodies
+        var fields = request.Descendants(T + "FieldURI").Select(f => (string?)f.Attribute("FieldURI")).ToList();
+        Assert.DoesNotContain("item:UniqueBody", fields); // what a row shows, no bodies
+        Assert.Contains("item:Preview", fields);
     }
 
     // ---- Streaming ----
