@@ -7,10 +7,27 @@
     xmlns:h="using:ExchangeMail.App.Helpers"
     xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
     xmlns:vm="using:ExchangeMail.ViewModels"
+    KeyboardAcceleratorPlacementMode="Hidden"
     NavigationCacheMode="Required">
+
+    <Page.Resources>
+        <!--  The quick filters under the search box: small rounded buttons, filled while on.  -->
+        <Style x:Key="FilterChipStyle" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
+            <Setter Property="Padding" Value="10,2,10,3" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="CornerRadius" Value="12" />
+        </Style>
+        <!--  The Move list's flyout: the list sets its own spacing.  -->
+        <Style x:Key="FolderPickerPresenterStyle" TargetType="FlyoutPresenter">
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+        </Style>
+    </Page.Resources>
 
     <!--  Shortcuts without a button of their own (the others sit on their toolbar buttons).  -->
     <Page.KeyboardAccelerators>
+        <KeyboardAccelerator Key="Z" Modifiers="Control" Invoked="OnUndoAccelerator" />
         <KeyboardAccelerator Key="I" Modifiers="Control,Shift" Invoked="OnGoToInboxAccelerator" />
         <KeyboardAccelerator Key="Escape" Invoked="OnEscapeAccelerator" />
         <!--  F5 reloads the folders and the list from scratch; the button for new mail is Send/Receive (F9).  -->
@@ -153,26 +170,40 @@
             </Grid.RowDefinitions>
 
             <StackPanel Padding="12,12,12,4" Spacing="8">
+                <!--  The ✕ (or deleting the words) ends the search for words, Esc the whole search (MainViewModel.Search).  -->
                 <AutoSuggestBox
                     x:Name="SearchBox"
                     PlaceholderText="{h:L Key=Mail_SearchPlaceholder}"
                     QueryIcon="Find"
                     Text="{x:Bind ViewModel.SearchText, Mode=TwoWay}"
+                    ToolTipService.ToolTip="{h:L Key=Mail_SearchTip}"
                     QuerySubmitted="OnSearchSubmitted">
                     <AutoSuggestBox.KeyboardAccelerators>
                         <KeyboardAccelerator Key="E" Modifiers="Control" Invoked="OnFocusSearch" />
                     </AutoSuggestBox.KeyboardAccelerators>
                 </AutoSuggestBox>
-                <Grid>
-                    <TextBlock
-                        Text="{x:Bind ViewModel.SelectedFolder.DisplayName, Mode=OneWay}"
-                        Style="{StaticResource SubtitleTextBlockStyle}"
-                        TextTrimming="CharacterEllipsis" />
-                    <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
-                        <HyperlinkButton
-                            Content="{h:L Key=Mail_ClearSearch}"
-                            Command="{x:Bind ViewModel.ClearSearchCommand}"
-                            Visibility="{x:Bind ViewModel.IsSearchActive, Mode=OneWay}" />
+                <!--  Quick filters: each adds its condition to the search, with or without words.  -->
+                <StackPanel Orientation="Horizontal" Spacing="6" AutomationProperties.Name="{h:L Key=Mail_Filters}">
+                    <ToggleButton Content="{h:L Key=Mail_FilterUnread}" IsChecked="{x:Bind ViewModel.FilterUnread, Mode=TwoWay}" Style="{StaticResource FilterChipStyle}" />
+                    <ToggleButton Content="{h:L Key=Mail_FilterAttachments}" IsChecked="{x:Bind ViewModel.FilterAttachments, Mode=TwoWay}" Style="{StaticResource FilterChipStyle}" />
+                    <ToggleButton Content="{h:L Key=Mail_FilterImportant}" IsChecked="{x:Bind ViewModel.FilterImportant, Mode=TwoWay}" Style="{StaticResource FilterChipStyle}" />
+                    <ToggleButton Content="{h:L Key=Mail_FilterFlagged}" IsChecked="{x:Bind ViewModel.FilterFlagged, Mode=TwoWay}" Style="{StaticResource FilterChipStyle}" />
+                </StackPanel>
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <!--  The folder, or what is searched for with the filters on and the number of results.  -->
+                    <TextBlock VerticalAlignment="Center" Style="{StaticResource SubtitleTextBlockStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap">
+                        <Run Text="{x:Bind ViewModel.ListTitle, Mode=OneWay}" />
+                        <Run
+                            FontSize="15"
+                            FontWeight="Normal"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="{x:Bind ViewModel.ListTitleDetail, Mode=OneWay}" />
+                    </TextBlock>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
                         <ProgressRing Width="16" Height="16" IsActive="{x:Bind ViewModel.IsLoadingList, Mode=OneWay}" />
                         <!--  Check boxes on the rows, for picking several messages without Ctrl or Shift (mouse, touch).  -->
                         <ToggleButton
@@ -187,11 +218,21 @@
                             Padding="8,4"
                             AutomationProperties.Name="{h:L Key=Mail_ConversationView}"
                             IsChecked="{x:Bind ViewModel.IsConversationView, Mode=TwoWay}"
-                            ToolTipService.ToolTip="{h:L Key=Mail_ConversationView}">
+                            ToolTipService.ToolTip="{h:L Key=Mail_ConversationView}"
+                            Visibility="{x:Bind ViewModel.ShowConversationToggle, Mode=OneWay}">
                             <FontIcon Glyph="&#xE8F2;" FontSize="14" />
                         </ToggleButton>
                     </StackPanel>
                 </Grid>
+                <!--  While searching: the open folder or all of them (the choice is kept).  -->
+                <toolkit:Segmented
+                    HorizontalAlignment="Left"
+                    AutomationProperties.Name="{h:L Key=Mail_SearchScope}"
+                    SelectedIndex="{x:Bind ViewModel.SearchScopeIndex, Mode=TwoWay}"
+                    Visibility="{x:Bind ViewModel.IsSearchActive, Mode=OneWay}">
+                    <toolkit:SegmentedItem Content="{x:Bind ViewModel.SelectedFolder.DisplayName, Mode=OneWay}" />
+                    <toolkit:SegmentedItem Content="{h:L Key=Mail_AllFolders}" />
+                </toolkit:Segmented>
             </StackPanel>
 
             <InfoBar
@@ -377,7 +418,9 @@
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
+                                    <!--  Sender, subject and preview mark the words searched for (OnMessageContainerContentChanging).  -->
                                     <TextBlock
+                                        x:Name="SenderText"
                                         Text="{x:Bind Sender, Mode=OneWay}"
                                         FontWeight="{x:Bind h:Ui.BoldIf(IsUnread), Mode=OneWay}"
                                         TextTrimming="CharacterEllipsis" />
@@ -421,16 +464,35 @@
                                         Visibility="{x:Bind h:Ui.VisibleIfNot(IsExpanded), Mode=OneWay}" />
                                 </Grid>
                                 <TextBlock
+                                    x:Name="SubjectText"
                                     Text="{x:Bind Subject, Mode=OneWay}"
                                     FontWeight="{x:Bind h:Ui.BoldIf(IsUnread), Mode=OneWay}"
                                     TextTrimming="CharacterEllipsis"
                                     Visibility="{x:Bind ShowSubject}" />
                                 <!--
-                                    The area is shown in OnMessageContainerContentChanging: not in the compact list. The text
-                                    goes on an opened conversation's row (its first message, right under it, has the same).
+                                    The area is shown in OnMessageContainerContentChanging: not in the compact list (except for a
+                                    search result's folder). The text goes on an opened conversation's row (its first message,
+                                    right under it, has the same). A result of a search in all folders starts with its folder.
                                 -->
-                                <Border x:Name="PreviewArea">
+                                <Grid x:Name="PreviewArea" ColumnSpacing="6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border
+                                        Padding="6,0,7,1"
+                                        VerticalAlignment="Center"
+                                        Background="{ThemeResource ControlAltFillColorTertiaryBrush}"
+                                        CornerRadius="8"
+                                        Visibility="{x:Bind HasResultFolder}">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <FontIcon VerticalAlignment="Center" Glyph="{x:Bind ResultFolderGlyph}" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            <TextBlock Text="{x:Bind ResultFolderName}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                    </Border>
                                     <TextBlock
+                                        x:Name="PreviewText"
+                                        Grid.Column="1"
                                         Text="{x:Bind Preview, Mode=OneWay}"
                                         MaxLines="1"
                                         Style="{StaticResource CaptionTextBlockStyle}"
@@ -438,7 +500,7 @@
                                         TextTrimming="CharacterEllipsis"
                                         TextWrapping="NoWrap"
                                         Visibility="{x:Bind h:Ui.VisibleIfNot(IsExpanded), Mode=OneWay}" />
-                                </Border>
+                                </Grid>
                             </StackPanel>
                         </Grid>
                     </DataTemplate>
@@ -453,12 +515,37 @@
                 </ListView.Footer>
             </ListView>
 
-            <TextBlock
-                Grid.Row="3"
-                Margin="16,8"
-                Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
-                Style="{StaticResource CaptionTextBlockStyle}"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <StackPanel Grid.Row="3">
+                <!--  After a move or delete, for a few seconds: what was done, and Undo (also Ctrl+Z).  -->
+                <Grid
+                    Margin="12,8,12,0"
+                    Padding="12,6,6,6"
+                    Background="{ThemeResource LayerOnAcrylicFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    ColumnSpacing="10"
+                    CornerRadius="6"
+                    Visibility="{x:Bind ViewModel.HasUndo, Mode=OneWay}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon VerticalAlignment="Center" Glyph="&#xE73E;" FontSize="14" Foreground="{ThemeResource SystemFillColorSuccessBrush}" />
+                    <TextBlock
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Text="{x:Bind ViewModel.UndoText, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis"
+                        AutomationProperties.LiveSetting="Polite" />
+                    <Button Grid.Column="2" Content="{h:L Key=Mail_Undo}" Command="{x:Bind ViewModel.UndoCommand}" />
+                </Grid>
+                <TextBlock
+                    Margin="16,8"
+                    Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
         </Grid>
 
         <!--  Reading pane  -->
@@ -503,7 +590,7 @@
                 </AppBarButton>
                 <AppBarButton Icon="MoveToFolder" Label="{h:L Key=Mail_Move}" Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
                     <AppBarButton.Flyout>
-                        <MenuFlyout Opening="OnMoveFlyoutOpening" />
+                        <Flyout Opening="OnMoveFlyoutOpening" Opened="OnMoveFlyoutOpened" FlyoutPresenterStyle="{StaticResource FolderPickerPresenterStyle}" />
                     </AppBarButton.Flyout>
                     <AppBarButton.KeyboardAccelerators>
                         <KeyboardAccelerator Key="V" Modifiers="Control,Shift" />
@@ -565,7 +652,7 @@
                             <TextBlock Text="{h:L Key=Mail_Move}" />
                         </StackPanel>
                         <DropDownButton.Flyout>
-                            <MenuFlyout Opening="OnMoveFlyoutOpening" />
+                            <Flyout Opening="OnMoveFlyoutOpening" Opened="OnMoveFlyoutOpened" FlyoutPresenterStyle="{StaticResource FolderPickerPresenterStyle}" />
                         </DropDownButton.Flyout>
                     </DropDownButton>
                     <Button Command="{x:Bind ViewModel.DeleteCommand}">

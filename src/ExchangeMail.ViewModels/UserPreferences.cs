@@ -81,6 +81,15 @@ public sealed partial class UserPreferences : ObservableObject
     /// <summary>The message list groups mail by conversation.</summary>
     [ObservableProperty] private bool _conversationView;
 
+    /// <summary>A mail search looks in all folders rather than the open one (the last choice is kept).</summary>
+    [ObservableProperty] private bool _searchAllFolders;
+
+    /// <summary>
+    /// Folders mail was last moved to (ids, most recent first), offered at the top of Move. Kept on this computer only,
+    /// with the other preferences.
+    /// </summary>
+    [ObservableProperty] private List<string> _recentMoveFolders = [];
+
     /// <summary>Quiet hours: no new mail notification between <see cref="QuietStart"/> and <see cref="QuietEnd"/> ("HH:mm").</summary>
     [ObservableProperty] private bool _quietHoursEnabled;
     [ObservableProperty] private string _quietStart = "18:00";

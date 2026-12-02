@@ -75,8 +75,13 @@ public sealed partial class MailPage : Page
         // A stand-in for a message still loading can't be selected or focused (rows are recycled: set it every time).
         container.IsEnabled = !item.IsPlaceholder;
         row.Padding = preferences.CompactMessageList ? new Thickness(0, 4, 0, 4) : new Thickness(0, 8, 0, 8);
+        var showPreview = !preferences.CompactMessageList && item.HasPreview;
         if (row.FindName("PreviewArea") is FrameworkElement preview)
-            preview.Visibility = !preferences.CompactMessageList && item.HasPreview ? Visibility.Visible : Visibility.Collapsed;
+            preview.Visibility = showPreview || item.HasResultFolder ? Visibility.Visible : Visibility.Collapsed;
+        // A search result's folder shows also in the compact list, without the preview.
+        if (row.FindName("PreviewText") is FrameworkElement previewText && item.HasResultFolder)
+            previewText.Visibility = showPreview ? Visibility.Visible : Visibility.Collapsed;
+        MarkSearchedWords(row, item);
         if (row.FindName("PlaceholderAvatar") is FrameworkElement circle)
             circle.Visibility = preferences.ShowSenderPhotos && item.IsPlaceholder ? Visibility.Visible : Visibility.Collapsed;
         if (row.FindName("Avatar") is not PersonPicture avatar) return;
@@ -96,6 +101,34 @@ public sealed partial class MailPage : Page
         photo = await PhotoImages.GetAsync(address, ViewModel.GetPhotoAsync);
         // The row may show another message by now (scrolling recycles rows).
         if (avatar.Tag == item) avatar.ProfilePicture = photo;
+    }
+
+    /// <summary>
+    /// Marks the words searched for in a row's sender, subject and preview with a light yellow (dark yellow in the dark
+    /// theme, with white text: 8:1). Rows are recycled, so the marks are set (or cleared) every time.
+    /// </summary>
+    private void MarkSearchedWords(Grid row, MessageItemViewModel item)
+    {
+        var terms = ViewModel.HighlightTerms;
+        var dark = row.ActualTheme == ElementTheme.Dark;
+        Mark("SenderText", item.Sender);
+        Mark("SubjectText", item.Subject);
+        Mark("PreviewText", item.Preview);
+
+        void Mark(string name, string text)
+        {
+            if (row.FindName(name) is not TextBlock block) return;
+            block.TextHighlighters.Clear();
+            var ranges = SearchQuery.HighlightRanges(text, terms);
+            if (ranges.Count == 0) return;
+            var highlighter = new TextHighlighter
+            {
+                Background = new SolidColorBrush(dark ? Windows.UI.Color.FromArgb(255, 0x5C, 0x4A, 0x00) : Windows.UI.Color.FromArgb(255, 0xFC, 0xE8, 0xA1)),
+                Foreground = new SolidColorBrush(dark ? Microsoft.UI.Colors.White : Windows.UI.Color.FromArgb(255, 0x1B, 0x1B, 0x1B)),
+            };
+            foreach (var (start, length) in ranges) highlighter.Ranges.Add(new TextRange { StartIndex = start, Length = length });
+            block.TextHighlighters.Add(highlighter);
+        }
     }
 
     /// <summary>
@@ -453,23 +486,51 @@ public sealed partial class MailPage : Page
         if (ViewModel.Current is { } current) current.AllowRemoteContent = true;
     }
 
-    /// <summary>Fills a Move menu (toolbar, several selected) with the folders.</summary>
+    /// <summary>Fills a Move flyout (toolbar, several selected) with a fresh folder list for the selection.</summary>
     private void OnMoveFlyoutOpening(object sender, object e)
     {
-        var flyout = (MenuFlyout)sender;
-        flyout.Items.Clear();
-        foreach (var item in MoveItems()) flyout.Items.Add(item);
+        var flyout = (Flyout)sender;
+        flyout.Content = MovePicker(flyout);
     }
 
-    private IEnumerable<MenuFlyoutItem> MoveItems() => ViewModel.Folders
-        .Where(folder => folder != ViewModel.SelectedFolder)
-        .Select(folder => new MenuFlyoutItem
+    private void OnMoveFlyoutOpened(object sender, object e)
+    {
+        if (((Flyout)sender).Content is MoveFolderPicker picker) picker.FocusFilter();
+    }
+
+    /// <summary>
+    /// The folders the selection can go to: all but the open folder (a search in all folders shows mail of any folder,
+    /// so then all of them; mail already in the chosen one stays).
+    /// </summary>
+    private MoveFolderPicker MovePicker(FlyoutBase flyout)
+    {
+        var except = ViewModel.SelectedItems.Any(i => i.HasResultFolder) ? null : ViewModel.SelectedFolder;
+        var picker = new MoveFolderPicker(MoveTargets.All(ViewModel.Folders, except), App.Preferences.RecentMoveFolders);
+        picker.Chosen += (_, folder) =>
         {
-            Text = new string('\u2003', folder.Depth) + folder.DisplayName,
-            Icon = new FontIcon { Glyph = folder.Glyph },
-            Command = ViewModel.MoveToCommand,
-            CommandParameter = folder,
-        });
+            flyout.Hide();
+            if (ViewModel.MoveToCommand.CanExecute(folder)) ViewModel.MoveToCommand.Execute(folder);
+        };
+        return picker;
+    }
+
+    /// <summary>The Move list beside a row (from its context menu).</summary>
+    private void ShowMovePicker(FrameworkElement target)
+    {
+        var flyout = new Flyout { FlyoutPresenterStyle = (Style)Resources["FolderPickerPresenterStyle"], Placement = FlyoutPlacementMode.RightEdgeAlignedTop };
+        var picker = MovePicker(flyout);
+        flyout.Content = picker;
+        flyout.Opened += (_, _) => picker.FocusFilter();
+        flyout.ShowAt(target);
+    }
+
+    /// <summary>Ctrl+Z undoes the last move or delete while it is offered; in a text box it is left to the box.</summary>
+    private void OnUndoAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        if (!ViewModel.HasUndo || FocusManager.GetFocusedElement(XamlRoot) is TextBox or RichEditBox or PasswordBox) return;
+        args.Handled = true;
+        ViewModel.UndoCommand.Execute(null);
+    }
 
     /// <summary>Check boxes on the rows (Multiple) or the usual click, Ctrl and Shift selection (Extended).</summary>
     private void OnSelectModeClick(object sender, RoutedEventArgs e) =>
@@ -487,13 +548,22 @@ public sealed partial class MailPage : Page
         if (ViewModel.RefreshCommand.CanExecute(null)) ViewModel.RefreshCommand.Execute(null);
     }
 
-    /// <summary>Esc leaves the check box mode; otherwise it goes on to whatever else uses it (search suggestions, flyouts).</summary>
+    /// <summary>
+    /// Esc leaves the check box mode, else ends a search; otherwise it goes on to whatever else uses it (flyouts).
+    /// </summary>
     private void OnEscapeAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        if (SelectModeButton.IsChecked != true) return;
-        args.Handled = true;
-        SelectModeButton.IsChecked = false;
-        MessageList.SelectionMode = ListViewSelectionMode.Extended;
+        if (SelectModeButton.IsChecked == true)
+        {
+            args.Handled = true;
+            SelectModeButton.IsChecked = false;
+            MessageList.SelectionMode = ListViewSelectionMode.Extended;
+        }
+        else if (ViewModel.IsSearchActive)
+        {
+            args.Handled = true;
+            ViewModel.ClearSearchCommand.Execute(null);
+        }
     }
 
     /// <summary>
@@ -512,8 +582,10 @@ public sealed partial class MailPage : Page
             MessageList.SelectedItems.Add(row);
         }
 
-        var move = new MenuFlyoutSubItem { Text = Strings.Mail_Move, Icon = new FontIcon { Glyph = "\uE8DE" } };
-        foreach (var item in MoveItems()) move.Items.Add(item);
+        var anchor = MessageList.ContainerFromItem(row) as FrameworkElement ?? source!;
+        var move = new MenuFlyoutItem { Text = Strings.Mail_MoveEllipsis, Icon = new FontIcon { Glyph = "\uE8DE" } };
+        // Once the menu has closed: one light-dismiss flyout opening while another closes can be dismissed with it.
+        move.Click += (_, _) => DispatcherQueue.TryEnqueue(() => ShowMovePicker(anchor));
         var menu = new MenuFlyout
         {
             Items =

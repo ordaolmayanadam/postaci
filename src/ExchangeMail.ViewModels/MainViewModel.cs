@@ -28,6 +28,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         _session = session;
         _isConversationView = session.Preferences.ConversationView;
+        _searchAllFolders = session.Preferences.SearchAllFolders;
         Messages.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(IsListEmpty));
@@ -204,11 +205,9 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private string _searchText = "";
 
+    /// <summary>The words searched for (Enter in the search box); null when not searching for words.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsSearchActive), nameof(EmptyListText), nameof(EmptyListGlyph))]
     private string? _activeQuery;
-
-    public bool IsSearchActive => !string.IsNullOrEmpty(ActiveQuery);
 
     [ObservableProperty]
     private string _statusText = "";
@@ -278,8 +277,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnSelectedFolderChanged(FolderViewModel? value)
     {
-        SearchText = "";
-        ActiveQuery = null;
+        ResetSearch();
         _ = LoadMessagesAsync(reset: true);
     }
 
@@ -314,8 +312,15 @@ public sealed partial class MainViewModel : ObservableObject
                 await LoadConversationsAsync(folder, reset, cts.Token);
                 return;
             }
+            var query = ServerQuery;
+            if (query is not null && SearchAllFolders)
+            {
+                await LoadMergedResultsAsync(reset, query, cts.Token);
+                return;
+            }
+            _merged = null;
 
-            var page = await Client.FindItemsAsync(folder.Id, reset ? 0 : _nextOffset, PageSize, ActiveQuery, cts.Token);
+            var page = await Client.FindItemsAsync(folder.Id, reset ? 0 : _nextOffset, PageSize, query, cts.Token);
             if (cts.IsCancellationRequested) return;
 
             if (reset)
@@ -328,9 +333,9 @@ public sealed partial class MainViewModel : ObservableObject
                 _knownInboxIds ??= page.Items.Select(i => i.ItemId.Id).ToHashSet();
             _nextOffset = page.NextOffset;
             HasMore = !page.IsLastPage;
-            StatusText = IsSearchActive
-                ? Loc.Count(page.TotalCount, Strings.Common_ResultCount_One, Strings.Common_ResultCount)
-                : Loc.Count(page.TotalCount, Strings.Mail_ItemCount_One, Strings.Mail_ItemCount);
+            // While searching the count is in the title.
+            StatusText = IsSearchActive ? "" : Loc.Count(page.TotalCount, Strings.Mail_ItemCount_One, Strings.Mail_ItemCount);
+            SetResultCount(IsSearchActive ? page.TotalCount : null);
         }
         catch (OperationCanceledException)
         {
@@ -689,7 +694,7 @@ public sealed partial class MainViewModel : ObservableObject
 
             var before = item.UnreadItems;
             item.SetRead(isRead);
-            if (SelectedFolder is { } folder) folder.UnreadCount = Math.Max(0, folder.UnreadCount + item.UnreadItems - before);
+            if (FolderOf(item) is { } folder) folder.UnreadCount = Math.Max(0, folder.UnreadCount + item.UnreadItems - before);
         }
         if (isRead) MessagesRead?.Invoke(this, items.SelectMany(i => i.ItemIds).Select(i => i.Id).ToList());
     }
@@ -705,22 +710,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand(CanExecute = nameof(CanLoadMore))]
     private Task LoadMoreAsync() => LoadMessagesAsync(reset: false);
-
-    [RelayCommand]
-    private Task SearchAsync()
-    {
-        ActiveQuery = string.IsNullOrWhiteSpace(SearchText) ? null : SearchText.Trim();
-        return LoadMessagesAsync(reset: true);
-    }
-
-    [RelayCommand]
-    private Task ClearSearchAsync()
-    {
-        SearchText = "";
-        if (!IsSearchActive) return Task.CompletedTask;
-        ActiveQuery = null;
-        return LoadMessagesAsync(reset: true);
-    }
 
     [RelayCommand]
     private void NewMail() => RequestCompose(new ComposeViewModel(_session, ComposeMode.New, null));
@@ -791,38 +780,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     private bool CanActOnSelection() => _selection.Count > 0;
 
-    [RelayCommand(CanExecute = nameof(CanActOnSelection))]
-    private async Task DeleteAsync()
-    {
-        var items = _selection.ToList();
-        if (items.Count == 0) return;
-        var permanent = SelectedFolder?.WellKnown == WellKnownFolder.DeletedItems;
-        if (permanent && ConfirmAsync is not null
-            && !await ConfirmAsync(Strings.Mail_PermanentDeleteTitle,
-                items.Count == 1 ? Strings.Mail_PermanentDeleteQuestion : Loc.Format(Strings.Mail_PermanentDeleteManyQuestion, items.Count)))
-            return;
-
-        var ids = items.SelectMany(i => i.ItemIds).ToList();
-        if (await RemoveFromListAsync(items, () => Client.DeleteItemsAsync(ids, permanent ? DeleteMode.SoftDelete : DeleteMode.MoveToDeletedItems))
-            && !permanent && Folders.FirstOrDefault(f => f.WellKnown == WellKnownFolder.DeletedItems) is { } deleted)
-            deleted.TotalCount += ids.Count;
-    }
-
-    [RelayCommand(CanExecute = nameof(CanActOnSelection))]
-    private Task MoveToAsync(FolderViewModel? target) => target is null ? Task.CompletedTask : MoveAsync(_selection.ToList(), target);
-
-    /// <summary>Moves rows to <paramref name="target"/> (Move menu, or rows dropped on a folder).</summary>
-    public async Task MoveAsync(IReadOnlyList<MessageItemViewModel> items, FolderViewModel target)
-    {
-        if (items.Count == 0 || target == SelectedFolder) return;
-        var ids = items.SelectMany(i => i.ItemIds).ToList();
-        var unread = items.Sum(i => i.UnreadItems);
-        if (await RemoveFromListAsync(items, () => Client.MoveItemsAsync(ids, target.Id)))
-        {
-            target.UnreadCount += unread;
-            target.TotalCount += ids.Count;
-        }
-    }
 
     /// <summary>Marks the selection read, or unread when all of it is read already.</summary>
     [RelayCommand(CanExecute = nameof(CanActOnSelection))]
@@ -980,7 +937,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (item.IsExpanded) Collapse(item); // its messages leave with it
             if (!Messages.Remove(item)) continue;
-            if (SelectedFolder is { } folder) folder.UnreadCount = Math.Max(0, folder.UnreadCount - item.UnreadItems);
+            if (FolderOf(item) is { } folder) folder.UnreadCount = Math.Max(0, folder.UnreadCount - item.UnreadItems);
             _nextOffset = Math.Max(0, _nextOffset - 1);
         }
         // Keep working down the list: select what moved into the first removed row's place.

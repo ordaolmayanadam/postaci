@@ -128,7 +128,7 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
             return Page(contacts.Skip(offset).Take(size).Select(ContactElement), contacts.Count, offset);
         }
 
-        var messages = Mailbox.Messages.Where(m => m.FolderId == Id(parent) && Matches(query, m.Subject, m.From.Name, m.Preview))
+        var messages = Mailbox.Messages.Where(m => m.FolderId == Id(parent) && MessageMatches(query, m))
             .OrderByDescending(m => m.Received).ToList();
         return Page(messages.Skip(offset).Take(size).Select(m => MessageElement(m, withBody: false)), messages.Count, offset);
 
@@ -718,6 +718,29 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
 
     private static bool Matches(string? query, params string[] fields) =>
         string.IsNullOrEmpty(query) || fields.Any(f => f.Contains(query, StringComparison.CurrentCultureIgnoreCase));
+
+    /// <summary>
+    /// A small part of AQS, enough for the demo: every word must be in the subject, sender or text, and the property
+    /// terms Postacı's quick filters send (isread, hasattachment, importance, isflagged) must hold.
+    /// </summary>
+    private static bool MessageMatches(string? query, DemoMessage m)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return true;
+        foreach (var term in query.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var ok = term.ToLowerInvariant() switch
+            {
+                "isread:false" => !m.IsRead,
+                "isread:true" => m.IsRead,
+                "hasattachment:true" or "hasattachment:yes" => m.Attachments.Count > 0,
+                "importance:high" => m.Importance == "High",
+                "isflagged:true" => false, // no flags in the demo mailbox
+                _ => Matches(term.Trim('"'), m.Subject, m.From.Name, m.Preview),
+            };
+            if (!ok) return false;
+        }
+        return true;
+    }
 
     private static XElement Response(XElement op, IEnumerable<XElement> messages) =>
         M(op.Name.LocalName + "Response", M("ResponseMessages", messages));

@@ -285,13 +285,25 @@ public sealed partial class EwsClient : IDisposable
         foreach (var m in ResponseMessages(await ExecuteAsync(request, ct))) OkUnlessGone(m);
     }
 
-    /// <summary>Moves items; ones that already left their folder in another client are not an error.</summary>
-    public async Task MoveItemsAsync(IEnumerable<EwsItemId> ids, string targetFolderId, CancellationToken ct = default)
+    /// <summary>
+    /// Moves items; ones that already left their folder in another client are not an error. Returns the ids the items
+    /// have in <paramref name="targetFolderId"/> (a move gives an item a new id), in request order: null for an item
+    /// that was gone, or when the server does not say.
+    /// </summary>
+    public async Task<IReadOnlyList<EwsItemId?>> MoveItemsAsync(IEnumerable<EwsItemId> ids, string targetFolderId, CancellationToken ct = default)
     {
         var request = M("MoveItem",
             M("ToFolderId", FolderIdElement(targetFolderId)),
             M("ItemIds", ids.Select(id => ItemIdElement(id with { ChangeKey = null }))));
-        foreach (var m in ResponseMessages(await ExecuteAsync(request, ct))) OkUnlessGone(m);
+        var moved = new List<EwsItemId?>();
+        foreach (var m in ResponseMessages(await ExecuteAsync(request, ct)))
+        {
+            OkUnlessGone(m);
+            moved.Add(m.Element(MNs + "Items")?.Elements().FirstOrDefault()?.Element(TNs + "ItemId") is { } id
+                ? new EwsItemId((string)id.Attribute("Id")!, (string?)id.Attribute("ChangeKey"))
+                : null);
+        }
+        return moved;
     }
 
     /// <summary>

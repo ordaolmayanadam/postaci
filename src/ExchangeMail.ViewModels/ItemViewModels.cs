@@ -79,6 +79,15 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
     /// <summary>Every item the row covers in the current folder; actions (delete, move, read) apply to all of them.</summary>
     public IReadOnlyList<EwsItemId> ItemIds => Conversation?.ItemIds ?? [Id];
 
+    /// <summary>
+    /// The folder a result of a search in all folders is in (shown on its row); null for rows of the open folder.
+    /// </summary>
+    public FolderViewModel? ResultFolder { get; init; }
+
+    public bool HasResultFolder => ResultFolder is not null;
+    public string ResultFolderName => ResultFolder?.DisplayName ?? "";
+    public string ResultFolderGlyph => ResultFolder?.Glyph ?? "";
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsUnread), nameof(CountStyle), nameof(CountTextStyle))]
     private bool _isRead = summary.IsRead;
@@ -236,7 +245,8 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
         HasCount ? Loc.Count(MessageCount, Strings.A11y_MessageCount_One, Strings.A11y_MessageCount) : null,
         IsMeeting ? Strings.A11y_MeetingInvitation : null,
         HasAttachments ? Strings.A11y_HasAttachments : null,
-        IsHighImportance ? Strings.A11y_HighImportance : null);
+        IsHighImportance ? Strings.A11y_HighImportance : null,
+        ResultFolder is { } folder ? Loc.Format(Strings.A11y_InFolder, folder.DisplayName) : null);
 
     public override string ToString() => AccessibleName;
 }

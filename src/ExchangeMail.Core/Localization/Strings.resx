@@ -10,6 +10,9 @@
   <data name="A11y_HighImportance" xml:space="preserve">
     <value>önemli</value>
   </data>
+  <data name="A11y_InFolder" xml:space="preserve">
+    <value>{0} klasöründe</value>
+  </data>
   <data name="A11y_MeetingInvitation" xml:space="preserve">
     <value>toplantı daveti</value>
   </data>
@@ -874,14 +877,14 @@
   <data name="Login_UseWindows" xml:space="preserve">
     <value>Windows oturumumu kullan (tek oturum açma)</value>
   </data>
+  <data name="Mail_AllFolders" xml:space="preserve">
+    <value>Tüm klasörler</value>
+  </data>
   <data name="Mail_AttachmentSaveFailed" xml:space="preserve">
     <value>Ek kaydedilemedi: {0}</value>
   </data>
   <data name="Mail_CcLabel" xml:space="preserve">
     <value>Bilgi:</value>
-  </data>
-  <data name="Mail_ClearSearch" xml:space="preserve">
-    <value>Aramayı temizle</value>
   </data>
   <data name="Mail_ClickToSave" xml:space="preserve">
     <value>Kaydetmek için tıklayın</value>
@@ -906,6 +909,21 @@
   </data>
   <data name="Mail_FileTypeFormat" xml:space="preserve">
     <value>{0} dosyası</value>
+  </data>
+  <data name="Mail_FilterAttachments" xml:space="preserve">
+    <value>Ekli</value>
+  </data>
+  <data name="Mail_FilterFlagged" xml:space="preserve">
+    <value>Bayraklı</value>
+  </data>
+  <data name="Mail_FilterImportant" xml:space="preserve">
+    <value>Önemli</value>
+  </data>
+  <data name="Mail_FilterUnread" xml:space="preserve">
+    <value>Okunmamış</value>
+  </data>
+  <data name="Mail_Filters" xml:space="preserve">
+    <value>Hızlı süzgeçler</value>
   </data>
   <data name="Mail_FoldersLoadFailed" xml:space="preserve">
     <value>Klasörler yüklenemedi: {0}</value>
@@ -958,6 +976,18 @@
   <data name="Mail_Move" xml:space="preserve">
     <value>Taşı</value>
   </data>
+  <data name="Mail_MoveEllipsis" xml:space="preserve">
+    <value>Taşı…</value>
+  </data>
+  <data name="Mail_MoveNoMatch" xml:space="preserve">
+    <value>Eşleşen klasör yok</value>
+  </data>
+  <data name="Mail_MoveRecent" xml:space="preserve">
+    <value>Son kullanılanlar</value>
+  </data>
+  <data name="Mail_MoveSearchPlaceholder" xml:space="preserve">
+    <value>Klasör ara</value>
+  </data>
   <data name="Mail_MoveToFolder" xml:space="preserve">
     <value>{0} klasörüne taşı</value>
   </data>
@@ -1001,7 +1031,13 @@
     <value>Kaydedildi: {0}</value>
   </data>
   <data name="Mail_SearchPlaceholder" xml:space="preserve">
-    <value>Ara (ör. rapor, from:ali, hasattachment:yes)</value>
+    <value>Ara: sözcük, kişi ya da konu</value>
+  </data>
+  <data name="Mail_SearchScope" xml:space="preserve">
+    <value>Nerede aransın</value>
+  </data>
+  <data name="Mail_SearchTip" xml:space="preserve">
+    <value>Örnek: rapor · from:ali · subject:bütçe · hasattachment:yes</value>
   </data>
   <data name="Mail_SelectItem" xml:space="preserve">
     <value>Okumak için bir öğe seçin</value>
@@ -1038,6 +1074,21 @@
   </data>
   <data name="Mail_ToLabel" xml:space="preserve">
     <value>Kime:</value>
+  </data>
+  <data name="Mail_Undo" xml:space="preserve">
+    <value>Geri al</value>
+  </data>
+  <data name="Mail_UndoDeleted" xml:space="preserve">
+    <value>“{0}” silindi</value>
+  </data>
+  <data name="Mail_UndoDeletedMany" xml:space="preserve">
+    <value>{0} ileti silindi</value>
+  </data>
+  <data name="Mail_UndoMoved" xml:space="preserve">
+    <value>“{0}”, {1} klasörüne taşındı</value>
+  </data>
+  <data name="Mail_UndoMovedMany" xml:space="preserve">
+    <value>{0} ileti {1} klasörüne taşındı</value>
   </data>
   <data name="Mail_WebViewFailed" xml:space="preserve">
     <value>WebView2 başlatılamadı (Microsoft Edge WebView2 Runtime kurulu mu?): {0}</value>
