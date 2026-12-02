@@ -268,6 +268,9 @@
   <data name="Calendar_OrganizerFormat" xml:space="preserve">
     <value>Düzenleyen: {0}</value>
   </data>
+  <data name="Calendar_OrganizerRole" xml:space="preserve">
+    <value>düzenleyen</value>
+  </data>
   <data name="Calendar_Previous" xml:space="preserve">
     <value>Önceki</value>
   </data>
@@ -324,6 +327,12 @@
   </data>
   <data name="Calendar_WholeSeries" xml:space="preserve">
     <value>Tüm seri</value>
+  </data>
+  <data name="Calendar_YouRole" xml:space="preserve">
+    <value>siz</value>
+  </data>
+  <data name="Calendar_YourResponse" xml:space="preserve">
+    <value>Yanıtınız:</value>
   </data>
   <data name="Common_Cancel" xml:space="preserve">
     <value>İptal</value>
@@ -780,6 +789,27 @@
   </data>
   <data name="FreeBusy_Free" xml:space="preserve">
     <value>Boş</value>
+  </data>
+  <data name="Invite_Accepted" xml:space="preserve">
+    <value>Kabul ettiniz, takviminizde</value>
+  </data>
+  <data name="Invite_AnsweredTentative" xml:space="preserve">
+    <value>Belki dediniz, takviminizde</value>
+  </data>
+  <data name="Invite_ChangeResponse" xml:space="preserve">
+    <value>Yanıtı değiştir</value>
+  </data>
+  <data name="Invite_Conflict" xml:space="preserve">
+    <value>Çakışıyor:</value>
+  </data>
+  <data name="Invite_ConflictMore" xml:space="preserve">
+    <value>ve {0} etkinlik daha</value>
+  </data>
+  <data name="Invite_Free" xml:space="preserve">
+    <value>Bu saatte takviminiz boş</value>
+  </data>
+  <data name="Invite_ShowInCalendar" xml:space="preserve">
+    <value>Takvimde göster</value>
   </data>
   <data name="Login_Advanced" xml:space="preserve">
     <value>Gelişmiş</value>

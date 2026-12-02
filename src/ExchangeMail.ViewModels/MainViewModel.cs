@@ -139,8 +139,40 @@ public sealed partial class MainViewModel : ObservableObject
     private MessageDetailViewModel? _current;
 
     /// <summary>The open message is a meeting invitation that can be accepted or declined.</summary>
-    public bool IsMeetingRequest => Current is not null
-        && (Current.Detail.ItemClass ?? SelectedMessage?.Summary.ItemClass)?.StartsWith("IPM.Schedule.Meeting.Request", StringComparison.OrdinalIgnoreCase) == true;
+    public bool IsMeetingRequest => Current is not null && IsInvitation(Current.Detail.ItemClass ?? SelectedMessage?.Summary.ItemClass);
+
+    private static bool IsInvitation(string? itemClass) =>
+        itemClass?.StartsWith("IPM.Schedule.Meeting.Request", StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>
+    /// The open invitation's meeting (when, where, whether the time is free, the answer given), or null: no invitation
+    /// open, or its meeting could not be read (the band then offers the answers alone).
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasInvitation))]
+    private MeetingInvitationViewModel? _invitation;
+
+    public bool HasInvitation => Invitation is not null;
+
+    partial void OnCurrentChanged(MessageDetailViewModel? value)
+    {
+        if (value is null) Invitation = null;
+    }
+
+    private async Task<MeetingInvitationViewModel?> InvitationAsync(EwsItemId id, CancellationToken ct)
+    {
+        try
+        {
+            if (await Client.GetMeetingInvitationAsync(id, ct) is not { } meeting) return null;
+            var calendar = await Client.FindAppointmentsAsync(meeting.Start, meeting.End, ct);
+            return new MeetingInvitationViewModel(meeting, calendar);
+        }
+        catch (EwsException ex)
+        {
+            Diagnostics.Log("Reading a meeting invitation's meeting", ex);
+            return null;
+        }
+    }
 
     public bool HasCurrent => Current is not null;
     public bool ShowPlaceholder => Current is null && !IsLoadingMessage;
@@ -581,9 +613,15 @@ public sealed partial class MainViewModel : ObservableObject
                 await TryMarkReadAsync(item, ct);
 
             var (id, thread) = await ResolveConversationAsync(item, ct);
+            // An invitation's meeting is read alongside the message when the row already says it is one.
+            var invitation = IsInvitation(item.Summary.ItemClass) ? InvitationAsync(id, ct) : null;
             var detail = new MessageDetailViewModel(await Client.GetItemAsync(id, ct), preferences.AlwaysShowRemoteImages || showImages, thread);
             await detail.LoadInlineImagesAsync(Client, ct);
+            if (invitation is null && IsInvitation(detail.Detail.ItemClass)) invitation = InvitationAsync(id, ct);
+            var meeting = invitation is null ? null : await invitation;
             if (ct.IsCancellationRequested) return;
+            // Before the message, so its band shows complete rather than filling in.
+            Invitation = meeting;
             Current = detail;
 
             if (!item.IsRead && preferences.MarkAsRead == MarkAsReadMode.AfterDelay)

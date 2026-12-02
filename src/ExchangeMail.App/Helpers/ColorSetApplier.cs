@@ -71,11 +71,12 @@ internal static class ColorSetApplier
         }
         Set("ImportanceBrush", values.Importance);
         Set("NowLineBrush", values.NowLine);
-        // The message list's invitation mark and conversation counts in the busy color of the week view's events: an
-        // icon needs 3:1 against the page, a count's small text 4.5:1. A read conversation's count is that text on the
-        // color itself, faint; an unread one's is filled with the readable color, in white or black on it.
+        // The message list's invitation mark, unread dots and conversation counts in the busy color of the week view's
+        // events, readable at 4.5:1 against the page. (The icon took 3:1 once: met against the darkest page, it fell to
+        // 2:1 on the lighter rows of the dark list.) A read conversation's count is that text on the color itself,
+        // faint; an unread one's is filled with the readable color, in white or black on it.
         var readable = ColorMath.ReadableOnPage(values.StatusBusy, dark, 4.5);
-        Set("MeetingIconBrush", ColorMath.ReadableOnPage(values.StatusBusy, dark, 3));
+        Set("MeetingIconBrush", readable);
         Set("UnreadCountTextBrush", readable);
         Set("UnreadCountFillBrush", values.StatusBusy);
         Set("UnreadCountSolidBrush", readable);
