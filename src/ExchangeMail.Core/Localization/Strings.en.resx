@@ -1168,14 +1168,29 @@
   <data name="Reminder_Join" xml:space="preserve">
     <value>Join</value>
   </data>
+  <data name="Reminder_Now" xml:space="preserve">
+    <value>Now</value>
+  </data>
   <data name="Reminder_Snooze" xml:space="preserve">
     <value>Snooze</value>
+  </data>
+  <data name="Reminder_SnoozeAtStart" xml:space="preserve">
+    <value>When it starts</value>
+  </data>
+  <data name="Reminder_SnoozeBefore" xml:space="preserve">
+    <value>{0} min before it starts</value>
   </data>
   <data name="Reminder_SnoozeHour" xml:space="preserve">
     <value>1 hour</value>
   </data>
   <data name="Reminder_SnoozeMinutes" xml:space="preserve">
     <value>{0} minutes</value>
+  </data>
+  <data name="Reminder_StartedAgo" xml:space="preserve">
+    <value>Started {0} ago</value>
+  </data>
+  <data name="Reminder_StartsIn" xml:space="preserve">
+    <value>In {0}</value>
   </data>
   <data name="Response_Accepted" xml:space="preserve">
     <value>Accepted</value>

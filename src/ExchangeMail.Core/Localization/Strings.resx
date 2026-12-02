@@ -1168,14 +1168,29 @@
   <data name="Reminder_Join" xml:space="preserve">
     <value>Katıl</value>
   </data>
+  <data name="Reminder_Now" xml:space="preserve">
+    <value>Şimdi</value>
+  </data>
   <data name="Reminder_Snooze" xml:space="preserve">
     <value>Ertele</value>
+  </data>
+  <data name="Reminder_SnoozeAtStart" xml:space="preserve">
+    <value>Başladığında</value>
+  </data>
+  <data name="Reminder_SnoozeBefore" xml:space="preserve">
+    <value>Başlamasına {0} dk kala</value>
   </data>
   <data name="Reminder_SnoozeHour" xml:space="preserve">
     <value>1 saat</value>
   </data>
   <data name="Reminder_SnoozeMinutes" xml:space="preserve">
     <value>{0} dakika</value>
+  </data>
+  <data name="Reminder_StartedAgo" xml:space="preserve">
+    <value>{0} önce başladı</value>
+  </data>
+  <data name="Reminder_StartsIn" xml:space="preserve">
+    <value>{0} sonra</value>
   </data>
   <data name="Response_Accepted" xml:space="preserve">
     <value>Kabul edildi</value>

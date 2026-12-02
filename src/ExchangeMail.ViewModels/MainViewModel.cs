@@ -882,6 +882,54 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
+    /// An answer on a meeting invitation's notification: sent as from the reading pane. Exchange then files the
+    /// invitation in Deleted Items, so a row showing just it leaves the list; the next poll brings the rest.
+    /// </summary>
+    public async Task RespondFromNotificationAsync(string itemId, MeetingResponse response)
+    {
+        var row = Messages.FirstOrDefault(m => m.Conversation is null && m.Id.Id == itemId);
+        try
+        {
+            if (row is not null)
+            {
+                if (!await RemoveFromListAsync([row], () => Client.RespondToMeetingAsync(row.Id, response), reselect: _selection.Contains(row)))
+                    return;
+            }
+            else await Client.RespondToMeetingAsync(new EwsItemId(itemId, null), response);
+        }
+        catch (EwsException ex)
+        {
+            Diagnostics.Log("Answering an invitation from its notification", ex);
+            return;
+        }
+        StatusText = response switch
+        {
+            MeetingResponse.Accept => Strings.Meeting_Accepted,
+            MeetingResponse.Tentative => Strings.Meeting_TentativeSent,
+            _ => Strings.Meeting_Declined,
+        };
+        await BackgroundRefreshAsync();
+    }
+
+    /// <summary>
+    /// The meeting of a newly arrived invitation, for its notification, if Exchange tells within two seconds; the
+    /// notification never waits longer (it then shows as other new mail does).
+    /// </summary>
+    public async Task<MeetingInvitation?> InvitationForNotificationAsync(MailSummary mail)
+    {
+        if (!IsInvitation(mail.ItemClass)) return null;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        try
+        {
+            return await Client.GetMeetingInvitationAsync(mail.ItemId, timeout.Token);
+        }
+        catch (Exception ex) when (ex is EwsException or OperationCanceledException or HttpRequestException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Delete on a message's new mail notification: moves it to Deleted Items. Its row leaves the list; the
     /// selection only moves on if that row was selected.
     /// </summary>

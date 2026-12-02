@@ -103,8 +103,10 @@ public sealed partial class ShellPage : Page
         App.Notifications.CalendarRequested += OnCalendarRequested;
         App.Notifications.PrepareRequested += OnPrepareRequested;
         App.Notifications.MailActionRequested += OnMailAction;
+        App.Notifications.InviteActionRequested += OnInviteAction;
         if (App.Notifications.TryTakeLaunchReminderAction(out var launchReminder)) OnReminderAction(this, launchReminder!);
         if (App.Notifications.TryTakeLaunchMailAction(out var launchMail)) OnMailAction(this, launchMail!);
+        if (App.Notifications.TryTakeLaunchInviteAction(out var launchInvite)) OnInviteAction(this, launchInvite!);
         _ = _reminders.RunAsync(_watchCts.Token);
 
         Nav.SelectedItem = MailItem;
@@ -120,6 +122,18 @@ public sealed partial class ShellPage : Page
         catch (Exception ex) when (ex is HttpRequestException or IOException)
         {
             Diagnostics.Log("New mail notification action", ex);
+        }
+    }
+
+    private async void OnInviteAction(object? sender, Services.InviteAction action)
+    {
+        try
+        {
+            await Mail.RespondFromNotificationAsync(action.Id, action.Response);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException)
+        {
+            Diagnostics.Log("Invitation notification action", ex);
         }
     }
 
@@ -179,6 +193,7 @@ public sealed partial class ShellPage : Page
         App.Notifications.CalendarRequested -= OnCalendarRequested;
         App.Notifications.PrepareRequested -= OnPrepareRequested;
         App.Notifications.MailActionRequested -= OnMailAction;
+        App.Notifications.InviteActionRequested -= OnInviteAction;
         App.Notifications.SetBadge(0);
         App.MainWindow.SetUnreadCount(0);
         if (Current == this) Current = null;
@@ -198,7 +213,10 @@ public sealed partial class ShellPage : Page
         var quiet = QuietHours.IsQuiet(preferences, now, busy);
         var shown = QuietHours.ToNotify(items, quiet, preferences.NotifyHighImportance);
         Diagnostics.Log($"New mail in the inbox: {items.Count}, notification for {shown.Count}{(quiet ? " (quiet hours)" : "")}");
-        if (shown.Count > 0) App.Notifications.ShowNewMail(shown);
+        if (shown.Count == 0) return;
+        // A single invitation says when and where its meeting is, and can be answered from the notification.
+        var invitation = shown.Count == 1 ? await Mail.InvitationForNotificationAsync(shown[0]) : null;
+        App.Notifications.ShowNewMail(shown, invitation);
     }
 
     // Whether the calendar shows the user busy now, asked at most every 5 minutes; null when it could not be asked.
