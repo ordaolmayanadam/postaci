@@ -120,6 +120,10 @@ public sealed class MailSession(EwsClient client, AccountSettings account, UserP
     /// <summary>Shared, live preferences; the settings page edits this instance.</summary>
     public UserPreferences Preferences { get; } = preferences ?? new UserPreferences();
 
+    /// <summary>Directory photos, looked up once per session for every page.</summary>
+    public DirectoryPhotos Photos => _photos ??= new DirectoryPhotos(Client);
+    private DirectoryPhotos? _photos;
+
     public void Dispose() => Client.Dispose();
 
     private static EwsClient WithAnchor(EwsClient client, AccountSettings account)

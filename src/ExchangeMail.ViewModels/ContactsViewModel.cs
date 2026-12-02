@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ExchangeMail.Core.Ews;
@@ -18,14 +19,69 @@ public sealed partial class ContactsViewModel : ObservableObject
     public ContactsViewModel(MailSession session)
     {
         _session = session;
-        Contacts.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsEmpty));
+        Contacts.CollectionChanged += (_, e) =>
+        {
+            OnPropertyChanged(nameof(IsEmpty));
+            UpdateGroups(e);
+        };
     }
 
     /// <summary>For the directory details of the selected contact (see PersonCardViewModel).</summary>
     public Core.Ews.EwsClient Client => _session.Client;
     public string AccountEmail => _session.Account.Email;
 
+    /// <summary>A person's company directory photo, or null; looked up once per session (shared with the message list).</summary>
+    public Task<byte[]?> GetPhotoAsync(string? address) => _session.Photos.GetAsync(address);
+
+    /// <summary>Whether the list shows the directory photos (the message list's setting).</summary>
+    public bool ShowPhotos => _session.Preferences.ShowSenderPhotos;
+
     public ObservableCollection<ContactItemViewModel> Contacts { get; } = [];
+
+    /// <summary>
+    /// <see cref="Contacts"/> as the list shows them: your contacts under their first letters (as in Windows' People),
+    /// search results and the directory in one group without a heading.
+    /// </summary>
+    public ObservableCollection<ContactGroup> Groups { get; } = [];
+
+    // Set as a list loads: whether its contacts go under letters.
+    private bool _byLetter = true;
+
+    private string GroupKey(ContactItemViewModel c) => _byLetter ? c.Letter : "";
+
+    private void UpdateGroups(NotifyCollectionChangedEventArgs e)
+    {
+        if (e.Action is NotifyCollectionChangedAction.Reset or NotifyCollectionChangedAction.Move)
+        {
+            Groups.Clear();
+            foreach (var c in Contacts) Place(c);
+            return;
+        }
+        foreach (var c in e.OldItems?.OfType<ContactItemViewModel>() ?? [])
+        {
+            if (Groups.FirstOrDefault(g => g.Contains(c)) is not { } group) continue;
+            group.Remove(c);
+            if (group.Count == 0) Groups.Remove(group);
+        }
+        foreach (var c in e.NewItems?.OfType<ContactItemViewModel>() ?? []) Place(c);
+    }
+
+    /// <summary>Puts a contact in its group, in the list's order; a new group goes in alphabetical order.</summary>
+    private void Place(ContactItemViewModel contact)
+    {
+        var key = GroupKey(contact);
+        var group = Groups.FirstOrDefault(g => g.Key == key);
+        if (group is null)
+        {
+            group = new ContactGroup(key);
+            var at = 0;
+            while (at < Groups.Count && string.Compare(Groups[at].Key, key, StringComparison.CurrentCultureIgnoreCase) < 0) at++;
+            Groups.Insert(at, group);
+        }
+        var index = Contacts.IndexOf(contact);
+        var before = Contacts.Take(Math.Max(index, 0)).Count(c => GroupKey(c) == key && group.Contains(c));
+        group.Insert(Math.Min(before, group.Count), contact);
+    }
 
     /// <summary>0 = personal Contacts folder, 1 = company directory (GAL).</summary>
     [ObservableProperty]
@@ -105,7 +161,15 @@ public sealed partial class ContactsViewModel : ObservableObject
             Selected = listed;
             return;
         }
-        SearchText = person.Address;
+        _settingSearch = true;
+        try
+        {
+            SearchText = person.Address; // looked up below, not as typed
+        }
+        finally
+        {
+            _settingSearch = false;
+        }
         _switchingSource = true;
         try
         {
@@ -119,14 +183,54 @@ public sealed partial class ContactsViewModel : ObservableObject
         Selected = Contacts.FirstOrDefault(Same) ?? Contacts.FirstOrDefault();
     }
 
-    partial void OnSearchTextChanged(string value) => OnPropertyChanged(nameof(EmptyText));
+    // Set while code, not typing, changes the search text.
+    private bool _settingSearch;
+    private CancellationTokenSource? _typingCts;
+
+    /// <summary>How long typing in the directory search must pause before it searches.</summary>
+    public TimeSpan TypingPause { get; set; } = TimeSpan.FromMilliseconds(400);
+
+    /// <summary>The fewest letters the directory is searched for as you type (Enter searches for fewer too).</summary>
+    public const int MinTypedLetters = 3;
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(EmptyText));
+        if (!IsDirectory || _settingSearch) return;
+        // The directory is searched as you type, once the typing pauses; an emptied box empties the list.
+        _typingCts?.Cancel();
+        var cts = _typingCts = new CancellationTokenSource();
+        _ = SearchWhenTypingPausesAsync(value.Trim(), cts.Token);
+    }
+
+    private async Task SearchWhenTypingPausesAsync(string text, CancellationToken ct)
+    {
+        try
+        {
+            await Task.Delay(TypingPause, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        if (text.Length == 0)
+        {
+            _loadCts?.Cancel();
+            Selected = null;
+            Contacts.Clear();
+            StatusText = "";
+        }
+        else if (text.Length >= MinTypedLetters) await LoadAsync(reset: true);
+    }
 
     private async Task LoadAsync(bool reset)
     {
         _loadCts?.Cancel();
+        _typingCts?.Cancel(); // Enter, or a list switch, searches now
         var cts = _loadCts = new CancellationTokenSource();
         IsLoading = true;
         ErrorMessage = null;
+        var byLetter = !IsDirectory && string.IsNullOrWhiteSpace(SearchText);
         try
         {
             IReadOnlyList<ContactInfo> items;
@@ -150,6 +254,7 @@ public sealed partial class ContactsViewModel : ObservableObject
             if (reset)
             {
                 Selected = null;
+                _byLetter = byLetter;
                 Contacts.Clear();
             }
             foreach (var c in items) Contacts.Add(new ContactItemViewModel(c));
@@ -284,10 +389,26 @@ public sealed partial class ContactsViewModel : ObservableObject
     }
 }
 
+/// <summary>Contacts under one heading: a first letter ("#" for names that start otherwise), or none.</summary>
+public sealed class ContactGroup(string key) : ObservableCollection<ContactItemViewModel>
+{
+    public string Key { get; } = key;
+    public bool HasKey => Key.Length > 0;
+    public override string ToString() => Key;
+}
+
 public sealed class ContactItemViewModel(ContactInfo contact)
 {
     public ContactInfo Contact { get; } = contact;
     public string DisplayName => string.IsNullOrWhiteSpace(Contact.DisplayName) ? Contact.Email ?? Strings.Contacts_Unnamed : Contact.DisplayName;
+
+    /// <summary>The heading the contact goes under: its name's first letter, in capitals; "#" for a digit or sign.</summary>
+    public string Letter => DisplayName.TrimStart() is { Length: > 0 } name && char.IsLetter(name[0])
+        ? name[..1].ToUpper(System.Globalization.CultureInfo.CurrentCulture)
+        : "#";
+
+    /// <summary>The address whose directory photo the contact shows.</summary>
+    public string? PhotoAddress => HasEmail && !IsGroup ? Contact.Email : null;
     public string? Email => Contact.Email;
     public string AccessibleName => AccessibleText.Join(DisplayName, ListSecondLine);
     public override string ToString() => AccessibleName;

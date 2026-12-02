@@ -8,6 +8,11 @@
     xmlns:vm="using:ExchangeMail.ViewModels"
     NavigationCacheMode="Required">
 
+    <Page.Resources>
+        <!--  The list's groups: your contacts under their first letters; search results in one group without a heading.  -->
+        <CollectionViewSource x:Name="GroupSource" IsSourceGrouped="True" Source="{x:Bind ViewModel.Groups, Mode=OneWay}" />
+    </Page.Resources>
+
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition x:Name="ListColumn" Width="400" MinWidth="320" MaxWidth="900" />
@@ -52,12 +57,19 @@
                     <RadioButton Content="{h:L Key=Contacts_Mine}" />
                     <RadioButton Content="{h:L Key=Contacts_Directory}" />
                 </RadioButtons>
+                <!--  The directory is searched as you type (see ContactsViewModel); Enter searches at once.  -->
                 <AutoSuggestBox
                     x:Name="SearchBox"
                     PlaceholderText="{x:Bind ViewModel.SearchPlaceholder, Mode=OneWay}"
                     QueryIcon="Find"
                     QuerySubmitted="OnSearchSubmitted"
-                    Text="{x:Bind ViewModel.SearchText, Mode=TwoWay}" />
+                    Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock
+                    Margin="2,-4,0,0"
+                    Text="{h:L Key=Contacts_DirectorySearchHint}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Visibility="{x:Bind ViewModel.IsDirectory, Mode=OneWay}" />
             </StackPanel>
 
             <InfoBar
@@ -87,10 +99,44 @@
             </StackPanel>
 
             <ListView
+                x:Name="ContactList"
                 Grid.Row="2"
-                ItemsSource="{x:Bind ViewModel.Contacts}"
+                ContainerContentChanging="OnContactContainerContentChanging"
+                ItemsSource="{x:Bind GroupSource.View, Mode=OneWay}"
                 SelectedItem="{x:Bind ViewModel.Selected, Mode=TwoWay}"
                 SelectionMode="Single">
+                <ListView.Resources>
+                    <!--  A group without a letter (search results) takes no room.  -->
+                    <x:Double x:Key="ListViewHeaderItemMinHeight">0</x:Double>
+                </ListView.Resources>
+                <ListView.GroupStyle>
+                    <GroupStyle HidesIfEmpty="True">
+                        <GroupStyle.HeaderContainerStyle>
+                            <!--  Only the heading itself: the default template's own divider row left a gap under the line.  -->
+                            <Style TargetType="ListViewHeaderItem">
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListViewHeaderItem">
+                                            <ContentPresenter HorizontalContentAlignment="Stretch" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </GroupStyle.HeaderContainerStyle>
+                        <GroupStyle.HeaderTemplate>
+                            <DataTemplate x:DataType="vm:ContactGroup">
+                                <Border
+                                    Margin="12,12,12,2"
+                                    Padding="4,0,0,4"
+                                    BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                                    BorderThickness="0,0,0,1"
+                                    Visibility="{x:Bind HasKey}">
+                                    <TextBlock Text="{x:Bind Key}" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                </Border>
+                            </DataTemplate>
+                        </GroupStyle.HeaderTemplate>
+                    </GroupStyle>
+                </ListView.GroupStyle>
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="vm:ContactItemViewModel">
                         <Grid Padding="0,6" ColumnSpacing="12">
@@ -98,7 +144,9 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
+                            <!--  The directory photo is set in OnContactContainerContentChanging; the initials until then (or without one).  -->
                             <PersonPicture
+                                x:Name="Avatar"
                                 Width="32"
                                 Height="32"
                                 DisplayName="{x:Bind DisplayName}"
@@ -206,6 +254,7 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <PersonPicture
+                                        x:Name="HeaderPicture"
                                         Width="72"
                                         Height="72"
                                         VerticalAlignment="Top"
@@ -248,12 +297,26 @@
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <FontIcon VerticalAlignment="Center" Glyph="&#xE715;" FontSize="16" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock
-                                            Grid.Column="1"
-                                            AutomationProperties.Name="{x:Bind ViewModel.Selected.EmailAccessibleName, Mode=OneWay}"
-                                            Text="{x:Bind ViewModel.Selected.Email, Mode=OneWay}"
-                                            IsTextSelectionEnabled="True"
-                                            TextWrapping="Wrap" />
+                                        <!--  The copy button right beside the address, as on the person card.  -->
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                AutomationProperties.Name="{x:Bind ViewModel.Selected.EmailAccessibleName, Mode=OneWay}"
+                                                Text="{x:Bind ViewModel.Selected.Email, Mode=OneWay}"
+                                                IsTextSelectionEnabled="True"
+                                                TextWrapping="Wrap" />
+                                            <Button
+                                                x:Name="CopyAddressButton"
+                                                Padding="5,3"
+                                                VerticalAlignment="Center"
+                                                AutomationProperties.Name="{h:L Key=Person_CopyAddress}"
+                                                Background="Transparent"
+                                                BorderThickness="0"
+                                                Click="OnCopyAddress"
+                                                ToolTipService.ToolTip="{h:L Key=Person_CopyAddress}">
+                                                <FontIcon x:Name="CopyAddressIcon" FontSize="13" Glyph="&#xE8C8;" />
+                                            </Button>
+                                        </StackPanel>
                                     </Grid>
                                     <Grid ColumnSpacing="12" Visibility="{x:Bind ViewModel.Selected.HasBusinessPhone, Mode=OneWay, FallbackValue=Collapsed}">
                                         <Grid.ColumnDefinitions>

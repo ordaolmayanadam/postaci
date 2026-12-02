@@ -554,7 +554,10 @@
     <value>Şirket rehberi</value>
   </data>
   <data name="Contacts_DirectoryHint" xml:space="preserve">
-    <value>Şirket rehberinde aramak için yukarıya bir ad yazıp Enter'a basın.</value>
+    <value>Şirket rehberinde aramak için yukarıya en az 3 harf yazın.</value>
+  </data>
+  <data name="Contacts_DirectorySearchHint" xml:space="preserve">
+    <value>Ad, soyad ya da e-posta</value>
   </data>
   <data name="Contacts_DistributionList" xml:space="preserve">
     <value>Dağıtım listesi</value>
@@ -599,7 +602,7 @@
     <value>Kişi kaydedilemedi: {0}</value>
   </data>
   <data name="Contacts_SearchDirectoryPlaceholder" xml:space="preserve">
-    <value>Şirket rehberinde ara (ad, soyad, e-posta)</value>
+    <value>Şirket rehberinde ara</value>
   </data>
   <data name="Contacts_SearchMinePlaceholder" xml:space="preserve">
     <value>Kişilerimde ara</value>

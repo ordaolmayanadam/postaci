@@ -289,7 +289,7 @@ public sealed partial class PersonCard : UserControl
     /// <summary>Copies the address; for two seconds the icon turns into a check mark and the tooltip says it was copied.</summary>
     private static Button CopyButton(string email)
     {
-        var icon = new FontIcon { Glyph = "", FontSize = 13 * Ui.TextScale };
+        var icon = new FontIcon { Glyph = CopyFeedback.CopyGlyph, FontSize = 13 * Ui.TextScale };
         var button = new Button
         {
             Content = icon,
@@ -300,28 +300,7 @@ public sealed partial class PersonCard : UserControl
         };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, Strings.Person_CopyAddress);
         ToolTipService.SetToolTip(button, Strings.Person_CopyAddress);
-        button.Click += (_, _) =>
-        {
-            var package = new DataPackage();
-            package.SetText(email);
-            Clipboard.SetContent(package);
-
-            icon.Glyph = "";
-            ToolTipService.SetToolTip(button, Strings.Person_AddressCopied);
-            var peer = Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.FromElement(button)
-                       ?? Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.CreatePeerForElement(button);
-            peer?.RaiseNotificationEvent(Microsoft.UI.Xaml.Automation.Peers.AutomationNotificationKind.ActionCompleted,
-                Microsoft.UI.Xaml.Automation.Peers.AutomationNotificationProcessing.ImportantMostRecent, Strings.Person_AddressCopied, "PersonCardCopy");
-            var timer = button.DispatcherQueue.CreateTimer();
-            timer.Interval = TimeSpan.FromSeconds(2);
-            timer.IsRepeating = false;
-            timer.Tick += (_, _) =>
-            {
-                icon.Glyph = "";
-                ToolTipService.SetToolTip(button, Strings.Person_CopyAddress);
-            };
-            timer.Start();
-        };
+        button.Click += (_, _) => CopyFeedback.CopyAddress(button, icon, email);
         return button;
     }
 
@@ -486,4 +465,4 @@ public sealed partial class PersonCard : UserControl
             // An unreadable photo leaves the initials.
         }
     }
-}
+}

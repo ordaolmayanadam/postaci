@@ -725,39 +725,11 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void NewMail() => RequestCompose(new ComposeViewModel(_session, ComposeMode.New, null));
 
-    /// <summary>Directory photos by address (null when there is none), fetched once per session.</summary>
-    private readonly Dictionary<string, Task<byte[]?>> _photos = new(StringComparer.OrdinalIgnoreCase);
-
-    // The message list asks for many senders at once; a few lookups at a time keep the server unhurried.
-    private readonly SemaphoreSlim _photoLookups = new(4);
-
     /// <summary>
     /// The company directory photo of <paramref name="address"/>, or null (external sender, no photo, error). Each
-    /// address is looked up once per session.
+    /// address is looked up once per session (shared with the contacts page).
     /// </summary>
-    public Task<byte[]?> GetPhotoAsync(string address)
-    {
-        if (string.IsNullOrWhiteSpace(address) || !address.Contains('@')) return Task.FromResult<byte[]?>(null);
-        if (!_photos.TryGetValue(address, out var photo)) _photos[address] = photo = FetchPhotoAsync(address);
-        return photo;
-
-        async Task<byte[]?> FetchPhotoAsync(string a)
-        {
-            await _photoLookups.WaitAsync();
-            try
-            {
-                return (await Client.GetDirectoryPersonAsync(a))?.Photo;
-            }
-            catch (EwsException)
-            {
-                return null;
-            }
-            finally
-            {
-                _photoLookups.Release();
-            }
-        }
-    }
+    public Task<byte[]?> GetPhotoAsync(string address) => _session.Photos.GetAsync(address);
 
     /// <summary>You, as the company directory lists you (name and photo); null when it doesn't or can't be reached.</summary>
     public async Task<DirectoryPerson?> GetAccountPersonAsync()
