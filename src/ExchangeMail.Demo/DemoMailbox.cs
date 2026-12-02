@@ -215,7 +215,11 @@ public sealed class DemoMailbox
             "Yeni çalışanlar için oryantasyon programı", "Onboarding programme for new starters",
             "Merhaba,\n\nKasım ayında aramıza katılacak arkadaşlar için oryantasyon programını ekledim. Planlama ekibinin tanıtımı için çarşamba 14:00 uygun mu?",
             "Hello,\n\nI have attached the onboarding programme for the colleagues joining us in November. Would Wednesday at 2 pm work for the planning team's introduction?",
-            attachments: [File("Oryantasyon_Programi.pdf", "Onboarding_Programme.pdf", "application/pdf", 312_400)]);
+            attachments:
+            [
+                File("Oryantasyon_Programi.pdf", "Onboarding_Programme.pdf", "application/pdf", 312_400),
+                File("Ekip_Listesi.xlsx", "Team_List.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", 49_357),
+            ]);
 
         Add("inbox", burak, [Me], Ago(1, 16, 40),
             "İzmir sevkiyatında gecikme", "Delay on the Bristol shipment",

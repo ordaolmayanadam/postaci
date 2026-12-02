@@ -36,6 +36,9 @@ public sealed partial class MailPage : Page
         _body = new HtmlViewer(BodyView);
         _body.DarkChanged += (_, _) => UpdateLightBackgroundButton();
         Loaded += (_, _) => UpdateLightBackgroundButton();
+        // The icon-only toolbar buttons name themselves and their shortcut on hover.
+        ToolTipService.SetToolTip(DeleteButton, $"{Strings.Common_Delete} (Ctrl+D)");
+        ToolTipService.SetToolTip(MoveButton, $"{Strings.Mail_Move} (Ctrl+Shift+V)");
 
         var preferences = App.Preferences;
         Ui.RestoreWidth(FolderColumn, preferences.MailFolderPaneWidth);
@@ -601,9 +604,140 @@ public sealed partial class MailPage : Page
         else menu.ShowAt(source);
     }
 
-    private async void OnAttachmentClick(object sender, ItemClickEventArgs e)
+    private void OnMarkReadAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        if (e.ClickedItem is not AttachmentViewModel attachment) return;
+        args.Handled = true;
+        if (ViewModel.MarkReadCommand.CanExecute(null)) ViewModel.MarkReadCommand.Execute(null);
+    }
+
+    private void OnMarkUnreadAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        if (ViewModel.MarkUnreadCommand.CanExecute(null)) ViewModel.MarkUnreadCommand.Execute(null);
+    }
+
+    /// <summary>
+    /// Prints the open message through the print dialog (which also saves as PDF), with the header only printing
+    /// shows. A conversation prints its open messages. Messages shown dark are shown light first, so the paper gets
+    /// their own colors; "Light background" stays on for this message.
+    /// </summary>
+    private async void OnPrintClick(object sender, RoutedEventArgs e)
+    {
+        if (_shownDetail is null) return;
+        if (_body.IsDark && !_body.ForceLight)
+        {
+            LightBackgroundButton.IsChecked = true;
+            _body.ForceLight = true;
+        }
+        await _body.PrintAsync();
+    }
+
+    private void OnAttachmentClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is AttachmentViewModel attachment) _ = OpenAttachmentAsync(attachment);
+    }
+
+    private void OnOpenAttachmentClick(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is AttachmentViewModel attachment) _ = OpenAttachmentAsync(attachment);
+    }
+
+    private void OnSaveAttachmentClick(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is AttachmentViewModel attachment) _ = SaveAttachmentAsync(attachment);
+    }
+
+    /// <summary>The arrow on an attachment opens the card's own menu (the one a right click opens).</summary>
+    private void OnAttachmentMenuClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Parent: FrameworkElement { ContextFlyout: { } menu } } button)
+            menu.ShowAt(button, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight });
+    }
+
+    /// <summary>The file name an attachment is saved or opened as: a message attached to one is an .eml file.</summary>
+    private static string AttachmentFileName(AttachmentViewModel attachment)
+    {
+        var name = string.Concat(attachment.Name.Split(Path.GetInvalidFileNameChars())).Trim();
+        if (name.Length == 0) name = Strings.Mail_FileType;
+        return attachment.Info.IsItemAttachment && !name.EndsWith(".eml", StringComparison.OrdinalIgnoreCase) ? name + ".eml" : name;
+    }
+
+    /// <summary>
+    /// Opens an attachment in its app from a copy in the app's temporary folder (emptied when Postacı starts again).
+    /// Windows does not start programs and scripts this way (.exe, .js, .msi…): such a file is offered for saving instead.
+    /// </summary>
+    private async Task OpenAttachmentAsync(AttachmentViewModel attachment)
+    {
+        try
+        {
+            var content = await ViewModel.DownloadAttachmentAsync(attachment);
+            var folder = Path.Combine(HtmlViewer.TempRoot, "Attachments", Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            var path = Path.Combine(folder, AttachmentFileName(attachment));
+            await WriteAttachmentAsync(path, content.Content);
+            var file = await Windows.Storage.StorageFile.GetFileFromPathAsync(path);
+            if (!await Launcher.LaunchFileAsync(file, new LauncherOptions { DisplayApplicationPicker = false }))
+                await SaveAttachmentAsync(attachment);
+        }
+        catch (Exception ex)
+        {
+            ViewModel.ErrorMessage = Loc.Format(Strings.Mail_AttachmentOpenFailed, ex.Message);
+        }
+    }
+
+    /// <summary>Saves every attachment into a folder the user picks; a name already there gets a number.</summary>
+    private async void OnSaveAllAttachmentsClick(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.Current is not { } detail) return;
+        try
+        {
+            var picker = new FolderPicker { SuggestedStartLocation = PickerLocationId.Downloads };
+            picker.FileTypeFilter.Add("*");
+            WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow));
+            var folder = await picker.PickSingleFolderAsync();
+            if (folder is null) return;
+
+            foreach (var attachment in detail.Attachments)
+            {
+                var content = await ViewModel.DownloadAttachmentAsync(attachment);
+                await WriteAttachmentAsync(FreePath(folder.Path, AttachmentFileName(attachment)), content.Content);
+            }
+            ViewModel.StatusText = Loc.Format(Strings.Mail_SavedAllTo, detail.Attachments.Count, folder.Path);
+        }
+        catch (Exception ex)
+        {
+            ViewModel.ErrorMessage = Loc.Format(Strings.Mail_AttachmentSaveFailed, ex.Message);
+        }
+    }
+
+    /// <summary>A path in <paramref name="folder"/> for <paramref name="name"/> that no file has: "ad (2).pdf" when taken.</summary>
+    private static string FreePath(string folder, string name)
+    {
+        var path = Path.Combine(folder, name);
+        for (var n = 2; File.Exists(path); n++)
+            path = Path.Combine(folder, $"{Path.GetFileNameWithoutExtension(name)} ({n}){Path.GetExtension(name)}");
+        return path;
+    }
+
+    /// <summary>
+    /// Writes an attachment with the mark of the web (as a browser does with a download): Office then opens it in
+    /// Protected View and Windows warns before running it, as with an attachment saved from Outlook.
+    /// </summary>
+    private static async Task WriteAttachmentAsync(string path, byte[] content)
+    {
+        await File.WriteAllBytesAsync(path, content);
+        try
+        {
+            await File.WriteAllTextAsync(path + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\n");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            // A drive without alternate streams (FAT, some network shares) keeps the file unmarked.
+        }
+    }
+
+    private async Task SaveAttachmentAsync(AttachmentViewModel attachment)
+    {
         try
         {
             var extension = attachment.Info.IsItemAttachment ? ".eml" : Path.GetExtension(attachment.Name);
@@ -621,7 +755,7 @@ public sealed partial class MailPage : Page
             if (file is null) return;
 
             var content = await ViewModel.DownloadAttachmentAsync(attachment);
-            await File.WriteAllBytesAsync(file.Path, content.Content);
+            await WriteAttachmentAsync(file.Path, content.Content);
             ViewModel.StatusText = Loc.Format(Strings.Mail_SavedTo, file.Path);
         }
         catch (Exception ex)

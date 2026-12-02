@@ -37,6 +37,7 @@ public static class Shortcuts
             S(Strings.Mail_Move, ["Ctrl", "Shift", "V"]),
             S(Strings.Mail_MarkRead, ["Ctrl", "Q"]),
             S(Strings.Mail_MarkUnread, ["Ctrl", "U"]),
+            S(Strings.Shortcuts_Print, ["Ctrl", "P"]),
             S(Strings.Shortcuts_Search, ["Ctrl", "E"]),
             S(Strings.Shortcuts_SelectAll, ["Ctrl", "A"]),
             new(Strings.Shortcuts_Conversation, [["→"], ["←"]], "/"),

@@ -901,14 +901,32 @@
   <data name="Mail_AllFolders" xml:space="preserve">
     <value>All folders</value>
   </data>
+  <data name="Mail_AttachmentCount" xml:space="preserve">
+    <value>{0} attachments</value>
+  </data>
+  <data name="Mail_AttachmentCount_One" xml:space="preserve">
+    <value>{0} attachment</value>
+  </data>
+  <data name="Mail_AttachmentMore" xml:space="preserve">
+    <value>Attachment options</value>
+  </data>
+  <data name="Mail_AttachmentOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Mail_AttachmentOpenFailed" xml:space="preserve">
+    <value>Could not open the attachment: {0}</value>
+  </data>
+  <data name="Mail_AttachmentSaveAs" xml:space="preserve">
+    <value>Save as…</value>
+  </data>
   <data name="Mail_AttachmentSaveFailed" xml:space="preserve">
     <value>Could not save the attachment: {0}</value>
   </data>
   <data name="Mail_CcLabel" xml:space="preserve">
     <value>Cc:</value>
   </data>
-  <data name="Mail_ClickToSave" xml:space="preserve">
-    <value>Click to save</value>
+  <data name="Mail_ClickToOpen" xml:space="preserve">
+    <value>Click to open</value>
   </data>
   <data name="Mail_ConversationCount" xml:space="preserve">
     <value>{0} conversations</value>
@@ -919,11 +937,17 @@
   <data name="Mail_ConversationView" xml:space="preserve">
     <value>Group by conversation</value>
   </data>
+  <data name="Mail_DateLabel" xml:space="preserve">
+    <value>Date:</value>
+  </data>
   <data name="Mail_EditDraft" xml:space="preserve">
     <value>Edit draft</value>
   </data>
   <data name="Mail_Empty" xml:space="preserve">
     <value>There are no items in this view</value>
+  </data>
+  <data name="Mail_ExpandAll" xml:space="preserve">
+    <value>Expand all</value>
   </data>
   <data name="Mail_FileType" xml:space="preserve">
     <value>File</value>
@@ -951,6 +975,9 @@
   </data>
   <data name="Mail_Forward" xml:space="preserve">
     <value>Forward</value>
+  </data>
+  <data name="Mail_FromLabel" xml:space="preserve">
+    <value>From:</value>
   </data>
   <data name="Mail_HasAttachment" xml:space="preserve">
     <value>Has attachments</value>
@@ -1039,6 +1066,9 @@
   <data name="Mail_PermanentDeleteTitle" xml:space="preserve">
     <value>Delete permanently</value>
   </data>
+  <data name="Mail_Print" xml:space="preserve">
+    <value>Print…</value>
+  </data>
   <data name="Mail_RemoteImagesBlocked" xml:space="preserve">
     <value>To protect your privacy, remote images in this message were blocked.</value>
   </data>
@@ -1047,6 +1077,12 @@
   </data>
   <data name="Mail_ReplyAll" xml:space="preserve">
     <value>Reply all</value>
+  </data>
+  <data name="Mail_SaveAll" xml:space="preserve">
+    <value>Save all</value>
+  </data>
+  <data name="Mail_SavedAllTo" xml:space="preserve">
+    <value>{0} attachments saved to {1}</value>
   </data>
   <data name="Mail_SavedTo" xml:space="preserve">
     <value>Saved: {0}</value>
@@ -1089,9 +1125,6 @@
   </data>
   <data name="Mail_ThreadCount_One" xml:space="preserve">
     <value>{0} message in this conversation</value>
-  </data>
-  <data name="Mail_ToggleRead" xml:space="preserve">
-    <value>Read / unread</value>
   </data>
   <data name="Mail_ToLabel" xml:space="preserve">
     <value>To:</value>
@@ -1662,6 +1695,9 @@
   </data>
   <data name="Shortcuts_NewEvent" xml:space="preserve">
     <value>New event (in Calendar)</value>
+  </data>
+  <data name="Shortcuts_Print" xml:space="preserve">
+    <value>Print</value>
   </data>
   <data name="Shortcuts_Search" xml:space="preserve">
     <value>Search messages</value>

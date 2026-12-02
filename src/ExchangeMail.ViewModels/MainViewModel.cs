@@ -111,9 +111,31 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(PlaceholderText));
         DeleteCommand.NotifyCanExecuteChanged();
         ToggleReadCommand.NotifyCanExecuteChanged();
+        MoveToCommand.NotifyCanExecuteChanged();
+        OnReadStateChanged();
+    }
+
+    /// <summary>The read button marks the selection read (some of it is unread), else unread.</summary>
+    public bool ToggleMarksRead => _selection.Any(i => !i.IsRead);
+
+    /// <summary>What the read button does (its name for screen readers).</summary>
+    public string ToggleReadLabel => ToggleMarksRead ? Strings.Mail_MarkRead : Strings.Mail_MarkUnread;
+
+    /// <summary>The read button's shortcut: the one that does the same as the button now.</summary>
+    public string ToggleReadShortcut => ToggleMarksRead ? "Ctrl+Q" : "Ctrl+U";
+
+    /// <summary>The read button's tooltip: what it does and its shortcut.</summary>
+    public string ToggleReadToolTip => $"{ToggleReadLabel} ({ToggleReadShortcut})";
+
+    /// <summary>The selection was marked read or unread (here or in another client): what the read button does changes.</summary>
+    private void OnReadStateChanged()
+    {
+        OnPropertyChanged(nameof(ToggleMarksRead));
+        OnPropertyChanged(nameof(ToggleReadLabel));
+        OnPropertyChanged(nameof(ToggleReadShortcut));
+        OnPropertyChanged(nameof(ToggleReadToolTip));
         MarkReadCommand.NotifyCanExecuteChanged();
         MarkUnreadCommand.NotifyCanExecuteChanged();
-        MoveToCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>The list shows conversations instead of messages (saved in the preferences).</summary>
@@ -614,10 +636,11 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             var preferences = _session.Preferences;
+            // A conversation's messages are read first, so the ones still unread show open (MailFormat.BuildThreadHtml).
+            var (id, thread) = await ResolveConversationAsync(item, ct);
             if (!item.IsRead && preferences.MarkAsRead == MarkAsReadMode.WhenSelected)
                 await TryMarkReadAsync(item, ct);
 
-            var (id, thread) = await ResolveConversationAsync(item, ct);
             // An invitation's meeting is read alongside the message when the row already says it is one.
             var invitation = IsInvitation(item.Summary.ItemClass) ? InvitationAsync(id, ct) : null;
             var detail = new MessageDetailViewModel(await Client.GetItemAsync(id, ct), preferences.AlwaysShowRemoteImages || showImages, thread);
@@ -697,6 +720,7 @@ public sealed partial class MainViewModel : ObservableObject
             if (FolderOf(item) is { } folder) folder.UnreadCount = Math.Max(0, folder.UnreadCount + item.UnreadItems - before);
         }
         if (isRead) MessagesRead?.Invoke(this, items.SelectMany(i => i.ItemIds).Select(i => i.Id).ToList());
+        OnReadStateChanged();
     }
 
     [RelayCommand]
@@ -810,8 +834,6 @@ public sealed partial class MainViewModel : ObservableObject
         {
             ErrorMessage = ex.Message;
         }
-        MarkReadCommand.NotifyCanExecuteChanged();
-        MarkUnreadCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>
@@ -1203,6 +1225,7 @@ public sealed partial class MainViewModel : ObservableObject
                 else Messages.Insert(++index, MessageItemViewModel.ForThreadMessage(message, row));
             }
         }
+        OnReadStateChanged();
     }
 
     /// <summary>
@@ -1272,6 +1295,7 @@ public sealed partial class MainViewModel : ObservableObject
             {
                 vm.IsRead = summary.IsRead;
                 vm.Id = summary.ItemId;
+                if (_selection.Contains(vm)) OnReadStateChanged();
             }
         }
         return fresh.Count;

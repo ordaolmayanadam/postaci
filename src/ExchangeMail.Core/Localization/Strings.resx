@@ -901,14 +901,32 @@
   <data name="Mail_AllFolders" xml:space="preserve">
     <value>Tüm klasörler</value>
   </data>
+  <data name="Mail_AttachmentCount" xml:space="preserve">
+    <value>{0} ek</value>
+  </data>
+  <data name="Mail_AttachmentCount_One" xml:space="preserve">
+    <value>{0} ek</value>
+  </data>
+  <data name="Mail_AttachmentMore" xml:space="preserve">
+    <value>Ek seçenekleri</value>
+  </data>
+  <data name="Mail_AttachmentOpen" xml:space="preserve">
+    <value>Aç</value>
+  </data>
+  <data name="Mail_AttachmentOpenFailed" xml:space="preserve">
+    <value>Ek açılamadı: {0}</value>
+  </data>
+  <data name="Mail_AttachmentSaveAs" xml:space="preserve">
+    <value>Farklı kaydet…</value>
+  </data>
   <data name="Mail_AttachmentSaveFailed" xml:space="preserve">
     <value>Ek kaydedilemedi: {0}</value>
   </data>
   <data name="Mail_CcLabel" xml:space="preserve">
     <value>Bilgi:</value>
   </data>
-  <data name="Mail_ClickToSave" xml:space="preserve">
-    <value>Kaydetmek için tıklayın</value>
+  <data name="Mail_ClickToOpen" xml:space="preserve">
+    <value>Açmak için tıklayın</value>
   </data>
   <data name="Mail_ConversationCount" xml:space="preserve">
     <value>{0} konuşma</value>
@@ -919,11 +937,17 @@
   <data name="Mail_ConversationView" xml:space="preserve">
     <value>Konuşmaya göre grupla</value>
   </data>
+  <data name="Mail_DateLabel" xml:space="preserve">
+    <value>Tarih:</value>
+  </data>
   <data name="Mail_EditDraft" xml:space="preserve">
     <value>Taslağı düzenle</value>
   </data>
   <data name="Mail_Empty" xml:space="preserve">
     <value>Bu görünümde öğe yok</value>
+  </data>
+  <data name="Mail_ExpandAll" xml:space="preserve">
+    <value>Tümünü aç</value>
   </data>
   <data name="Mail_FileType" xml:space="preserve">
     <value>Dosya</value>
@@ -951,6 +975,9 @@
   </data>
   <data name="Mail_Forward" xml:space="preserve">
     <value>İlet</value>
+  </data>
+  <data name="Mail_FromLabel" xml:space="preserve">
+    <value>Kimden:</value>
   </data>
   <data name="Mail_HasAttachment" xml:space="preserve">
     <value>Ek var</value>
@@ -1039,6 +1066,9 @@
   <data name="Mail_PermanentDeleteTitle" xml:space="preserve">
     <value>Kalıcı olarak sil</value>
   </data>
+  <data name="Mail_Print" xml:space="preserve">
+    <value>Yazdır…</value>
+  </data>
   <data name="Mail_RemoteImagesBlocked" xml:space="preserve">
     <value>Gizliliğiniz için bu iletideki uzak resimler engellendi.</value>
   </data>
@@ -1047,6 +1077,12 @@
   </data>
   <data name="Mail_ReplyAll" xml:space="preserve">
     <value>Tümünü yanıtla</value>
+  </data>
+  <data name="Mail_SaveAll" xml:space="preserve">
+    <value>Tümünü kaydet</value>
+  </data>
+  <data name="Mail_SavedAllTo" xml:space="preserve">
+    <value>{0} ek kaydedildi: {1}</value>
   </data>
   <data name="Mail_SavedTo" xml:space="preserve">
     <value>Kaydedildi: {0}</value>
@@ -1089,9 +1125,6 @@
   </data>
   <data name="Mail_ThreadCount_One" xml:space="preserve">
     <value>Konuşmada {0} ileti</value>
-  </data>
-  <data name="Mail_ToggleRead" xml:space="preserve">
-    <value>Okundu / okunmadı</value>
   </data>
   <data name="Mail_ToLabel" xml:space="preserve">
     <value>Kime:</value>
@@ -1662,6 +1695,9 @@
   </data>
   <data name="Shortcuts_NewEvent" xml:space="preserve">
     <value>Yeni etkinlik (Takvim&apos;de)</value>
+  </data>
+  <data name="Shortcuts_Print" xml:space="preserve">
+    <value>Yazdır</value>
   </data>
   <data name="Shortcuts_Search" xml:space="preserve">
     <value>İletilerde ara</value>

@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using ExchangeMail.Core.Ews;
 using ExchangeMail.Core.Models;
 
@@ -267,8 +268,14 @@ public sealed partial class MessageDetailViewModel : ObservableObject
     private const long MaxInlineImageBytes = 15 * 1024 * 1024;
     private string _body;
 
+    /// <summary>The conversation's messages (newest first), or null for a single message.</summary>
+    private readonly IReadOnlyList<ThreadMessage>? _thread;
+
     /// <summary>The whole conversation as one document, or null for a single message.</summary>
     private string? _threadHtml;
+
+    /// <summary>Inline pictures loaded into the conversation (cid, data URI), applied again when it is rebuilt.</summary>
+    private readonly List<(string ContentId, string Data)> _inlineImages = [];
 
     /// <param name="thread">The conversation's messages (newest first); with more than one, they are shown instead of
     /// <paramref name="detail"/>'s body. <paramref name="detail"/> stays the message that replies and attachments use.</param>
@@ -278,7 +285,11 @@ public sealed partial class MessageDetailViewModel : ObservableObject
         _allowRemoteContent = allowRemoteContent;
         _body = detail.Body;
         ThreadCount = thread?.Count ?? 1;
-        if (ThreadCount > 1) _threadHtml = MailFormat.BuildThreadHtml(thread!);
+        if (ThreadCount > 1)
+        {
+            _thread = thread;
+            _threadHtml = MailFormat.BuildThreadHtml(thread!);
+        }
         Attachments = detail.Attachments
             .Where(a => !(a.IsInline && MailFormat.ReferencesContentId(detail.Body, a.ContentId)))
             .Select(a => new AttachmentViewModel(a))
@@ -291,6 +302,38 @@ public sealed partial class MessageDetailViewModel : ObservableObject
     public int ThreadCount { get; }
     public bool IsThread => ThreadCount > 1;
     public string ThreadText => IsThread ? Loc.Count(ThreadCount, Strings.Mail_ThreadCount_One, Strings.Mail_ThreadCount) : "";
+
+    /// <summary>The conversation's older read messages are shown folded (see <see cref="MailFormat.BuildThreadHtml"/>).</summary>
+    public bool CanExpandThread => _thread is { } thread && !_threadExpanded
+        && thread.Where((m, i) => !MailFormat.IsOpenInThread(m, i, expandAll: false)).Any();
+
+    private bool _threadExpanded;
+
+    /// <summary>Opens every message of the conversation.</summary>
+    [RelayCommand]
+    private void ExpandThread()
+    {
+        if (_thread is null || _threadExpanded) return;
+        _threadExpanded = true;
+        var html = MailFormat.BuildThreadHtml(_thread, expandAll: true);
+        foreach (var (contentId, data) in _inlineImages) html = MailFormat.ReplaceContentId(html, contentId, data);
+        _threadHtml = html;
+        OnPropertyChanged(nameof(CanExpandThread));
+        OnPropertyChanged(nameof(DisplayHtml));
+    }
+
+    /// <summary>The attachments' number and total size, over them when there are several: "2 ek · 353,3 KB".</summary>
+    public string AttachmentSummary
+    {
+        get
+        {
+            var count = Loc.Count(Attachments.Count, Strings.Mail_AttachmentCount_One, Strings.Mail_AttachmentCount);
+            var size = Attachments.Sum(a => Math.Max(0, a.Info.Size));
+            return size > 0 ? $"{count} · {MailFormat.FileSize(size)}" : count;
+        }
+    }
+
+    public bool HasSeveralAttachments => Attachments.Count > 1;
 
     public MailDetail Detail { get; }
     public string Subject => string.IsNullOrWhiteSpace(Detail.Subject) ? Strings.Common_NoSubject : Detail.Subject;
@@ -316,9 +359,24 @@ public sealed partial class MessageDetailViewModel : ObservableObject
     public bool HasBlockedContent { get; }
     public bool ShowRemoteContentBanner => HasBlockedContent && !AllowRemoteContent;
 
-    public string DisplayHtml => _threadHtml is { } thread
-        ? MailFormat.PrepareForDisplay(thread, true, AllowRemoteContent)
-        : MailFormat.PrepareForDisplay(_body, Detail.IsHtml, AllowRemoteContent);
+    /// <summary>The body for the reading pane, with a header that only printing shows (subject, from, to, date).</summary>
+    public string DisplayHtml => MailFormat.AddPrintHeader(
+        _threadHtml is { } thread
+            ? MailFormat.PrepareForDisplay(thread, true, AllowRemoteContent)
+            : MailFormat.PrepareForDisplay(_body, Detail.IsHtml, AllowRemoteContent),
+        PrintHeader);
+
+    /// <summary>
+    /// What a printout starts with: the subject; for a single message also who sent it, to whom and when (a
+    /// conversation's messages each print their own).
+    /// </summary>
+    private string PrintHeader => MailFormat.PrintHeader(HeaderSubject, IsThread ? [] :
+    [
+        (Strings.Mail_FromLabel, string.IsNullOrEmpty(FromAddress) || FromAddress == FromName ? FromName : $"{FromName} <{FromAddress}>"),
+        (Strings.Mail_ToLabel, ToText),
+        (Strings.Mail_CcLabel, CcText),
+        (Strings.Mail_DateLabel, DateText),
+    ]);
 
     /// <summary>Replaces cid: references with data: URIs so embedded images render.</summary>
     public async Task LoadInlineImagesAsync(EwsClient client, CancellationToken ct)
@@ -336,6 +394,7 @@ public sealed partial class MessageDetailViewModel : ObservableObject
                 var data = $"data:{type};base64,{Convert.ToBase64String(content.Content)}";
                 _body = MailFormat.ReplaceContentId(_body, attachment.ContentId!, data);
                 if (_threadHtml is not null) _threadHtml = MailFormat.ReplaceContentId(_threadHtml, attachment.ContentId!, data);
+                _inlineImages.Add((attachment.ContentId!, data));
             }
             catch (EwsException)
             {

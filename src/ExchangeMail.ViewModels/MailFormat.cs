@@ -122,38 +122,113 @@ public static partial class MailFormat
     }
 
     /// <summary>
-    /// One HTML document for a conversation: each message's own text under a header with sender, date and
-    /// recipients, newest first. Header values are encoded; the bodies go through the same display policy (CSP,
-    /// no scripts) as a single message.
+    /// Styles of the conversation document. Its header text takes the text color, dimmed, not a fixed gray, so it reads
+    /// in the dark scheme too. The class names are prefixed so a message's own styles don't reach them. Printing
+    /// leaves out the folded messages.
     /// </summary>
-    public static string BuildThreadHtml(IEnumerable<Core.Models.ThreadMessage> messages)
+    private const string ThreadStyle =
+        "<style>" +
+        ".pc-msg+.pc-msg{border-top:1px solid rgba(128,128,128,.35)}" +
+        ".pc-msg>summary{list-style:none;display:flex;align-items:flex-start;gap:10px;margin:4px -6px;padding:6px;border-radius:4px;font-family:'Segoe UI',sans-serif;font-size:12px;cursor:default}" +
+        ".pc-msg>summary::-webkit-details-marker{display:none}" +
+        ".pc-msg>summary:hover{background:rgba(128,128,128,.12)}" +
+        ".pc-msg>summary:focus-visible{outline:2px solid;outline-offset:-2px}" +
+        ".pc-main{flex:1;min-width:0}" +
+        ".pc-line{display:flex;align-items:baseline;gap:8px;line-height:24px}" +
+        ".pc-name{flex:none;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600}" +
+        ".pc-preview{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;opacity:.7}" +
+        ".pc-date{flex:none;margin-left:auto;opacity:.7}" +
+        ".pc-to{display:block;opacity:.7}" +
+        ".pc-msg[open] .pc-preview,.pc-msg:not([open]) .pc-to{display:none}" +
+        ".pc-body{padding:2px 0 14px}" +
+        "@media screen{.pc-print{display:none}}" +
+        "@media print{.pc-msg:not([open]){display:none}.pc-msg+.pc-msg{border-top:none}.pc-msg[open]~.pc-msg[open]{border-top:1px solid rgba(128,128,128,.35)}}" +
+        "</style>";
+
+    /// <summary>Whether a conversation's message is shown open: the newest, the unread ones, or all when asked.</summary>
+    public static bool IsOpenInThread(Core.Models.ThreadMessage message, int index, bool expandAll) =>
+        expandAll || index == 0 || !message.IsRead;
+
+    /// <summary>
+    /// One HTML document for a conversation, newest first: the newest and unread messages open, each under a header
+    /// like the single message's (sender, short date at the right, recipients); the older ones folded to a line with
+    /// sender, first line and date, which opens in place (HTML details, no script). Header values are encoded; the
+    /// bodies go through the same display policy (CSP, no scripts) as a single message.
+    /// </summary>
+    public static string BuildThreadHtml(IReadOnlyList<Core.Models.ThreadMessage> messages, bool expandAll = false, DateTimeOffset? now = null)
     {
-        var sb = new StringBuilder("<div>");
-        foreach (var m in messages)
+        var sb = new StringBuilder(ThreadStyle).Append("<div>");
+        for (var i = 0; i < messages.Count; i++)
         {
-            var to = string.Join("; ", m.To.Select(a => a.Display));
+            var m = messages[i];
             var name = m.From?.Display ?? "";
             var (fill, text) = AvatarColor.LightColors[AvatarColor.Index(string.IsNullOrEmpty(m.From?.Address) ? name : m.From.Address)];
-            sb.Append("<div style=\"padding:12px 0 16px;border-bottom:1px solid rgba(128,128,128,.35)\">")
-              // The sender's initials in their color, as in the list and on person cards, then the header text, which
-              // takes the text color (dimmed, not a fixed gray) so it reads in the dark scheme too.
-              .Append("<div style=\"display:flex;align-items:center;gap:10px;font-family:'Segoe UI',sans-serif;font-size:12px;margin-bottom:10px\">")
+            sb.Append(IsOpenInThread(m, i, expandAll) ? "<details class=\"pc-msg\" open><summary>" : "<details class=\"pc-msg\"><summary>")
+              // The sender's initials in their color, as in the list and on person cards.
               .Append("<span aria-hidden=\"true\" style=\"flex:none;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;")
               .Append("background-color:").Append(fill).Append(";color:").Append(text).Append("\">")
-              .Append(WebUtility.HtmlEncode(AvatarColor.Initials(name))).Append("</span><div>")
-              .Append("<b style=\"font-size:13px\">").Append(WebUtility.HtmlEncode(name)).Append("</b>")
-              .Append("<span style=\"opacity:.7\"> · ").Append(WebUtility.HtmlEncode(LongDate(m.Received)));
-            if (to.Length > 0)
-                sb.Append("<br>").Append(WebUtility.HtmlEncode(Strings.Mail_ToLabel)).Append(' ').Append(WebUtility.HtmlEncode(to));
-            sb.Append("</span></div></div><div>");
+              .Append(WebUtility.HtmlEncode(AvatarColor.Initials(name))).Append("</span>")
+              .Append("<span class=\"pc-main\"><span class=\"pc-line\"><span class=\"pc-name\">").Append(WebUtility.HtmlEncode(name)).Append("</span>")
+              .Append("<span class=\"pc-preview\">").Append(WebUtility.HtmlEncode(FirstLine(m))).Append("</span>")
+              .Append("<span class=\"pc-date\" title=\"").Append(WebUtility.HtmlEncode(LongDate(m.Received))).Append("\">")
+              .Append(WebUtility.HtmlEncode(HeaderDate(m.Received, now))).Append("</span></span>");
+            if (m.To.Count > 0)
+                sb.Append("<span class=\"pc-to\" title=\"").Append(WebUtility.HtmlEncode(string.Join("; ", m.To.Select(a => a.Display)))).Append("\">")
+                  .Append(WebUtility.HtmlEncode(Strings.Mail_ToLabel)).Append(' ').Append(WebUtility.HtmlEncode(RecipientLine(m.To))).Append("</span>");
+            sb.Append("</span></summary><div class=\"pc-body\">");
             if (m.Body.Length > 0)
                 sb.Append(m.IsHtml ? ExtractBodyHtml(m.Body) : WebUtility.HtmlEncode(m.Body).ReplaceLineEndings("<br>"));
             else
                 sb.Append("<p>").Append(WebUtility.HtmlEncode(m.Preview)).Append("</p>");
-            sb.Append("</div></div>");
+            sb.Append("</div></details>");
         }
         return sb.Append("</div>").ToString();
     }
+
+    /// <summary>Recipients as the list joins them: "A, B, C ve 3 kişi daha" (see <see cref="ShownRecipients"/>).</summary>
+    public static string RecipientLine(IReadOnlyList<Core.Models.MailboxAddress> people)
+    {
+        var shown = ShownRecipients(people.Count);
+        var line = string.Join(", ", people.Take(shown).Select(p => p.Display));
+        return shown == people.Count ? line : line + " " + Loc.Format(Strings.Mail_MoreRecipients, people.Count - shown);
+    }
+
+    /// <summary>What a folded message shows after the sender: the start of its text on one line.</summary>
+    private static string FirstLine(Core.Models.ThreadMessage m)
+    {
+        var text = m.Preview.Length > 0 ? m.Preview : m.IsHtml ? HtmlToPlainText(m.Body) : m.Body;
+        text = Whitespace().Replace(text, " ").Trim();
+        return text.Length > 200 ? text[..200] : text;
+    }
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex Whitespace();
+
+    /// <summary>
+    /// A header for printing only (hidden on screen): the subject, then label and value rows (from, to, date). Put
+    /// at the start of the body by <see cref="AddPrintHeader"/>.
+    /// </summary>
+    public static string PrintHeader(string subject, IEnumerable<(string Label, string Value)> rows)
+    {
+        var sb = new StringBuilder("<div class=\"pc-print\" style=\"font-family:'Segoe UI',sans-serif;font-size:12px;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid rgba(128,128,128,.5)\">")
+            .Append("<div style=\"font-size:18px;font-weight:600;margin-bottom:6px\">").Append(WebUtility.HtmlEncode(subject)).Append("</div>");
+        foreach (var (label, value) in rows.Where(r => r.Value.Length > 0))
+            sb.Append("<div><b>").Append(WebUtility.HtmlEncode(label)).Append("</b> ").Append(WebUtility.HtmlEncode(value)).Append("</div>");
+        return sb.Append("</div>").ToString();
+    }
+
+    /// <summary>Puts <paramref name="header"/> (with its screen-hiding style) at the start of the body of prepared HTML.</summary>
+    public static string AddPrintHeader(string preparedHtml, string header)
+    {
+        header = "<style>@media screen{.pc-print{display:none}}</style>" + header;
+        var body = BodyTag().Match(preparedHtml);
+        if (body.Success) return preparedHtml.Insert(body.Index + body.Length, header);
+        var index = preparedHtml.IndexOf("</head>", StringComparison.OrdinalIgnoreCase);
+        return index >= 0 ? preparedHtml.Insert(index + "</head>".Length, header) : header + preparedHtml;
+    }
+
+    [GeneratedRegex(@"<body\b[^>]*>", RegexOptions.IgnoreCase)]
+    private static partial Regex BodyTag();
 
     /// <summary>
     /// A subject without the reply and forward prefixes clients add ("RE:", "FW:", Outlook's Turkish ones, German

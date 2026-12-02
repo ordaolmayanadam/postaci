@@ -32,6 +32,9 @@
         <KeyboardAccelerator Key="Escape" Invoked="OnEscapeAccelerator" />
         <!--  F5 reloads the folders and the list from scratch; the button for new mail is Send/Receive (F9).  -->
         <KeyboardAccelerator Key="F5" Invoked="OnRefreshAccelerator" />
+        <!--  Read and unread on their own: the toolbar's one button does whichever the selection needs.  -->
+        <KeyboardAccelerator Key="Q" Modifiers="Control" Invoked="OnMarkReadAccelerator" />
+        <KeyboardAccelerator Key="U" Modifiers="Control" Invoked="OnMarkUnreadAccelerator" />
     </Page.KeyboardAccelerators>
 
     <Grid>
@@ -474,12 +477,14 @@
                                     search result's folder). The text goes on an opened conversation's row (its first message,
                                     right under it, has the same). A result of a search in all folders starts with its folder.
                                 -->
-                                <Grid x:Name="PreviewArea" ColumnSpacing="6">
+                                <!--  The gap is the folder's margin, not ColumnSpacing: that stays without the folder and pushed the text in.  -->
+                                <Grid x:Name="PreviewArea">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <Border
+                                        Margin="0,0,6,0"
                                         Padding="6,0,7,1"
                                         VerticalAlignment="Center"
                                         Background="{ThemeResource ControlAltFillColorTertiaryBrush}"
@@ -582,13 +587,32 @@
                     </AppBarButton.KeyboardAccelerators>
                 </AppBarButton>
                 <AppBarSeparator Visibility="{x:Bind ViewModel.HasCurrent, Mode=OneWay}" />
-                <!--  Shortcuts as in Outlook; Delete also works in the list (OnMessageListKeyDown).  -->
-                <AppBarButton Icon="Delete" Label="{h:L Key=Common_Delete}" Command="{x:Bind ViewModel.DeleteCommand}" Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
+                <!--
+                    Shortcuts as in Outlook; Delete also works in the list (OnMessageListKeyDown). These buttons show only
+                    their icons, so none of them is pushed into the overflow menu in a narrow pane; their names are in the
+                    tooltips (set in code-behind, with the shortcut) and for screen readers.
+                -->
+                <AppBarButton
+                    x:Name="DeleteButton"
+                    Icon="Delete"
+                    Label="{h:L Key=Common_Delete}"
+                    Width="48"
+                    LabelPosition="Collapsed"
+                    AutomationProperties.AcceleratorKey="Ctrl+D"
+                    Command="{x:Bind ViewModel.DeleteCommand}"
+                    Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
                     <AppBarButton.KeyboardAccelerators>
                         <KeyboardAccelerator Key="D" Modifiers="Control" />
                     </AppBarButton.KeyboardAccelerators>
                 </AppBarButton>
-                <AppBarButton Icon="MoveToFolder" Label="{h:L Key=Mail_Move}" Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
+                <AppBarButton
+                    x:Name="MoveButton"
+                    Icon="MoveToFolder"
+                    Label="{h:L Key=Mail_Move}"
+                    Width="48"
+                    LabelPosition="Collapsed"
+                    AutomationProperties.AcceleratorKey="Ctrl+Shift+V"
+                    Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
                     <AppBarButton.Flyout>
                         <Flyout Opening="OnMoveFlyoutOpening" Opened="OnMoveFlyoutOpened" FlyoutPresenterStyle="{StaticResource FolderPickerPresenterStyle}" />
                     </AppBarButton.Flyout>
@@ -596,22 +620,26 @@
                         <KeyboardAccelerator Key="V" Modifiers="Control,Shift" />
                     </AppBarButton.KeyboardAccelerators>
                 </AppBarButton>
-                <AppBarButton Icon="Read" Label="{h:L Key=Mail_ToggleRead}" Command="{x:Bind ViewModel.ToggleReadCommand}" Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}" />
+                <!--  Says what it will do: mark read while some of the selection is unread, else unread (Ctrl+Q / Ctrl+U on the page).  -->
+                <AppBarButton
+                    Label="{x:Bind ViewModel.ToggleReadLabel, Mode=OneWay}"
+                    Width="48"
+                    LabelPosition="Collapsed"
+                    AutomationProperties.AcceleratorKey="{x:Bind ViewModel.ToggleReadShortcut, Mode=OneWay}"
+                    Command="{x:Bind ViewModel.ToggleReadCommand}"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.ToggleReadToolTip, Mode=OneWay}"
+                    Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
+                    <AppBarButton.Icon>
+                        <FontIcon Glyph="{x:Bind h:Ui.ReadGlyph(ViewModel.ToggleMarksRead), Mode=OneWay}" />
+                    </AppBarButton.Icon>
+                </AppBarButton>
                 <CommandBar.SecondaryCommands>
-                    <AppBarButton Label="{h:L Key=Mail_MarkRead}" Command="{x:Bind ViewModel.MarkReadCommand}">
+                    <AppBarButton Label="{h:L Key=Mail_Print}" Click="OnPrintClick" Visibility="{x:Bind ViewModel.HasCurrent, Mode=OneWay}">
                         <AppBarButton.Icon>
-                            <FontIcon Glyph="&#xE8C3;" />
+                            <FontIcon Glyph="&#xE749;" />
                         </AppBarButton.Icon>
                         <AppBarButton.KeyboardAccelerators>
-                            <KeyboardAccelerator Key="Q" Modifiers="Control" />
-                        </AppBarButton.KeyboardAccelerators>
-                    </AppBarButton>
-                    <AppBarButton Label="{h:L Key=Mail_MarkUnread}" Command="{x:Bind ViewModel.MarkUnreadCommand}">
-                        <AppBarButton.Icon>
-                            <FontIcon Glyph="&#xE715;" />
-                        </AppBarButton.Icon>
-                        <AppBarButton.KeyboardAccelerators>
-                            <KeyboardAccelerator Key="U" Modifiers="Control" />
+                            <KeyboardAccelerator Key="P" Modifiers="Control" />
                         </AppBarButton.KeyboardAccelerators>
                     </AppBarButton>
                 </CommandBar.SecondaryCommands>
@@ -722,11 +750,25 @@
                                 </StackPanel>
                             </ToggleButton>
                         </Grid>
-                        <TextBlock
-                            Text="{x:Bind ViewModel.Current.ThreadText, Mode=OneWay}"
-                            Style="{StaticResource CaptionTextBlockStyle}"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Visibility="{x:Bind ViewModel.Current.IsThread, Mode=OneWay, FallbackValue=Collapsed}" />
+                        <!--  The older messages are folded to a line each (see MailFormat.BuildThreadHtml); this opens them all.  -->
+                        <Grid ColumnSpacing="12" Visibility="{x:Bind ViewModel.Current.IsThread, Mode=OneWay, FallbackValue=Collapsed}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{x:Bind ViewModel.Current.ThreadText, Mode=OneWay}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <HyperlinkButton
+                                Grid.Column="1"
+                                Padding="4,1"
+                                Command="{x:Bind ViewModel.Current.ExpandThreadCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                                Visibility="{x:Bind ViewModel.Current.CanExpandThread, Mode=OneWay, FallbackValue=Collapsed}">
+                                <TextBlock Text="{h:L Key=Mail_ExpandAll}" Style="{StaticResource CaptionTextBlockStyle}" />
+                            </HyperlinkButton>
+                        </Grid>
                     </StackPanel>
                     <!--
                         A conversation shows no sender line here: each of its messages has its own header, the newest
@@ -795,39 +837,92 @@
                         </StackPanel>
                     </Grid>
 
-                    <!--  No bottom padding (the default style reserves 10 px below the items).  -->
-                    <GridView
-                        MaxHeight="140"
-                        Padding="0"
-                        IsItemClickEnabled="True"
-                        ItemClick="OnAttachmentClick"
-                        ItemsSource="{x:Bind ViewModel.Current.Attachments, Mode=OneWay}"
-                        SelectionMode="None"
-                        ToolTipService.ToolTip="{h:L Key=Mail_ClickToSave}"
-                        Visibility="{x:Bind ViewModel.Current.HasAttachments, Mode=OneWay, FallbackValue=Collapsed}">
-                        <GridView.ItemTemplate>
-                            <DataTemplate x:DataType="vm:AttachmentViewModel">
-                                <Grid
-                                    Width="220"
-                                    Padding="8,4"
-                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                    BorderThickness="1"
-                                    ColumnSpacing="8"
-                                    CornerRadius="{StaticResource ControlCornerRadius}">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <controls:FileIcon FileName="{x:Bind Name}" IsItem="{x:Bind Info.IsItemAttachment}" />
-                                    <StackPanel Grid.Column="1">
-                                        <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Text="{x:Bind SizeText}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                    </StackPanel>
-                                </Grid>
-                            </DataTemplate>
-                        </GridView.ItemTemplate>
-                    </GridView>
+                    <!--
+                        Attachments: a click opens one in its app; its arrow (or a right click) offers Open and Save as.
+                        With several, their number and size above them, and Save all.
+                    -->
+                    <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.Current.HasAttachments, Mode=OneWay, FallbackValue=Collapsed}">
+                        <Grid ColumnSpacing="12" Visibility="{x:Bind ViewModel.Current.HasSeveralAttachments, Mode=OneWay, FallbackValue=Collapsed}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{x:Bind ViewModel.Current.AttachmentSummary, Mode=OneWay, FallbackValue=''}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <HyperlinkButton Grid.Column="1" Padding="4,1" Click="OnSaveAllAttachmentsClick">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE896;" FontSize="12" />
+                                    <TextBlock Text="{h:L Key=Mail_SaveAll}" Style="{StaticResource CaptionTextBlockStyle}" />
+                                </StackPanel>
+                            </HyperlinkButton>
+                        </Grid>
+                        <!--  No bottom padding (the default style reserves 10 px below the items).  -->
+                        <GridView
+                            MaxHeight="140"
+                            Padding="0"
+                            IsItemClickEnabled="True"
+                            ItemClick="OnAttachmentClick"
+                            ItemsSource="{x:Bind ViewModel.Current.Attachments, Mode=OneWay}"
+                            SelectionMode="None">
+                            <GridView.ItemTemplate>
+                                <DataTemplate x:DataType="vm:AttachmentViewModel">
+                                    <Grid
+                                        Width="240"
+                                        Padding="8,4,0,4"
+                                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                        BorderThickness="1"
+                                        ColumnSpacing="8"
+                                        CornerRadius="{StaticResource ControlCornerRadius}"
+                                        ToolTipService.ToolTip="{h:L Key=Mail_ClickToOpen}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.ContextFlyout>
+                                            <MenuFlyout>
+                                                <MenuFlyoutItem Text="{h:L Key=Mail_AttachmentOpen}" Tag="{x:Bind}" Click="OnOpenAttachmentClick">
+                                                    <MenuFlyoutItem.Icon>
+                                                        <FontIcon Glyph="&#xE8E5;" />
+                                                    </MenuFlyoutItem.Icon>
+                                                </MenuFlyoutItem>
+                                                <MenuFlyoutItem Text="{h:L Key=Mail_AttachmentSaveAs}" Tag="{x:Bind}" Click="OnSaveAttachmentClick">
+                                                    <MenuFlyoutItem.Icon>
+                                                        <FontIcon Glyph="&#xE74E;" />
+                                                    </MenuFlyoutItem.Icon>
+                                                </MenuFlyoutItem>
+                                            </MenuFlyout>
+                                        </Grid.ContextFlyout>
+                                        <controls:FileIcon FileName="{x:Bind Name}" IsItem="{x:Bind Info.IsItemAttachment}" />
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{x:Bind SizeText}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                        <!--  The same menu as a right click, for the mouse and the keyboard (a split of the card, not another card).  -->
+                                        <Button
+                                            Grid.Column="2"
+                                            Width="28"
+                                            VerticalAlignment="Stretch"
+                                            Padding="0"
+                                            AutomationProperties.Name="{h:L Key=Mail_AttachmentMore}"
+                                            Background="Transparent"
+                                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                            BorderThickness="1,0,0,0"
+                                            CornerRadius="0,4,4,0"
+                                            Margin="0,-4,0,-4"
+                                            Click="OnAttachmentMenuClick"
+                                            ToolTipService.ToolTip="{h:L Key=Mail_AttachmentMore}">
+                                            <FontIcon Glyph="&#xE70D;" FontSize="10" />
+                                        </Button>
+                                    </Grid>
+                                </DataTemplate>
+                            </GridView.ItemTemplate>
+                        </GridView>
+                    </StackPanel>
                     <!--
                         A meeting invitation: one card with the meeting (a small calendar page, when, how long, where, who
                         organizes it), whether the time is free in the calendar, then the answers, or the answer already

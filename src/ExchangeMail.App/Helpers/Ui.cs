@@ -28,6 +28,9 @@ public static class Ui
     /// </summary>
     public static double FaintUnless(bool enabled) => enabled ? 1 : 0.5;
 
+    /// <summary>The read button's icon: an open envelope to mark read, a closed one to mark unread.</summary>
+    public static string ReadGlyph(bool marksRead) => marksRead ? "" : "";
+
     public static Visibility VisibleIfAny(bool first, bool second) => first || second ? Visibility.Visible : Visibility.Collapsed;
 
     public static FontWeight BoldIf(bool value) => value ? FontWeights.SemiBold : FontWeights.Normal;

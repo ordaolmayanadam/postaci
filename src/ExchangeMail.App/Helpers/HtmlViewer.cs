@@ -114,8 +114,31 @@ public sealed class HtmlViewer
             if (Uri.TryCreate(args.Uri, UriKind.Absolute, out var uri)) OpenExternal(uri);
         };
 
+        core.NavigationCompleted += (_, _) => _loaded.TrySetResult();
+
         _ready = true;
         Show(_pending);
+    }
+
+    /// <summary>Completed once the page last shown has loaded.</summary>
+    private TaskCompletionSource _loaded = NewLoaded(done: true);
+
+    private static TaskCompletionSource NewLoaded(bool done = false)
+    {
+        var loaded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (done) loaded.SetResult();
+        return loaded;
+    }
+
+    /// <summary>
+    /// Opens Windows' print dialog for the page shown (once it has loaded), where it can also be saved as a PDF. What
+    /// prints is the page's own print layout (see MailFormat.PrintHeader).
+    /// </summary>
+    public async Task PrintAsync()
+    {
+        if (!_ready) return;
+        await Task.WhenAny(_loaded.Task, Task.Delay(TimeSpan.FromSeconds(5)));
+        _view.CoreWebView2.ShowPrintUI(CoreWebView2PrintDialogKind.System);
     }
 
     public void Show(string? html)
@@ -130,6 +153,8 @@ public sealed class HtmlViewer
             : IsDark ? MailFormat.PageColorScheme.Light // "Light background" while the profile reports dark
             : MailFormat.PageColorScheme.Default;
         html = MailFormat.ApplyReadingPreferences(html ?? Empty, p.ReadingFontFamily, p.ReadingFontOverride, p.ReadingZoom, scheme);
+        _loaded.TrySetResult(); // a page replaced before it loaded
+        _loaded = NewLoaded();
 
         if (html.Length <= MaxInlineHtmlLength)
         {
