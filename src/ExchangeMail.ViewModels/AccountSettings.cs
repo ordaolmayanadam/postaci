@@ -58,6 +58,18 @@ public interface ICredentialStore
     void RemovePassword(string userName);
 }
 
+/// <summary>Keeps passwords for as long as the app runs (the demo, which must not write to the Credential Manager).</summary>
+public sealed class MemoryCredentialStore : ICredentialStore
+{
+    private readonly Dictionary<string, string> _passwords = new(StringComparer.OrdinalIgnoreCase);
+
+    public string? GetPassword(string userName) => _passwords.GetValueOrDefault(userName);
+
+    public void SavePassword(string userName, string password) => _passwords[userName] = password;
+
+    public void RemovePassword(string userName) => _passwords.Remove(userName);
+}
+
 public sealed class SettingsStore(string? directory = null)
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
@@ -90,6 +102,9 @@ public sealed class SettingsStore(string? directory = null)
         Directory.CreateDirectory(_directory);
         File.WriteAllText(SettingsPath, JsonSerializer.Serialize(settings, JsonOptions));
     }
+
+    /// <summary>Forgets the saved account (the preferences stay).</summary>
+    public void DeleteAccount() => File.Delete(SettingsPath);
 
     public UserPreferences LoadPreferences()
     {

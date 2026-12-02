@@ -39,6 +39,21 @@ internal static class DemoMode
     }
 #endif
 
+    /// <summary>
+    /// With --demo-login, the sign-in page connects to the demo mailbox without a network (see DemoLoginHandler: its
+    /// own domain is found, the password "yanlis" is refused); null otherwise, for the real server.
+    /// </summary>
+    public static Func<System.Net.ICredentials, HttpMessageHandler>? LoginHandlers()
+    {
+#if DEBUG
+        if (!ShowsLogin) return null;
+        var mailbox = new DemoEwsHandler(new DemoMailbox(Loc.Current));
+        return credentials => new DemoLoginHandler(mailbox, credentials);
+#else
+        return null;
+#endif
+    }
+
     private static string? Value(string name) =>
         Arguments.FirstOrDefault(a => a.StartsWith(name + "=", StringComparison.Ordinal))?[(name.Length + 1)..];
 }

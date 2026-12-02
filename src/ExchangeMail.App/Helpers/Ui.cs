@@ -22,6 +22,12 @@ public static class Ui
 
     public static Visibility VisibleIfNot(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 
+    /// <summary>
+    /// The opacity of a text in its own color inside a control that is disabled (unless <paramref name="enabled"/>): the
+    /// control fades its own texts, not these, so they are faded to about as faint.
+    /// </summary>
+    public static double FaintUnless(bool enabled) => enabled ? 1 : 0.5;
+
     public static Visibility VisibleIfAny(bool first, bool second) => first || second ? Visibility.Visible : Visibility.Collapsed;
 
     public static FontWeight BoldIf(bool value) => value ? FontWeights.SemiBold : FontWeights.Normal;

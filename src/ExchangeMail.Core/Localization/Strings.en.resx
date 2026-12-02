@@ -817,14 +817,17 @@
   <data name="Invite_ShowInCalendar" xml:space="preserve">
     <value>Show in calendar</value>
   </data>
-  <data name="Login_Advanced" xml:space="preserve">
-    <value>Advanced</value>
-  </data>
   <data name="Login_Authentication" xml:space="preserve">
-    <value>Authentication</value>
+    <value>Sign-in method</value>
   </data>
   <data name="Login_Autodiscovering" xml:space="preserve">
     <value>Looking for the server with Autodiscover…</value>
+  </data>
+  <data name="Login_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Login_CapsLock" xml:space="preserve">
+    <value>Caps Lock is on</value>
   </data>
   <data name="Login_Connect" xml:space="preserve">
     <value>Connect</value>
@@ -838,11 +841,14 @@
   <data name="Login_EmailPlaceholder" xml:space="preserve">
     <value>first.last@company.com</value>
   </data>
+  <data name="Login_EnterServer" xml:space="preserve">
+    <value>Enter the server address</value>
+  </data>
   <data name="Login_EwsUrl" xml:space="preserve">
-    <value>EWS URL</value>
+    <value>Server address (EWS)</value>
   </data>
   <data name="Login_EwsUrlHint" xml:space="preserve">
-    <value>If left empty, it is found with Autodiscover. On-premises Exchange Server 2016, 2019 and SE are supported (Exchange Web Services).</value>
+    <value>Most companies don't need it; if left empty, it is found from your email address. On-premises Exchange Server 2016, 2019 and SE are supported.</value>
   </data>
   <data name="Login_EwsUrlInvalid" xml:space="preserve">
     <value>The EWS URL must be a full address starting with https:// (e.g. https://mail.company.com/EWS/Exchange.asmx).</value>
@@ -853,6 +859,9 @@
   <data name="Login_Intro" xml:space="preserve">
     <value>Sign in with your company's Exchange account.</value>
   </data>
+  <data name="Login_Optional" xml:space="preserve">
+    <value>(optional)</value>
+  </data>
   <data name="Login_Password" xml:space="preserve">
     <value>Password</value>
   </data>
@@ -860,22 +869,34 @@
     <value>Enter a password or use your Windows session.</value>
   </data>
   <data name="Login_RememberPassword" xml:space="preserve">
-    <value>Save the password in Windows Credential Manager</value>
+    <value>Remember my password</value>
+  </data>
+  <data name="Login_RememberPasswordHint" xml:space="preserve">
+    <value>Kept on this PC, in Windows Credential Manager.</value>
   </data>
   <data name="Login_SavedPasswordMissing" xml:space="preserve">
     <value>No saved password was found. Enter your password and connect; you won't be asked again next time.</value>
   </data>
+  <data name="Login_ServerFound" xml:space="preserve">
+    <value>Server found</value>
+  </data>
+  <data name="Login_UseWindows" xml:space="preserve">
+    <value>Windows session</value>
+  </data>
+  <data name="Login_UseWindowsHint" xml:space="preserve">
+    <value>The account you signed in to this PC with is used.</value>
+  </data>
   <data name="Login_UserName" xml:space="preserve">
     <value>User name</value>
   </data>
+  <data name="Login_UserNameHint" xml:space="preserve">
+    <value>If needed, type it as DOMAIN\user; if left empty, your email address is used.</value>
+  </data>
   <data name="Login_UserNamePlaceholder" xml:space="preserve">
-    <value>DOMAIN\user (email address if left empty)</value>
+    <value>DOMAIN\user</value>
   </data>
   <data name="Login_UserPassword" xml:space="preserve">
     <value>User name and password</value>
-  </data>
-  <data name="Login_UseWindows" xml:space="preserve">
-    <value>Use my Windows session (single sign-on)</value>
   </data>
   <data name="Mail_AllFolders" xml:space="preserve">
     <value>All folders</value>

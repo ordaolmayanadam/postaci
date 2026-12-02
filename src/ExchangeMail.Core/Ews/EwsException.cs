@@ -13,3 +13,6 @@ public class EwsException : Exception
 }
 
 public sealed class EwsAuthenticationException(string message) : EwsException(message, "Unauthorized");
+
+/// <summary>Autodiscover found no EWS address for the mailbox: the address has to be typed in.</summary>
+public sealed class AutodiscoverNotFoundException(string message) : EwsException(message);

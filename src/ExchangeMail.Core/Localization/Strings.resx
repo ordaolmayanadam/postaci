@@ -817,14 +817,17 @@
   <data name="Invite_ShowInCalendar" xml:space="preserve">
     <value>Takvimde göster</value>
   </data>
-  <data name="Login_Advanced" xml:space="preserve">
-    <value>Gelişmiş</value>
-  </data>
   <data name="Login_Authentication" xml:space="preserve">
-    <value>Kimlik doğrulama</value>
+    <value>Oturum açma yolu</value>
   </data>
   <data name="Login_Autodiscovering" xml:space="preserve">
     <value>Autodiscover ile sunucu aranıyor…</value>
+  </data>
+  <data name="Login_Cancel" xml:space="preserve">
+    <value>Vazgeç</value>
+  </data>
+  <data name="Login_CapsLock" xml:space="preserve">
+    <value>Caps Lock açık</value>
   </data>
   <data name="Login_Connect" xml:space="preserve">
     <value>Bağlan</value>
@@ -838,11 +841,14 @@
   <data name="Login_EmailPlaceholder" xml:space="preserve">
     <value>ad.soyad@sirket.com.tr</value>
   </data>
+  <data name="Login_EnterServer" xml:space="preserve">
+    <value>Sunucu adresini elle gir</value>
+  </data>
   <data name="Login_EwsUrl" xml:space="preserve">
-    <value>EWS adresi</value>
+    <value>Sunucu adresi (EWS)</value>
   </data>
   <data name="Login_EwsUrlHint" xml:space="preserve">
-    <value>Boş bırakılırsa Autodiscover ile bulunur. Şirket içi Exchange Server 2016, 2019 ve SE desteklenir (Exchange Web Services).</value>
+    <value>Çoğu şirkette gerekmez; boş bırakılırsa e-posta adresinizden bulunur. Şirket içi Exchange Server 2016, 2019 ve SE desteklenir.</value>
   </data>
   <data name="Login_EwsUrlInvalid" xml:space="preserve">
     <value>EWS adresi https:// ile başlayan tam bir adres olmalı (ör. https://mail.sirket.com/EWS/Exchange.asmx).</value>
@@ -853,6 +859,9 @@
   <data name="Login_Intro" xml:space="preserve">
     <value>Şirketinizin Exchange hesabıyla oturum açın.</value>
   </data>
+  <data name="Login_Optional" xml:space="preserve">
+    <value>(isteğe bağlı)</value>
+  </data>
   <data name="Login_Password" xml:space="preserve">
     <value>Parola</value>
   </data>
@@ -860,22 +869,34 @@
     <value>Parola girin veya Windows oturum bilgilerini kullanın.</value>
   </data>
   <data name="Login_RememberPassword" xml:space="preserve">
-    <value>Parolayı Windows Kimlik Bilgisi Yöneticisi'nde sakla</value>
+    <value>Parolamı hatırla</value>
+  </data>
+  <data name="Login_RememberPasswordHint" xml:space="preserve">
+    <value>Bu bilgisayarda, Windows Kimlik Bilgisi Yöneticisi'nde saklanır.</value>
   </data>
   <data name="Login_SavedPasswordMissing" xml:space="preserve">
     <value>Kayıtlı parola bulunamadı. Parolanızı girip bağlanın; bir sonraki açılışta tekrar sorulmayacak.</value>
   </data>
+  <data name="Login_ServerFound" xml:space="preserve">
+    <value>Sunucu bulundu</value>
+  </data>
+  <data name="Login_UseWindows" xml:space="preserve">
+    <value>Windows oturumu</value>
+  </data>
+  <data name="Login_UseWindowsHint" xml:space="preserve">
+    <value>Bu bilgisayarda oturum açtığınız hesap kullanılır.</value>
+  </data>
   <data name="Login_UserName" xml:space="preserve">
     <value>Kullanıcı adı</value>
   </data>
+  <data name="Login_UserNameHint" xml:space="preserve">
+    <value>Gerekirse ŞİRKET\kullanıcı biçiminde yazın; boşsa e-posta adresiniz kullanılır.</value>
+  </data>
   <data name="Login_UserNamePlaceholder" xml:space="preserve">
-    <value>ŞİRKET\kullanici (boş bırakılırsa e-posta adresi)</value>
+    <value>ŞİRKET\kullanıcı</value>
   </data>
   <data name="Login_UserPassword" xml:space="preserve">
     <value>Kullanıcı adı ve parola</value>
-  </data>
-  <data name="Login_UseWindows" xml:space="preserve">
-    <value>Windows oturumumu kullan (tek oturum açma)</value>
   </data>
   <data name="Mail_AllFolders" xml:space="preserve">
     <value>Tüm klasörler</value>
