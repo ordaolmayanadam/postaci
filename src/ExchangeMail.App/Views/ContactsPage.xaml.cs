@@ -47,11 +47,43 @@ public sealed partial class ContactsPage : Page
     private void ShowDirectoryInfo()
     {
         DirectoryInfo.Content = null;
+        _ = ShowPhotoAsync(HeaderPicture, ViewModel.Selected);
         if (ViewModel.Selected is not { HasEmail: true } selected) return;
         var card = new PersonCardViewModel(ViewModel.Client, ViewModel.AccountEmail);
         DirectoryInfo.Content = new Controls.PersonCard(card, ElementTheme.Default, compose: null, embedded: true,
             open: person => _ = ViewModel.ShowPersonAsync(person));
         _ = card.LoadAsync(new ExchangeMail.Core.Models.MailboxAddress(selected.DisplayName, selected.Email!));
+    }
+
+    /// <summary>A contact row came into view or got another contact: its directory photo.</summary>
+    private void OnContactContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
+    {
+        if (args.InRecycleQueue || args.Item is not ContactItemViewModel contact) return;
+        if (args.ItemContainer.ContentTemplateRoot is Grid row && row.FindName("Avatar") is PersonPicture avatar)
+            _ = ShowPhotoAsync(avatar, contact);
+    }
+
+    /// <summary>
+    /// The contact's directory photo in <paramref name="picture"/> (the initials stay without one). The picture's tag
+    /// says which contact it is set up for: rows are recycled while a photo is on its way.
+    /// </summary>
+    private async Task ShowPhotoAsync(PersonPicture picture, ContactItemViewModel? contact)
+    {
+        picture.Tag = contact;
+        picture.ProfilePicture = null;
+        if (contact?.PhotoAddress is not { } address || !ViewModel.ShowPhotos) return;
+        if (PhotoImages.TryGet(address, out var known))
+        {
+            picture.ProfilePicture = known;
+            return;
+        }
+        var photo = await PhotoImages.GetAsync(address, a => ViewModel.GetPhotoAsync(a));
+        if (picture.Tag == contact) picture.ProfilePicture = photo;
+    }
+
+    private void OnCopyAddress(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.Selected?.Email is { } email) CopyFeedback.CopyAddress(CopyAddressButton, CopyAddressIcon, email);
     }
 
     private async void OnSearchSubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)

@@ -554,7 +554,10 @@
     <value>Company directory</value>
   </data>
   <data name="Contacts_DirectoryHint" xml:space="preserve">
-    <value>To search the company directory, type a name above and press Enter.</value>
+    <value>To search the company directory, type at least 3 letters above.</value>
+  </data>
+  <data name="Contacts_DirectorySearchHint" xml:space="preserve">
+    <value>Name, surname or email</value>
   </data>
   <data name="Contacts_DistributionList" xml:space="preserve">
     <value>Distribution list</value>
@@ -599,7 +602,7 @@
     <value>Could not save the contact: {0}</value>
   </data>
   <data name="Contacts_SearchDirectoryPlaceholder" xml:space="preserve">
-    <value>Search the company directory (name, surname, email)</value>
+    <value>Search the company directory</value>
   </data>
   <data name="Contacts_SearchMinePlaceholder" xml:space="preserve">
     <value>Search my contacts</value>

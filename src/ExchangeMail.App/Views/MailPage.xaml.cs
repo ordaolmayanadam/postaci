@@ -52,9 +52,6 @@ public sealed partial class MailPage : Page
         };
     }
 
-    // Decoded sender photos by address (null: none in the directory), shared by every row showing that sender.
-    private readonly Dictionary<string, ImageSource?> _senderPhotos = new(StringComparer.OrdinalIgnoreCase);
-
     /// <summary>A message row came into view or got another message: density, then the sender's photo.</summary>
     private void OnMessageContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
     {
@@ -91,32 +88,14 @@ public sealed partial class MailPage : Page
         avatar.Tag = item;
         avatar.ProfilePicture = null;
         if (!preferences.ShowSenderPhotos || item.IsPlaceholder || item.PhotoAddress is not { } address) return;
-        if (_senderPhotos.TryGetValue(address, out var photo))
+        if (PhotoImages.TryGet(address, out var photo))
         {
             avatar.ProfilePicture = photo;
             return;
         }
-        photo = await DecodePhotoAsync(await ViewModel.GetPhotoAsync(address));
-        _senderPhotos[address] = photo;
+        photo = await PhotoImages.GetAsync(address, ViewModel.GetPhotoAsync);
         // The row may show another message by now (scrolling recycles rows).
         if (avatar.Tag == item) avatar.ProfilePicture = photo;
-    }
-
-    private static async Task<ImageSource?> DecodePhotoAsync(byte[]? photo)
-    {
-        if (photo is null) return null;
-        try
-        {
-            using var stream = new MemoryStream(photo);
-            // Decoded at twice the 32 px it is shown at, for sharp edges on high DPI screens without the full size.
-            var image = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage { DecodePixelWidth = 64, DecodePixelType = Microsoft.UI.Xaml.Media.Imaging.DecodePixelType.Logical };
-            await image.SetSourceAsync(stream.AsRandomAccessStream());
-            return image;
-        }
-        catch (Exception)
-        {
-            return null; // an unreadable photo keeps the initials
-        }
     }
 
     /// <summary>
