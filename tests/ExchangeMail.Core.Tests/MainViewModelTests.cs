@@ -158,6 +158,27 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task The_read_button_says_what_it_will_do()
+    {
+        var (vm, server) = await OpenInboxAsync(MarkAsReadMode.Never);
+        server.On("GetItem", Detail("B")).On("UpdateItem", MarkedRead);
+
+        vm.SetSelection([vm.Messages[0]]); // B, unread
+        Assert.True(vm.ToggleMarksRead);
+        Assert.Equal((Strings.Mail_MarkRead, "Okundu yap (Ctrl+Q)"), (vm.ToggleReadLabel, vm.ToggleReadToolTip));
+
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        await vm.ToggleReadCommand.ExecuteAsync(null);
+
+        Assert.False(vm.ToggleMarksRead);
+        Assert.Equal((Strings.Mail_MarkUnread, "Ctrl+U"), (vm.ToggleReadLabel, vm.ToggleReadShortcut));
+        Assert.Contains(nameof(MainViewModel.ToggleReadLabel), changed);
+        Assert.False(vm.MarkReadCommand.CanExecute(null));
+        Assert.True(vm.MarkUnreadCommand.CanExecute(null));
+    }
+
+    [Fact]
     public async Task Selecting_unread_mail_leaves_it_unread_when_mode_is_Never()
     {
         var (vm, server) = await OpenInboxAsync(MarkAsReadMode.Never);
@@ -208,7 +229,7 @@ public class MainViewModelTests
             .On("FindItem", Items(("A", true)))
             .On("GetFolder", Counts)
             .On("FindItem", Items(("B", false), ("A", true)))
-            .OnRaw("GetFolder", () => new HttpResponseMessage(System.Net.HttpStatusCode.ServiceUnavailable));
+            .OnRaw("GetFolder", () => new HttpResponseMessage(System.Net.HttpStatusCode.InternalServerError) { Content = new StringContent("<html>Server Error</html>") });
         var vm = new MainViewModel(new MailSession(server.CreateClient(), new AccountSettings { Email = "ben@sirket.com" }));
         await vm.InitializeAsync();
         await WaitUntil(() => vm.Messages.Count == 1 && !vm.IsLoadingList);

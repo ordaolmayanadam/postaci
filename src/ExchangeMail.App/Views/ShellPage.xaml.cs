@@ -5,6 +5,8 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Navigation;
+using Microsoft.Windows.System.Power;
+using Windows.Networking.Connectivity;
 using DispatcherQueueTimer = Microsoft.UI.Dispatching.DispatcherQueueTimer;
 
 namespace ExchangeMail.App.Views;
@@ -67,7 +69,8 @@ public sealed partial class ShellPage : Page
         _pollTimer.Interval = TimeSpan.FromSeconds(Math.Max(15, session.Preferences.RefreshIntervalSeconds));
         _pollTimer.Tick += async (_, _) =>
         {
-            try { await Mail.BackgroundRefreshAsync(); }
+            // Without a connection the tick also loads what could not be loaded (the folders, the open list).
+            try { await (Mail.IsOffline ? Mail.ReconnectAsync() : Mail.BackgroundRefreshAsync()); }
             catch (Exception ex) { Diagnostics.Log("Poll", ex); /* the next tick retries */ }
             // The calendar is kept up to date the same way once it has been opened.
             try { await Calendar.BackgroundRefreshAsync(); }
@@ -77,8 +80,8 @@ public sealed partial class ShellPage : Page
 
         // Changes pushed by Exchange trigger the same refresh right away; the timer above stays as the fallback.
         _watchCts = new CancellationTokenSource();
-        var watcher = new MailboxWatcher(session.Client);
-        watcher.Changed += (_, events) => DispatcherQueue.TryEnqueue(async () =>
+        var watcher = _watcher = new MailboxWatcher(session.Client);
+        watcher.Changed +=(_, events) => DispatcherQueue.TryEnqueue(async () =>
         {
             if (Mail.ConcernsMail(events)) RefreshNow();
             try
@@ -103,11 +106,67 @@ public sealed partial class ShellPage : Page
         App.Notifications.CalendarRequested += OnCalendarRequested;
         App.Notifications.PrepareRequested += OnPrepareRequested;
         App.Notifications.MailActionRequested += OnMailAction;
+        App.Notifications.InviteActionRequested += OnInviteAction;
         if (App.Notifications.TryTakeLaunchReminderAction(out var launchReminder)) OnReminderAction(this, launchReminder!);
         if (App.Notifications.TryTakeLaunchMailAction(out var launchMail)) OnMailAction(this, launchMail!);
+        if (App.Notifications.TryTakeLaunchInviteAction(out var launchInvite)) OnInviteAction(this, launchInvite!);
         _ = _reminders.RunAsync(_watchCts.Token);
 
+        // A lost connection shows in the folder pane; the network coming back or a wake-up connects again at once.
+        session.Client.ReachabilityChanged += OnReachabilityChanged;
+        Mail.SetReachable(session.Client.IsReachable);
+        NetworkInformation.NetworkStatusChanged += OnNetworkStatusChanged;
+        PowerManager.SystemSuspendStatusChanged += OnSuspendStatusChanged;
+
         Nav.SelectedItem = MailItem;
+    }
+
+    private MailboxWatcher? _watcher;
+    private DispatcherQueueTimer? _wakeTimer;
+
+    private void OnReachabilityChanged(object? sender, bool reachable) => DispatcherQueue.TryEnqueue(() =>
+    {
+        var wasOffline = Mail.IsOffline;
+        Mail.SetReachable(reachable);
+        // Answered again (a calendar or reminder request, say): what could not be loaded loads now.
+        if (reachable && wasOffline) WakeUp();
+    });
+
+    private void OnNetworkStatusChanged(object sender) => DispatcherQueue.TryEnqueue(() => WakeSoon(TimeSpan.FromSeconds(2)));
+
+    private void OnSuspendStatusChanged(object? sender, object e)
+    {
+        if (PowerManager.SystemSuspendStatus is SystemSuspendStatus.AutoResume or SystemSuspendStatus.ManualResume)
+            DispatcherQueue.TryEnqueue(() => WakeSoon(TimeSpan.FromSeconds(3)));
+    }
+
+    /// <summary>
+    /// Connects again once things settle: a network change comes in bursts, and after a wake-up the network takes a
+    /// moment to return.
+    /// </summary>
+    private void WakeSoon(TimeSpan delay)
+    {
+        if (_session is null) return;
+        if (_wakeTimer is null)
+        {
+            _wakeTimer = DispatcherQueue.CreateTimer();
+            _wakeTimer.IsRepeating = false;
+            _wakeTimer.Tick += (_, _) => WakeUp();
+        }
+        _wakeTimer.Interval = delay;
+        _wakeTimer.Start();
+    }
+
+    /// <summary>The streaming connection starts over, and the mail (and calendar, if opened) is checked now.</summary>
+    private async void WakeUp()
+    {
+        if (_session is null) return;
+        Diagnostics.Log("Network back or woke up: connecting again");
+        _watcher?.Wake();
+        try { await Mail.ReconnectAsync(); }
+        catch (Exception ex) { Diagnostics.Log("Reconnect", ex); }
+        try { await Calendar.BackgroundRefreshAsync(); }
+        catch (Exception ex) { Diagnostics.Log("Calendar refresh after reconnecting", ex); }
     }
 
     private async void OnMailAction(object? sender, Services.MailAction action)
@@ -120,6 +179,18 @@ public sealed partial class ShellPage : Page
         catch (Exception ex) when (ex is HttpRequestException or IOException)
         {
             Diagnostics.Log("New mail notification action", ex);
+        }
+    }
+
+    private async void OnInviteAction(object? sender, Services.InviteAction action)
+    {
+        try
+        {
+            await Mail.RespondFromNotificationAsync(action.Id, action.Response);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException)
+        {
+            Diagnostics.Log("Invitation notification action", ex);
         }
     }
 
@@ -173,12 +244,17 @@ public sealed partial class ShellPage : Page
     {
         base.OnNavigatedFrom(e);
         _pollTimer?.Stop();
+        _wakeTimer?.Stop();
         _watchCts?.Cancel();
+        NetworkInformation.NetworkStatusChanged -= OnNetworkStatusChanged;
+        PowerManager.SystemSuspendStatusChanged -= OnSuspendStatusChanged;
+        if (_session is not null) _session.Client.ReachabilityChanged -= OnReachabilityChanged;
         App.Notifications.MessageRequested -= OnNotificationClicked;
         App.Notifications.ReminderActionRequested -= OnReminderAction;
         App.Notifications.CalendarRequested -= OnCalendarRequested;
         App.Notifications.PrepareRequested -= OnPrepareRequested;
         App.Notifications.MailActionRequested -= OnMailAction;
+        App.Notifications.InviteActionRequested -= OnInviteAction;
         App.Notifications.SetBadge(0);
         App.MainWindow.SetUnreadCount(0);
         if (Current == this) Current = null;
@@ -198,7 +274,10 @@ public sealed partial class ShellPage : Page
         var quiet = QuietHours.IsQuiet(preferences, now, busy);
         var shown = QuietHours.ToNotify(items, quiet, preferences.NotifyHighImportance);
         Diagnostics.Log($"New mail in the inbox: {items.Count}, notification for {shown.Count}{(quiet ? " (quiet hours)" : "")}");
-        if (shown.Count > 0) App.Notifications.ShowNewMail(shown);
+        if (shown.Count == 0) return;
+        // A single invitation says when and where its meeting is, and can be answered from the notification.
+        var invitation = shown.Count == 1 ? await Mail.InvitationForNotificationAsync(shown[0]) : null;
+        App.Notifications.ShowNewMail(shown, invitation);
     }
 
     // Whether the calendar shows the user busy now, asked at most every 5 minutes; null when it could not be asked.

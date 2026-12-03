@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using ExchangeMail.Core.Ews;
 using ExchangeMail.Core.Models;
 
@@ -28,17 +29,67 @@ public sealed partial class FolderViewModel(MailFolder folder, int depth) : Obse
     public bool ShowsRecipients => WellKnown is WellKnownFolder.SentItems or WellKnownFolder.Drafts or WellKnownFolder.Outbox;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(UnreadText), nameof(HasUnread))]
+    [NotifyPropertyChangedFor(nameof(UnreadText), nameof(HasUnread), nameof(AccessibleName))]
     private int _unreadCount = folder.UnreadCount;
 
     [ObservableProperty]
     private int _totalCount = folder.TotalCount;
 
-    public bool HasUnread => UnreadCount > 0 && WellKnown is not (WellKnownFolder.SentItems or WellKnownFolder.Outbox);
-    public string UnreadText => HasUnread ? UnreadCount.ToString() : "";
+    /// <summary>The folder that holds this one; null at the top.</summary>
+    public FolderViewModel? Parent { get; private set; }
 
-    public string AccessibleName => AccessibleText.Join(DisplayName, HasUnread ? Loc.Format(Strings.A11y_UnreadCount, UnreadCount) : null);
+    private IReadOnlyList<FolderViewModel> _descendants = [];
+
+    public bool HasChildren => folder.Children.Count > 0;
+
+    /// <summary>Its subfolders are listed under it (a folder without any counts as open).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UnreadText), nameof(HasUnread), nameof(AccessibleName), nameof(ChevronGlyph), nameof(ToggleLabel))]
+    private bool _isExpanded = true;
+
+    /// <summary>Unread mail that counts here: none in Sent Items and Outbox.</summary>
+    private int OwnUnread => WellKnown is WellKnownFolder.SentItems or WellKnownFolder.Outbox ? 0 : UnreadCount;
+
+    /// <summary>The count on the row: a closed folder adds its subfolders' unread mail, which is out of sight.</summary>
+    private int ShownUnread => OwnUnread + (IsExpanded ? 0 : _descendants.Sum(d => d.OwnUnread));
+
+    public bool HasUnread => ShownUnread > 0;
+    public string UnreadText => HasUnread ? ShownUnread.ToString() : "";
+
+    /// <summary>Down while closed, up while open, as the subitems of Windows' navigation menus.</summary>
+    public string ChevronGlyph => IsExpanded ? "" : "";
+
+    public string ToggleLabel => IsExpanded ? Strings.Folder_Collapse : Strings.Folder_Expand;
+
+    public string AccessibleName => AccessibleText.Join(DisplayName,
+        HasChildren ? (IsExpanded ? Strings.A11y_Expanded : Strings.A11y_Collapsed) : null,
+        HasUnread ? Loc.Format(Strings.A11y_UnreadCount, ShownUnread) : null);
     public override string ToString() => AccessibleName;
+
+    /// <summary>Is under <paramref name="folder"/>, however deep.</summary>
+    public bool IsInside(FolderViewModel folder)
+    {
+        for (var p = Parent; p is not null; p = p.Parent)
+            if (p == folder) return true;
+        return false;
+    }
+
+    private void SetDescendants(FolderViewModel? parent, IReadOnlyList<FolderViewModel> descendants)
+    {
+        Parent = parent;
+        _descendants = descendants;
+        // A closed folder's count follows its subfolders'.
+        foreach (var d in descendants)
+        {
+            d.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName != nameof(UnreadCount) || IsExpanded) return;
+                OnPropertyChanged(nameof(UnreadText));
+                OnPropertyChanged(nameof(HasUnread));
+                OnPropertyChanged(nameof(AccessibleName));
+            };
+        }
+    }
 
     /// <summary>Segoe Fluent Icons glyph.</summary>
     public string Glyph => WellKnown switch
@@ -48,17 +99,25 @@ public sealed partial class FolderViewModel(MailFolder folder, int depth) : Obse
         WellKnownFolder.SentItems => "",
         WellKnownFolder.DeletedItems => "",
         WellKnownFolder.JunkEmail => "",
-        WellKnownFolder.Outbox => "",
+        WellKnownFolder.Outbox => "",
         _ => "",
     };
 
-    public static IEnumerable<FolderViewModel> Flatten(IEnumerable<MailFolder> folders, int depth = 0)
+    /// <summary>The tree as a list, each folder followed by its subfolders.</summary>
+    public static List<FolderViewModel> Flatten(IEnumerable<MailFolder> folders) => Flatten(folders, null, 0);
+
+    private static List<FolderViewModel> Flatten(IEnumerable<MailFolder> folders, FolderViewModel? parent, int depth)
     {
+        var list = new List<FolderViewModel>();
         foreach (var f in folders)
         {
-            yield return new FolderViewModel(f, depth);
-            foreach (var child in Flatten(f.Children, depth + 1)) yield return child;
+            var folder = new FolderViewModel(f, depth);
+            var below = Flatten(f.Children, folder, depth + 1);
+            folder.SetDescendants(parent, below);
+            list.Add(folder);
+            list.AddRange(below);
         }
+        return list;
     }
 }
 
@@ -78,6 +137,15 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
 
     /// <summary>Every item the row covers in the current folder; actions (delete, move, read) apply to all of them.</summary>
     public IReadOnlyList<EwsItemId> ItemIds => Conversation?.ItemIds ?? [Id];
+
+    /// <summary>
+    /// The folder a result of a search in all folders is in (shown on its row); null for rows of the open folder.
+    /// </summary>
+    public FolderViewModel? ResultFolder { get; init; }
+
+    public bool HasResultFolder => ResultFolder is not null;
+    public string ResultFolderName => ResultFolder?.DisplayName ?? "";
+    public string ResultFolderGlyph => ResultFolder?.Glyph ?? "";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsUnread), nameof(CountStyle), nameof(CountTextStyle))]
@@ -236,7 +304,8 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
         HasCount ? Loc.Count(MessageCount, Strings.A11y_MessageCount_One, Strings.A11y_MessageCount) : null,
         IsMeeting ? Strings.A11y_MeetingInvitation : null,
         HasAttachments ? Strings.A11y_HasAttachments : null,
-        IsHighImportance ? Strings.A11y_HighImportance : null);
+        IsHighImportance ? Strings.A11y_HighImportance : null,
+        ResultFolder is { } folder ? Loc.Format(Strings.A11y_InFolder, folder.DisplayName) : null);
 
     public override string ToString() => AccessibleName;
 }
@@ -257,8 +326,14 @@ public sealed partial class MessageDetailViewModel : ObservableObject
     private const long MaxInlineImageBytes = 15 * 1024 * 1024;
     private string _body;
 
+    /// <summary>The conversation's messages (newest first), or null for a single message.</summary>
+    private readonly IReadOnlyList<ThreadMessage>? _thread;
+
     /// <summary>The whole conversation as one document, or null for a single message.</summary>
     private string? _threadHtml;
+
+    /// <summary>Inline pictures loaded into the conversation (cid, data URI), applied again when it is rebuilt.</summary>
+    private readonly List<(string ContentId, string Data)> _inlineImages = [];
 
     /// <param name="thread">The conversation's messages (newest first); with more than one, they are shown instead of
     /// <paramref name="detail"/>'s body. <paramref name="detail"/> stays the message that replies and attachments use.</param>
@@ -268,7 +343,11 @@ public sealed partial class MessageDetailViewModel : ObservableObject
         _allowRemoteContent = allowRemoteContent;
         _body = detail.Body;
         ThreadCount = thread?.Count ?? 1;
-        if (ThreadCount > 1) _threadHtml = MailFormat.BuildThreadHtml(thread!);
+        if (ThreadCount > 1)
+        {
+            _thread = thread;
+            _threadHtml = MailFormat.BuildThreadHtml(thread!);
+        }
         Attachments = detail.Attachments
             .Where(a => !(a.IsInline && MailFormat.ReferencesContentId(detail.Body, a.ContentId)))
             .Select(a => new AttachmentViewModel(a))
@@ -281,6 +360,38 @@ public sealed partial class MessageDetailViewModel : ObservableObject
     public int ThreadCount { get; }
     public bool IsThread => ThreadCount > 1;
     public string ThreadText => IsThread ? Loc.Count(ThreadCount, Strings.Mail_ThreadCount_One, Strings.Mail_ThreadCount) : "";
+
+    /// <summary>The conversation's older read messages are shown folded (see <see cref="MailFormat.BuildThreadHtml"/>).</summary>
+    public bool CanExpandThread => _thread is { } thread && !_threadExpanded
+        && thread.Where((m, i) => !MailFormat.IsOpenInThread(m, i, expandAll: false)).Any();
+
+    private bool _threadExpanded;
+
+    /// <summary>Opens every message of the conversation.</summary>
+    [RelayCommand]
+    private void ExpandThread()
+    {
+        if (_thread is null || _threadExpanded) return;
+        _threadExpanded = true;
+        var html = MailFormat.BuildThreadHtml(_thread, expandAll: true);
+        foreach (var (contentId, data) in _inlineImages) html = MailFormat.ReplaceContentId(html, contentId, data);
+        _threadHtml = html;
+        OnPropertyChanged(nameof(CanExpandThread));
+        OnPropertyChanged(nameof(DisplayHtml));
+    }
+
+    /// <summary>The attachments' number and total size, over them when there are several: "2 ek · 353,3 KB".</summary>
+    public string AttachmentSummary
+    {
+        get
+        {
+            var count = Loc.Count(Attachments.Count, Strings.Mail_AttachmentCount_One, Strings.Mail_AttachmentCount);
+            var size = Attachments.Sum(a => Math.Max(0, a.Info.Size));
+            return size > 0 ? $"{count} · {MailFormat.FileSize(size)}" : count;
+        }
+    }
+
+    public bool HasSeveralAttachments => Attachments.Count > 1;
 
     public MailDetail Detail { get; }
     public string Subject => string.IsNullOrWhiteSpace(Detail.Subject) ? Strings.Common_NoSubject : Detail.Subject;
@@ -306,9 +417,24 @@ public sealed partial class MessageDetailViewModel : ObservableObject
     public bool HasBlockedContent { get; }
     public bool ShowRemoteContentBanner => HasBlockedContent && !AllowRemoteContent;
 
-    public string DisplayHtml => _threadHtml is { } thread
-        ? MailFormat.PrepareForDisplay(thread, true, AllowRemoteContent)
-        : MailFormat.PrepareForDisplay(_body, Detail.IsHtml, AllowRemoteContent);
+    /// <summary>The body for the reading pane, with a header that only printing shows (subject, from, to, date).</summary>
+    public string DisplayHtml => MailFormat.AddPrintHeader(
+        _threadHtml is { } thread
+            ? MailFormat.PrepareForDisplay(thread, true, AllowRemoteContent)
+            : MailFormat.PrepareForDisplay(_body, Detail.IsHtml, AllowRemoteContent),
+        PrintHeader);
+
+    /// <summary>
+    /// What a printout starts with: the subject; for a single message also who sent it, to whom and when (a
+    /// conversation's messages each print their own).
+    /// </summary>
+    private string PrintHeader => MailFormat.PrintHeader(HeaderSubject, IsThread ? [] :
+    [
+        (Strings.Mail_FromLabel, string.IsNullOrEmpty(FromAddress) || FromAddress == FromName ? FromName : $"{FromName} <{FromAddress}>"),
+        (Strings.Mail_ToLabel, ToText),
+        (Strings.Mail_CcLabel, CcText),
+        (Strings.Mail_DateLabel, DateText),
+    ]);
 
     /// <summary>Replaces cid: references with data: URIs so embedded images render.</summary>
     public async Task LoadInlineImagesAsync(EwsClient client, CancellationToken ct)
@@ -326,6 +452,7 @@ public sealed partial class MessageDetailViewModel : ObservableObject
                 var data = $"data:{type};base64,{Convert.ToBase64String(content.Content)}";
                 _body = MailFormat.ReplaceContentId(_body, attachment.ContentId!, data);
                 if (_threadHtml is not null) _threadHtml = MailFormat.ReplaceContentId(_threadHtml, attachment.ContentId!, data);
+                _inlineImages.Add((attachment.ContentId!, data));
             }
             catch (EwsException)
             {

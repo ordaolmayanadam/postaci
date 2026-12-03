@@ -1,5 +1,7 @@
 using ExchangeMail.ViewModels;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 
@@ -11,8 +13,8 @@ public sealed partial class SettingsPage : Page
     {
         InitializeComponent();
         SetUpSections();
-        ReadingZoomBox.ItemsSource = SettingsViewModel.ReadingZooms
-            .Select(z => (z / 100.0).ToString("P0", System.Globalization.CultureInfo.CurrentUICulture)).ToList();
+        SetUpSignature();
+        ReadingZoomBox.ItemsSource = SettingsViewModel.ReadingZooms.Select(SettingsViewModel.ZoomLabel).ToList();
         ShortcutsExpander.Items.Add(new CommunityToolkit.WinUI.Controls.SettingsCard
         {
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
@@ -25,7 +27,7 @@ public sealed partial class SettingsPage : Page
     /// The shortcuts in one card, by group (so a key used in two places says where), each key in a key cap as in
     /// Windows' and Outlook's lists. Screen readers hear "Reply: Ctrl+R" on the action.
     /// </summary>
-    private static StackPanel BuildShortcutList()
+    private StackPanel BuildShortcutList()
     {
         var list = new StackPanel();
         foreach (var group in Helpers.Shortcuts.Groups)
@@ -57,6 +59,7 @@ public sealed partial class SettingsPage : Page
                 Grid.SetColumn(keys, 1);
                 row.Children.Add(keys);
                 list.Children.Add(row);
+                _shortcutRows.Add((shortcut, row));
             }
         }
         return list;
@@ -86,7 +89,15 @@ public sealed partial class SettingsPage : Page
             // Settings stay usable without the color set section.
             Diagnostics.Log("Color set section", ex);
         }
-        await SignatureEditor.SetHtmlAsync(ViewModel.SignatureHtml);
+        _ = LoadAccountPhotoAsync();
+        try
+        {
+            await LoadSignatureAsync();
+        }
+        catch (Exception ex)
+        {
+            Diagnostics.Log("Signature editor", ex);
+        }
     }
 
     /// <summary>Shows the diagnostics log in Explorer (selected), or its folder when there is no log yet.</summary>
@@ -104,15 +115,88 @@ public sealed partial class SettingsPage : Page
         }
     }
 
-    private async void OnSaveSignature(object sender, RoutedEventArgs e)
+    // The signature is saved as it is typed, like the other settings: while the editor has the focus, every moment it
+    // changed since the last look (the editor runs no page scripts, so it cannot tell), and when the focus or the page
+    // is left. "Saved" shows for a few seconds after each save.
+    private DispatcherQueueTimer? _signatureTimer;
+    private DispatcherQueueTimer? _signatureSavedTimer;
+    private string? _savedSignature; // the editor's HTML as last saved; null until the signature is in the editor
+    private bool _savingSignature;
+
+    private void SetUpSignature()
     {
+        SignatureEditor.Placeholder = Strings.Settings_SignaturePlaceholder;
+        _signatureTimer = DispatcherQueue.CreateTimer();
+        _signatureTimer.Interval = TimeSpan.FromSeconds(1.5);
+        _signatureTimer.Tick += async (_, _) => await SaveSignatureAsync();
+        _signatureSavedTimer = DispatcherQueue.CreateTimer();
+        _signatureSavedTimer.Interval = TimeSpan.FromSeconds(3);
+        _signatureSavedTimer.IsRepeating = false;
+        _signatureSavedTimer.Tick += (_, _) => SignatureSavedText.Opacity = 0;
+        SignatureEditor.GotFocus += (_, _) => _signatureTimer.Start();
+        SignatureEditor.LostFocus += async (_, _) =>
+        {
+            _signatureTimer.Stop();
+            await SaveSignatureAsync();
+        };
+    }
+
+    private async Task LoadSignatureAsync()
+    {
+        await SignatureEditor.SetHtmlAsync(ViewModel.SignatureHtml);
+        // As the editor gives it back (it may write the same signature a little differently): only a real edit saves.
+        _savedSignature = await SignatureEditor.GetHtmlAsync();
+    }
+
+    private async Task SaveSignatureAsync()
+    {
+        if (_savingSignature || _savedSignature is null) return;
+        _savingSignature = true;
         try
         {
-            ViewModel.SignatureHtml = await SignatureEditor.GetHtmlAsync();
+            var html = await SignatureEditor.GetHtmlAsync();
+            if (html == _savedSignature) return;
+            _savedSignature = html;
+            if (!ViewModel.SaveSignature(html)) return;
+            SignatureSavedText.Opacity = 1;
+            _signatureSavedTimer?.Stop();
+            _signatureSavedTimer?.Start();
+            var peer = FrameworkElementAutomationPeer.FromElement(SignatureSavedText) ?? FrameworkElementAutomationPeer.CreatePeerForElement(SignatureSavedText);
+            peer?.RaiseNotificationEvent(AutomationNotificationKind.ActionCompleted, AutomationNotificationProcessing.MostRecent,
+                Strings.Settings_Saved, "SignatureSaved");
         }
         catch (Exception ex)
         {
+            _signatureTimer?.Stop();
             ViewModel.ErrorMessage = Loc.Format(Strings.Settings_SignatureSaveFailed, ex.Message);
         }
+        finally
+        {
+            _savingSignature = false;
+        }
     }
+
+    protected override async void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        base.OnNavigatedFrom(e);
+        _signatureTimer?.Stop();
+        await SaveSignatureAsync();
+    }
+
+    /// <summary>The account's directory photo in place of its initials, when it has one.</summary>
+    private async Task LoadAccountPhotoAsync()
+    {
+        try
+        {
+            AccountPicture.ProfilePicture = await Helpers.PhotoImages.GetAsync(ViewModel.AccountEmail, _ => ViewModel.GetAccountPhotoAsync());
+        }
+        catch (Exception ex)
+        {
+            Diagnostics.Log("Account photo", ex); // the initials stay
+        }
+    }
+
+    /// <summary>Copies the server address; the button says so for two seconds.</summary>
+    private void OnCopyServer(object sender, RoutedEventArgs e) =>
+        Helpers.CopyFeedback.CopyAddress(CopyServerButton, CopyServerIcon, ViewModel.ServerUrl);
 }

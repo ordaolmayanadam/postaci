@@ -15,7 +15,7 @@ public sealed partial class EwsClient
                 new XAttribute("Offset", offset),
                 new XAttribute("BasePoint", "Beginning")),
             M("SortOrder", T("FieldOrder", new XAttribute("Order", "Descending"), Field("conversation:LastDeliveryTime"))),
-            M("ParentFolderId", FolderIdElement(folderId)));
+            M("ParentFolderId", FolderRef(folderId)));
 
         // Unlike most operations, FindConversation answers with a single response message, not a list.
         var response = Ok(await ExecuteAsync(request, ct));

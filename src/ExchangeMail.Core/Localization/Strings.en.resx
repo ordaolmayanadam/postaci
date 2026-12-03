@@ -4,11 +4,20 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="A11y_Collapsed" xml:space="preserve">
+    <value>collapsed</value>
+  </data>
+  <data name="A11y_Expanded" xml:space="preserve">
+    <value>expanded</value>
+  </data>
   <data name="A11y_HasAttachments" xml:space="preserve">
     <value>has attachments</value>
   </data>
   <data name="A11y_HighImportance" xml:space="preserve">
     <value>high importance</value>
+  </data>
+  <data name="A11y_InFolder" xml:space="preserve">
+    <value>in {0}</value>
   </data>
   <data name="A11y_MeetingInvitation" xml:space="preserve">
     <value>meeting invitation</value>
@@ -119,10 +128,10 @@
     <value>Ended · {0}</value>
   </data>
   <data name="AutoReply_StatusOff" xml:space="preserve">
-    <value>Off</value>
+    <value>When on, the replies below are sent automatically to people who write to you.</value>
   </data>
   <data name="AutoReply_StatusOn" xml:space="preserve">
-    <value>On</value>
+    <value>People who write to you are getting an automatic reply now.</value>
   </data>
   <data name="AutoReply_StatusStarts" xml:space="preserve">
     <value>Scheduled · starts {0}</value>
@@ -766,17 +775,38 @@
   <data name="Ews_UnknownError" xml:space="preserve">
     <value>Unknown EWS error</value>
   </data>
+  <data name="Folder_Collapse" xml:space="preserve">
+    <value>Hide subfolders (←)</value>
+  </data>
   <data name="Folder_DeletedItems" xml:space="preserve">
     <value>Deleted Items</value>
   </data>
   <data name="Folder_Drafts" xml:space="preserve">
     <value>Drafts</value>
   </data>
+  <data name="Folder_Empty" xml:space="preserve">
+    <value>Empty folder…</value>
+  </data>
+  <data name="Folder_EmptyConfirm" xml:space="preserve">
+    <value>Empty</value>
+  </data>
+  <data name="Folder_EmptyQuestion" xml:space="preserve">
+    <value>Everything in it will be deleted permanently. This cannot be undone.</value>
+  </data>
+  <data name="Folder_EmptyTitle" xml:space="preserve">
+    <value>Empty {0}?</value>
+  </data>
+  <data name="Folder_Expand" xml:space="preserve">
+    <value>Show subfolders (→)</value>
+  </data>
   <data name="Folder_Inbox" xml:space="preserve">
     <value>Inbox</value>
   </data>
   <data name="Folder_JunkEmail" xml:space="preserve">
     <value>Junk Email</value>
+  </data>
+  <data name="Folder_MarkAllRead" xml:space="preserve">
+    <value>Mark all as read</value>
   </data>
   <data name="Folder_Outbox" xml:space="preserve">
     <value>Outbox</value>
@@ -814,14 +844,17 @@
   <data name="Invite_ShowInCalendar" xml:space="preserve">
     <value>Show in calendar</value>
   </data>
-  <data name="Login_Advanced" xml:space="preserve">
-    <value>Advanced</value>
-  </data>
   <data name="Login_Authentication" xml:space="preserve">
-    <value>Authentication</value>
+    <value>Sign-in method</value>
   </data>
   <data name="Login_Autodiscovering" xml:space="preserve">
     <value>Looking for the server with Autodiscover…</value>
+  </data>
+  <data name="Login_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Login_CapsLock" xml:space="preserve">
+    <value>Caps Lock is on</value>
   </data>
   <data name="Login_Connect" xml:space="preserve">
     <value>Connect</value>
@@ -835,11 +868,14 @@
   <data name="Login_EmailPlaceholder" xml:space="preserve">
     <value>first.last@company.com</value>
   </data>
+  <data name="Login_EnterServer" xml:space="preserve">
+    <value>Enter the server address</value>
+  </data>
   <data name="Login_EwsUrl" xml:space="preserve">
-    <value>EWS URL</value>
+    <value>Server address (EWS)</value>
   </data>
   <data name="Login_EwsUrlHint" xml:space="preserve">
-    <value>If left empty, it is found with Autodiscover. On-premises Exchange Server 2016, 2019 and SE are supported (Exchange Web Services).</value>
+    <value>Most companies don't need it; if left empty, it is found from your email address. On-premises Exchange Server 2016, 2019 and SE are supported.</value>
   </data>
   <data name="Login_EwsUrlInvalid" xml:space="preserve">
     <value>The EWS URL must be a full address starting with https:// (e.g. https://mail.company.com/EWS/Exchange.asmx).</value>
@@ -850,6 +886,9 @@
   <data name="Login_Intro" xml:space="preserve">
     <value>Sign in with your company's Exchange account.</value>
   </data>
+  <data name="Login_Optional" xml:space="preserve">
+    <value>(optional)</value>
+  </data>
   <data name="Login_Password" xml:space="preserve">
     <value>Password</value>
   </data>
@@ -857,22 +896,55 @@
     <value>Enter a password or use your Windows session.</value>
   </data>
   <data name="Login_RememberPassword" xml:space="preserve">
-    <value>Save the password in Windows Credential Manager</value>
+    <value>Remember my password</value>
+  </data>
+  <data name="Login_RememberPasswordHint" xml:space="preserve">
+    <value>Kept on this PC, in Windows Credential Manager.</value>
   </data>
   <data name="Login_SavedPasswordMissing" xml:space="preserve">
     <value>No saved password was found. Enter your password and connect; you won't be asked again next time.</value>
   </data>
+  <data name="Login_ServerFound" xml:space="preserve">
+    <value>Server found</value>
+  </data>
+  <data name="Login_UseWindows" xml:space="preserve">
+    <value>Windows session</value>
+  </data>
+  <data name="Login_UseWindowsHint" xml:space="preserve">
+    <value>The account you signed in to this PC with is used.</value>
+  </data>
   <data name="Login_UserName" xml:space="preserve">
     <value>User name</value>
   </data>
+  <data name="Login_UserNameHint" xml:space="preserve">
+    <value>If needed, type it as DOMAIN\user; if left empty, your email address is used.</value>
+  </data>
   <data name="Login_UserNamePlaceholder" xml:space="preserve">
-    <value>DOMAIN\user (email address if left empty)</value>
+    <value>DOMAIN\user</value>
   </data>
   <data name="Login_UserPassword" xml:space="preserve">
     <value>User name and password</value>
   </data>
-  <data name="Login_UseWindows" xml:space="preserve">
-    <value>Use my Windows session (single sign-on)</value>
+  <data name="Mail_AllFolders" xml:space="preserve">
+    <value>All folders</value>
+  </data>
+  <data name="Mail_AttachmentCount" xml:space="preserve">
+    <value>{0} attachments</value>
+  </data>
+  <data name="Mail_AttachmentCount_One" xml:space="preserve">
+    <value>{0} attachment</value>
+  </data>
+  <data name="Mail_AttachmentMore" xml:space="preserve">
+    <value>Attachment options</value>
+  </data>
+  <data name="Mail_AttachmentOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Mail_AttachmentOpenFailed" xml:space="preserve">
+    <value>Could not open the attachment: {0}</value>
+  </data>
+  <data name="Mail_AttachmentSaveAs" xml:space="preserve">
+    <value>Save as…</value>
   </data>
   <data name="Mail_AttachmentSaveFailed" xml:space="preserve">
     <value>Could not save the attachment: {0}</value>
@@ -880,11 +952,8 @@
   <data name="Mail_CcLabel" xml:space="preserve">
     <value>Cc:</value>
   </data>
-  <data name="Mail_ClearSearch" xml:space="preserve">
-    <value>Clear search</value>
-  </data>
-  <data name="Mail_ClickToSave" xml:space="preserve">
-    <value>Click to save</value>
+  <data name="Mail_ClickToOpen" xml:space="preserve">
+    <value>Click to open</value>
   </data>
   <data name="Mail_ConversationCount" xml:space="preserve">
     <value>{0} conversations</value>
@@ -895,11 +964,20 @@
   <data name="Mail_ConversationView" xml:space="preserve">
     <value>Group by conversation</value>
   </data>
+  <data name="Mail_DateLabel" xml:space="preserve">
+    <value>Date:</value>
+  </data>
   <data name="Mail_EditDraft" xml:space="preserve">
     <value>Edit draft</value>
   </data>
   <data name="Mail_Empty" xml:space="preserve">
     <value>There are no items in this view</value>
+  </data>
+  <data name="Mail_EmptyFolderFailed" xml:space="preserve">
+    <value>Could not empty the folder: {0}</value>
+  </data>
+  <data name="Mail_ExpandAll" xml:space="preserve">
+    <value>Expand all</value>
   </data>
   <data name="Mail_FileType" xml:space="preserve">
     <value>File</value>
@@ -907,11 +985,38 @@
   <data name="Mail_FileTypeFormat" xml:space="preserve">
     <value>{0} file</value>
   </data>
+  <data name="Mail_FilterAttachments" xml:space="preserve">
+    <value>Attachments</value>
+  </data>
+  <data name="Mail_FilterFlagged" xml:space="preserve">
+    <value>Flagged</value>
+  </data>
+  <data name="Mail_FilterImportant" xml:space="preserve">
+    <value>Important</value>
+  </data>
+  <data name="Mail_FilterUnread" xml:space="preserve">
+    <value>Unread</value>
+  </data>
+  <data name="Mail_Filters" xml:space="preserve">
+    <value>Quick filters</value>
+  </data>
+  <data name="Mail_FolderAllRead" xml:space="preserve">
+    <value>All read.</value>
+  </data>
+  <data name="Mail_FolderUnread" xml:space="preserve">
+    <value>{0} unread messages in this folder.</value>
+  </data>
+  <data name="Mail_FolderUnread_One" xml:space="preserve">
+    <value>{0} unread message in this folder.</value>
+  </data>
   <data name="Mail_FoldersLoadFailed" xml:space="preserve">
     <value>Could not load folders: {0}</value>
   </data>
   <data name="Mail_Forward" xml:space="preserve">
     <value>Forward</value>
+  </data>
+  <data name="Mail_FromLabel" xml:space="preserve">
+    <value>From:</value>
   </data>
   <data name="Mail_HasAttachment" xml:space="preserve">
     <value>Has attachments</value>
@@ -931,8 +1036,14 @@
   <data name="Mail_LightBackground" xml:space="preserve">
     <value>Light background</value>
   </data>
+  <data name="Mail_ListOffline" xml:space="preserve">
+    <value>This folder will load when the connection is back.</value>
+  </data>
   <data name="Mail_LoadingMessage" xml:space="preserve">
     <value>Loading message</value>
+  </data>
+  <data name="Mail_MarkAllReadFailed" xml:space="preserve">
+    <value>Could not mark the folder as read: {0}</value>
   </data>
   <data name="Mail_MarkRead" xml:space="preserve">
     <value>Mark as read</value>
@@ -958,6 +1069,18 @@
   <data name="Mail_Move" xml:space="preserve">
     <value>Move</value>
   </data>
+  <data name="Mail_MoveEllipsis" xml:space="preserve">
+    <value>Move…</value>
+  </data>
+  <data name="Mail_MoveNoMatch" xml:space="preserve">
+    <value>No matching folder</value>
+  </data>
+  <data name="Mail_MoveRecent" xml:space="preserve">
+    <value>Recent</value>
+  </data>
+  <data name="Mail_MoveSearchPlaceholder" xml:space="preserve">
+    <value>Search folders</value>
+  </data>
   <data name="Mail_MoveToFolder" xml:space="preserve">
     <value>Move to {0}</value>
   </data>
@@ -976,8 +1099,17 @@
   <data name="Mail_NoSender" xml:space="preserve">
     <value>(no sender)</value>
   </data>
+  <data name="Mail_Offline" xml:space="preserve">
+    <value>No connection</value>
+  </data>
+  <data name="Mail_OfflineSince" xml:space="preserve">
+    <value>Last updated {0}</value>
+  </data>
   <data name="Mail_OpenFailed" xml:space="preserve">
     <value>Could not open the message: {0}</value>
+  </data>
+  <data name="Mail_OpenFirstUnread" xml:space="preserve">
+    <value>Open the first unread</value>
   </data>
   <data name="Mail_PermanentDeleteManyQuestion" xml:space="preserve">
     <value>{0} items will be deleted permanently. Continue?</value>
@@ -988,6 +1120,12 @@
   <data name="Mail_PermanentDeleteTitle" xml:space="preserve">
     <value>Delete permanently</value>
   </data>
+  <data name="Mail_Print" xml:space="preserve">
+    <value>Print…</value>
+  </data>
+  <data name="Mail_Reconnect" xml:space="preserve">
+    <value>Try again</value>
+  </data>
   <data name="Mail_RemoteImagesBlocked" xml:space="preserve">
     <value>To protect your privacy, remote images in this message were blocked.</value>
   </data>
@@ -997,14 +1135,26 @@
   <data name="Mail_ReplyAll" xml:space="preserve">
     <value>Reply all</value>
   </data>
+  <data name="Mail_SaveAll" xml:space="preserve">
+    <value>Save all</value>
+  </data>
+  <data name="Mail_SavedAllTo" xml:space="preserve">
+    <value>{0} attachments saved to {1}</value>
+  </data>
   <data name="Mail_SavedTo" xml:space="preserve">
     <value>Saved: {0}</value>
   </data>
   <data name="Mail_SearchPlaceholder" xml:space="preserve">
-    <value>Search (e.g. report, from:ali, hasattachment:yes)</value>
+    <value>Search: words, people or subject</value>
+  </data>
+  <data name="Mail_SearchScope" xml:space="preserve">
+    <value>Where to search</value>
+  </data>
+  <data name="Mail_SearchTip" xml:space="preserve">
+    <value>For example: report · from:ali · subject:budget · hasattachment:yes</value>
   </data>
   <data name="Mail_SelectItem" xml:space="preserve">
-    <value>Select an item to read</value>
+    <value>Select a message to read</value>
   </data>
   <data name="Mail_SelectMode" xml:space="preserve">
     <value>Select</value>
@@ -1033,11 +1183,23 @@
   <data name="Mail_ThreadCount_One" xml:space="preserve">
     <value>{0} message in this conversation</value>
   </data>
-  <data name="Mail_ToggleRead" xml:space="preserve">
-    <value>Read / unread</value>
-  </data>
   <data name="Mail_ToLabel" xml:space="preserve">
     <value>To:</value>
+  </data>
+  <data name="Mail_Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="Mail_UndoDeleted" xml:space="preserve">
+    <value>“{0}” deleted</value>
+  </data>
+  <data name="Mail_UndoDeletedMany" xml:space="preserve">
+    <value>{0} messages deleted</value>
+  </data>
+  <data name="Mail_UndoMoved" xml:space="preserve">
+    <value>“{0}” moved to {1}</value>
+  </data>
+  <data name="Mail_UndoMovedMany" xml:space="preserve">
+    <value>{0} messages moved to {1}</value>
   </data>
   <data name="Mail_WebViewFailed" xml:space="preserve">
     <value>Could not start WebView2 (is the Microsoft Edge WebView2 Runtime installed?): {0}</value>
@@ -1168,14 +1330,29 @@
   <data name="Reminder_Join" xml:space="preserve">
     <value>Join</value>
   </data>
+  <data name="Reminder_Now" xml:space="preserve">
+    <value>Now</value>
+  </data>
   <data name="Reminder_Snooze" xml:space="preserve">
     <value>Snooze</value>
+  </data>
+  <data name="Reminder_SnoozeAtStart" xml:space="preserve">
+    <value>When it starts</value>
+  </data>
+  <data name="Reminder_SnoozeBefore" xml:space="preserve">
+    <value>{0} min before it starts</value>
   </data>
   <data name="Reminder_SnoozeHour" xml:space="preserve">
     <value>1 hour</value>
   </data>
   <data name="Reminder_SnoozeMinutes" xml:space="preserve">
     <value>{0} minutes</value>
+  </data>
+  <data name="Reminder_StartedAgo" xml:space="preserve">
+    <value>Started {0} ago</value>
+  </data>
+  <data name="Reminder_StartsIn" xml:space="preserve">
+    <value>In {0}</value>
   </data>
   <data name="Response_Accepted" xml:space="preserve">
     <value>Accepted</value>
@@ -1204,6 +1381,9 @@
   <data name="Settings_Application" xml:space="preserve">
     <value>Application</value>
   </data>
+  <data name="Settings_AttachmentReminderHint" xml:space="preserve">
+    <value>When a message mentions an attachment but has none, you are asked before it is sent.</value>
+  </data>
   <data name="Settings_AutoReplies" xml:space="preserve">
     <value>Automatic replies (out of office)</value>
   </data>
@@ -1212,6 +1392,9 @@
   </data>
   <data name="Settings_CloseKeepsSignedIn" xml:space="preserve">
     <value>Closing the window does not sign you out.</value>
+  </data>
+  <data name="Settings_ColorSetHint" xml:space="preserve">
+    <value>Accent color, calendar statuses and message background.</value>
   </data>
   <data name="Settings_Compose" xml:space="preserve">
     <value>Writing new messages</value>
@@ -1337,7 +1520,7 @@
     <value>After a few seconds</value>
   </data>
   <data name="Settings_MarkReadHint" xml:space="preserve">
-    <value>When should an unread message opened in the reading pane count as read?</value>
+    <value>An unread message opened in the reading pane counts as read at the time chosen here.</value>
   </data>
   <data name="Settings_MarkReadNever" xml:space="preserve">
     <value>Never (manually)</value>
@@ -1390,14 +1573,35 @@
   <data name="Settings_OverrideFonts" xml:space="preserve">
     <value>Also replace fonts set by messages with this font</value>
   </data>
+  <data name="Settings_Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
   <data name="Settings_PasswordForgotten" xml:space="preserve">
     <value>The saved password was deleted. You will be asked for it next time.</value>
+  </data>
+  <data name="Settings_PasswordNotSaved" xml:space="preserve">
+    <value>Not saved on this computer.</value>
+  </data>
+  <data name="Settings_PasswordSavedHint" xml:space="preserve">
+    <value>Saved on this computer in Windows Credential Manager. Signing out deletes it too.</value>
   </data>
   <data name="Settings_Privacy" xml:space="preserve">
     <value>Privacy</value>
   </data>
   <data name="Settings_PrivacyNote" xml:space="preserve">
     <value>Data is sent only to the configured Exchange server; the app collects no telemetry.</value>
+  </data>
+  <data name="Settings_QuietHoursHint" xml:space="preserve">
+    <value>No new mail notifications are shown at these times; event reminders still show.</value>
+  </data>
+  <data name="Settings_QuietInMeetingsHint" xml:space="preserve">
+    <value>While the calendar shows you busy or away.</value>
+  </data>
+  <data name="Settings_QuietRangeHint" xml:space="preserve">
+    <value>An end before the start runs past midnight.</value>
+  </data>
+  <data name="Settings_QuietSummaryWeekends" xml:space="preserve">
+    <value>{0}, weekends</value>
   </data>
   <data name="Settings_Reading" xml:space="preserve">
     <value>Reading messages</value>
@@ -1444,8 +1648,8 @@
   <data name="Settings_SaveFailed" xml:space="preserve">
     <value>Could not save settings: {0}</value>
   </data>
-  <data name="Settings_SaveSignature" xml:space="preserve">
-    <value>Save signature</value>
+  <data name="Settings_Saved" xml:space="preserve">
+    <value>Saved</value>
   </data>
   <data name="Settings_Seconds" xml:space="preserve">
     <value>Seconds</value>
@@ -1460,7 +1664,7 @@
     <value>Photos in the message list</value>
   </data>
   <data name="Settings_SenderPhotosHint" xml:space="preserve">
-    <value>The sender&apos;s photo from the company directory, or their initials.</value>
+    <value>The sender's photo from the company directory is shown, or their initials.</value>
   </data>
   <data name="Settings_Server" xml:space="preserve">
     <value>Server (EWS)</value>
@@ -1471,17 +1675,14 @@
   <data name="Settings_ShortcutsHint" xml:space="preserve">
     <value>The same shortcuts as in Outlook.</value>
   </data>
-  <data name="Settings_SignOutDeletesPassword" xml:space="preserve">
-    <value>"Sign out" also deletes the saved password.</value>
-  </data>
   <data name="Settings_Signature" xml:space="preserve">
     <value>Signature</value>
   </data>
   <data name="Settings_SignatureHint" xml:space="preserve">
     <value>Added to the end of new messages, replies and forwards.</value>
   </data>
-  <data name="Settings_SignatureSaved" xml:space="preserve">
-    <value>Signature saved.</value>
+  <data name="Settings_SignaturePlaceholder" xml:space="preserve">
+    <value>Your name, title, phone number…</value>
   </data>
   <data name="Settings_SignatureSaveFailed" xml:space="preserve">
     <value>Could not save the signature: {0}</value>
@@ -1576,8 +1777,14 @@
   <data name="Shortcuts_NewEvent" xml:space="preserve">
     <value>New event (in Calendar)</value>
   </data>
+  <data name="Shortcuts_Print" xml:space="preserve">
+    <value>Print</value>
+  </data>
   <data name="Shortcuts_Search" xml:space="preserve">
     <value>Search messages</value>
+  </data>
+  <data name="Shortcuts_SearchSettings" xml:space="preserve">
+    <value>Search settings</value>
   </data>
   <data name="Shortcuts_SelectAll" xml:space="preserve">
     <value>Select everything in the list</value>
@@ -1623,9 +1830,6 @@
   </data>
   <data name="Settings_ColorSet" xml:space="preserve">
     <value>Color set</value>
-  </data>
-  <data name="Settings_ColorSetHint" xml:space="preserve">
-    <value>Accent, calendar statuses and message background</value>
   </data>
   <data name="Settings_ColorSetUnnamed" xml:space="preserve">
     <value>Color set</value>
@@ -1732,20 +1936,11 @@
   <data name="Settings_AttachmentReminder" xml:space="preserve">
     <value>Attachment reminder</value>
   </data>
-  <data name="Settings_AttachmentReminderHint" xml:space="preserve">
-    <value>Ask before sending when a message mentions an attachment but has none</value>
-  </data>
   <data name="Settings_QuietHours" xml:space="preserve">
     <value>Quiet hours</value>
   </data>
-  <data name="Settings_QuietHoursHint" xml:space="preserve">
-    <value>No new mail notifications at these times; event reminders still show</value>
-  </data>
   <data name="Settings_QuietRange" xml:space="preserve">
     <value>Time range</value>
-  </data>
-  <data name="Settings_QuietRangeHint" xml:space="preserve">
-    <value>An end before the start runs past midnight</value>
   </data>
   <data name="Settings_QuietFrom" xml:space="preserve">
     <value>Start of quiet hours</value>
@@ -1758,9 +1953,6 @@
   </data>
   <data name="Settings_QuietInMeetings" xml:space="preserve">
     <value>Quiet during meetings</value>
-  </data>
-  <data name="Settings_QuietInMeetingsHint" xml:space="preserve">
-    <value>While the calendar shows you busy or away</value>
   </data>
   <data name="Settings_NotifyHighImportance" xml:space="preserve">
     <value>Still notify about high importance mail</value>

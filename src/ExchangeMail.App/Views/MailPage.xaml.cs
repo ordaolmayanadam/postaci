@@ -36,6 +36,9 @@ public sealed partial class MailPage : Page
         _body = new HtmlViewer(BodyView);
         _body.DarkChanged += (_, _) => UpdateLightBackgroundButton();
         Loaded += (_, _) => UpdateLightBackgroundButton();
+        // The icon-only toolbar buttons name themselves and their shortcut on hover.
+        ToolTipService.SetToolTip(DeleteButton, $"{Strings.Common_Delete} (Ctrl+D)");
+        ToolTipService.SetToolTip(MoveButton, $"{Strings.Mail_Move} (Ctrl+Shift+V)");
 
         var preferences = App.Preferences;
         Ui.RestoreWidth(FolderColumn, preferences.MailFolderPaneWidth);
@@ -75,8 +78,13 @@ public sealed partial class MailPage : Page
         // A stand-in for a message still loading can't be selected or focused (rows are recycled: set it every time).
         container.IsEnabled = !item.IsPlaceholder;
         row.Padding = preferences.CompactMessageList ? new Thickness(0, 4, 0, 4) : new Thickness(0, 8, 0, 8);
+        var showPreview = !preferences.CompactMessageList && item.HasPreview;
         if (row.FindName("PreviewArea") is FrameworkElement preview)
-            preview.Visibility = !preferences.CompactMessageList && item.HasPreview ? Visibility.Visible : Visibility.Collapsed;
+            preview.Visibility = showPreview || item.HasResultFolder ? Visibility.Visible : Visibility.Collapsed;
+        // A search result's folder shows also in the compact list, without the preview.
+        if (row.FindName("PreviewText") is FrameworkElement previewText && item.HasResultFolder)
+            previewText.Visibility = showPreview ? Visibility.Visible : Visibility.Collapsed;
+        MarkSearchedWords(row, item);
         if (row.FindName("PlaceholderAvatar") is FrameworkElement circle)
             circle.Visibility = preferences.ShowSenderPhotos && item.IsPlaceholder ? Visibility.Visible : Visibility.Collapsed;
         if (row.FindName("Avatar") is not PersonPicture avatar) return;
@@ -99,6 +107,23 @@ public sealed partial class MailPage : Page
     }
 
     /// <summary>
+    /// Marks the words searched for in a row's sender, subject and preview with a light yellow (dark yellow in the dark
+    /// theme, with white text: 8:1). Rows are recycled, so the marks are set (or cleared) every time.
+    /// </summary>
+    private void MarkSearchedWords(Grid row, MessageItemViewModel item)
+    {
+        var terms = ViewModel.HighlightTerms;
+        Mark("SenderText", item.Sender);
+        Mark("SubjectText", item.Subject);
+        Mark("PreviewText", item.Preview);
+
+        void Mark(string name, string text)
+        {
+            if (row.FindName(name) is TextBlock block) SearchMarks.Apply(block, SearchQuery.HighlightRanges(text, terms));
+        }
+    }
+
+    /// <summary>
     /// Folder row height: compact (32 px) or the standard list spacing (40 px). The style covers rows created later;
     /// rows already on screen are adjusted directly, so a change in Settings applies right away without reloading.
     /// </summary>
@@ -112,6 +137,8 @@ public sealed partial class MailPage : Page
             style.BasedOn = basedOn;
         style.Setters.Add(new Setter(MinHeightProperty, minHeight));
         style.Setters.Add(new Setter(PaddingProperty, padding));
+        // On the row itself, so the keyboard (Shift+F10, the menu key) opens it too.
+        style.Setters.Add(new Setter(ContextFlyoutProperty, FolderMenu));
         FolderList.ItemContainerStyle = style;
 
         foreach (var item in FolderList.Items)
@@ -453,23 +480,51 @@ public sealed partial class MailPage : Page
         if (ViewModel.Current is { } current) current.AllowRemoteContent = true;
     }
 
-    /// <summary>Fills a Move menu (toolbar, several selected) with the folders.</summary>
+    /// <summary>Fills a Move flyout (toolbar, several selected) with a fresh folder list for the selection.</summary>
     private void OnMoveFlyoutOpening(object sender, object e)
     {
-        var flyout = (MenuFlyout)sender;
-        flyout.Items.Clear();
-        foreach (var item in MoveItems()) flyout.Items.Add(item);
+        var flyout = (Flyout)sender;
+        flyout.Content = MovePicker(flyout);
     }
 
-    private IEnumerable<MenuFlyoutItem> MoveItems() => ViewModel.Folders
-        .Where(folder => folder != ViewModel.SelectedFolder)
-        .Select(folder => new MenuFlyoutItem
+    private void OnMoveFlyoutOpened(object sender, object e)
+    {
+        if (((Flyout)sender).Content is MoveFolderPicker picker) picker.FocusFilter();
+    }
+
+    /// <summary>
+    /// The folders the selection can go to: all but the open folder (a search in all folders shows mail of any folder,
+    /// so then all of them; mail already in the chosen one stays).
+    /// </summary>
+    private MoveFolderPicker MovePicker(FlyoutBase flyout)
+    {
+        var except = ViewModel.SelectedItems.Any(i => i.HasResultFolder) ? null : ViewModel.SelectedFolder;
+        var picker = new MoveFolderPicker(MoveTargets.All(ViewModel.Folders, except), App.Preferences.RecentMoveFolders);
+        picker.Chosen += (_, folder) =>
         {
-            Text = new string('\u2003', folder.Depth) + folder.DisplayName,
-            Icon = new FontIcon { Glyph = folder.Glyph },
-            Command = ViewModel.MoveToCommand,
-            CommandParameter = folder,
-        });
+            flyout.Hide();
+            if (ViewModel.MoveToCommand.CanExecute(folder)) ViewModel.MoveToCommand.Execute(folder);
+        };
+        return picker;
+    }
+
+    /// <summary>The Move list beside a row (from its context menu).</summary>
+    private void ShowMovePicker(FrameworkElement target)
+    {
+        var flyout = new Flyout { FlyoutPresenterStyle = (Style)Resources["FolderPickerPresenterStyle"], Placement = FlyoutPlacementMode.RightEdgeAlignedTop };
+        var picker = MovePicker(flyout);
+        flyout.Content = picker;
+        flyout.Opened += (_, _) => picker.FocusFilter();
+        flyout.ShowAt(target);
+    }
+
+    /// <summary>Ctrl+Z undoes the last move or delete while it is offered; in a text box it is left to the box.</summary>
+    private void OnUndoAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        if (!ViewModel.HasUndo || FocusManager.GetFocusedElement(XamlRoot) is TextBox or RichEditBox or PasswordBox) return;
+        args.Handled = true;
+        ViewModel.UndoCommand.Execute(null);
+    }
 
     /// <summary>Check boxes on the rows (Multiple) or the usual click, Ctrl and Shift selection (Extended).</summary>
     private void OnSelectModeClick(object sender, RoutedEventArgs e) =>
@@ -487,13 +542,22 @@ public sealed partial class MailPage : Page
         if (ViewModel.RefreshCommand.CanExecute(null)) ViewModel.RefreshCommand.Execute(null);
     }
 
-    /// <summary>Esc leaves the check box mode; otherwise it goes on to whatever else uses it (search suggestions, flyouts).</summary>
+    /// <summary>
+    /// Esc leaves the check box mode, else ends a search; otherwise it goes on to whatever else uses it (flyouts).
+    /// </summary>
     private void OnEscapeAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        if (SelectModeButton.IsChecked != true) return;
-        args.Handled = true;
-        SelectModeButton.IsChecked = false;
-        MessageList.SelectionMode = ListViewSelectionMode.Extended;
+        if (SelectModeButton.IsChecked == true)
+        {
+            args.Handled = true;
+            SelectModeButton.IsChecked = false;
+            MessageList.SelectionMode = ListViewSelectionMode.Extended;
+        }
+        else if (ViewModel.IsSearchActive)
+        {
+            args.Handled = true;
+            ViewModel.ClearSearchCommand.Execute(null);
+        }
     }
 
     /// <summary>
@@ -512,8 +576,10 @@ public sealed partial class MailPage : Page
             MessageList.SelectedItems.Add(row);
         }
 
-        var move = new MenuFlyoutSubItem { Text = Strings.Mail_Move, Icon = new FontIcon { Glyph = "\uE8DE" } };
-        foreach (var item in MoveItems()) move.Items.Add(item);
+        var anchor = MessageList.ContainerFromItem(row) as FrameworkElement ?? source!;
+        var move = new MenuFlyoutItem { Text = Strings.Mail_MoveEllipsis, Icon = new FontIcon { Glyph = "\uE8DE" } };
+        // Once the menu has closed: one light-dismiss flyout opening while another closes can be dismissed with it.
+        move.Click += (_, _) => DispatcherQueue.TryEnqueue(() => ShowMovePicker(anchor));
         var menu = new MenuFlyout
         {
             Items =
@@ -529,9 +595,140 @@ public sealed partial class MailPage : Page
         else menu.ShowAt(source);
     }
 
-    private async void OnAttachmentClick(object sender, ItemClickEventArgs e)
+    private void OnMarkReadAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        if (e.ClickedItem is not AttachmentViewModel attachment) return;
+        args.Handled = true;
+        if (ViewModel.MarkReadCommand.CanExecute(null)) ViewModel.MarkReadCommand.Execute(null);
+    }
+
+    private void OnMarkUnreadAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        if (ViewModel.MarkUnreadCommand.CanExecute(null)) ViewModel.MarkUnreadCommand.Execute(null);
+    }
+
+    /// <summary>
+    /// Prints the open message through the print dialog (which also saves as PDF), with the header only printing
+    /// shows. A conversation prints its open messages. Messages shown dark are shown light first, so the paper gets
+    /// their own colors; "Light background" stays on for this message.
+    /// </summary>
+    private async void OnPrintClick(object sender, RoutedEventArgs e)
+    {
+        if (_shownDetail is null) return;
+        if (_body.IsDark && !_body.ForceLight)
+        {
+            LightBackgroundButton.IsChecked = true;
+            _body.ForceLight = true;
+        }
+        await _body.PrintAsync();
+    }
+
+    private void OnAttachmentClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is AttachmentViewModel attachment) _ = OpenAttachmentAsync(attachment);
+    }
+
+    private void OnOpenAttachmentClick(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is AttachmentViewModel attachment) _ = OpenAttachmentAsync(attachment);
+    }
+
+    private void OnSaveAttachmentClick(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is AttachmentViewModel attachment) _ = SaveAttachmentAsync(attachment);
+    }
+
+    /// <summary>The arrow on an attachment opens the card's own menu (the one a right click opens).</summary>
+    private void OnAttachmentMenuClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Parent: FrameworkElement { ContextFlyout: { } menu } } button)
+            menu.ShowAt(button, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight });
+    }
+
+    /// <summary>The file name an attachment is saved or opened as: a message attached to one is an .eml file.</summary>
+    private static string AttachmentFileName(AttachmentViewModel attachment)
+    {
+        var name = string.Concat(attachment.Name.Split(Path.GetInvalidFileNameChars())).Trim();
+        if (name.Length == 0) name = Strings.Mail_FileType;
+        return attachment.Info.IsItemAttachment && !name.EndsWith(".eml", StringComparison.OrdinalIgnoreCase) ? name + ".eml" : name;
+    }
+
+    /// <summary>
+    /// Opens an attachment in its app from a copy in the app's temporary folder (emptied when Postacı starts again).
+    /// Windows does not start programs and scripts this way (.exe, .js, .msi…): such a file is offered for saving instead.
+    /// </summary>
+    private async Task OpenAttachmentAsync(AttachmentViewModel attachment)
+    {
+        try
+        {
+            var content = await ViewModel.DownloadAttachmentAsync(attachment);
+            var folder = Path.Combine(HtmlViewer.TempRoot, "Attachments", Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            var path = Path.Combine(folder, AttachmentFileName(attachment));
+            await WriteAttachmentAsync(path, content.Content);
+            var file = await Windows.Storage.StorageFile.GetFileFromPathAsync(path);
+            if (!await Launcher.LaunchFileAsync(file, new LauncherOptions { DisplayApplicationPicker = false }))
+                await SaveAttachmentAsync(attachment);
+        }
+        catch (Exception ex)
+        {
+            ViewModel.ErrorMessage = Loc.Format(Strings.Mail_AttachmentOpenFailed, ex.Message);
+        }
+    }
+
+    /// <summary>Saves every attachment into a folder the user picks; a name already there gets a number.</summary>
+    private async void OnSaveAllAttachmentsClick(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.Current is not { } detail) return;
+        try
+        {
+            var picker = new FolderPicker { SuggestedStartLocation = PickerLocationId.Downloads };
+            picker.FileTypeFilter.Add("*");
+            WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow));
+            var folder = await picker.PickSingleFolderAsync();
+            if (folder is null) return;
+
+            foreach (var attachment in detail.Attachments)
+            {
+                var content = await ViewModel.DownloadAttachmentAsync(attachment);
+                await WriteAttachmentAsync(FreePath(folder.Path, AttachmentFileName(attachment)), content.Content);
+            }
+            ViewModel.StatusText = Loc.Format(Strings.Mail_SavedAllTo, detail.Attachments.Count, folder.Path);
+        }
+        catch (Exception ex)
+        {
+            ViewModel.ErrorMessage = Loc.Format(Strings.Mail_AttachmentSaveFailed, ex.Message);
+        }
+    }
+
+    /// <summary>A path in <paramref name="folder"/> for <paramref name="name"/> that no file has: "ad (2).pdf" when taken.</summary>
+    private static string FreePath(string folder, string name)
+    {
+        var path = Path.Combine(folder, name);
+        for (var n = 2; File.Exists(path); n++)
+            path = Path.Combine(folder, $"{Path.GetFileNameWithoutExtension(name)} ({n}){Path.GetExtension(name)}");
+        return path;
+    }
+
+    /// <summary>
+    /// Writes an attachment with the mark of the web (as a browser does with a download): Office then opens it in
+    /// Protected View and Windows warns before running it, as with an attachment saved from Outlook.
+    /// </summary>
+    private static async Task WriteAttachmentAsync(string path, byte[] content)
+    {
+        await File.WriteAllBytesAsync(path, content);
+        try
+        {
+            await File.WriteAllTextAsync(path + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\n");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            // A drive without alternate streams (FAT, some network shares) keeps the file unmarked.
+        }
+    }
+
+    private async Task SaveAttachmentAsync(AttachmentViewModel attachment)
+    {
         try
         {
             var extension = attachment.Info.IsItemAttachment ? ".eml" : Path.GetExtension(attachment.Name);
@@ -549,7 +746,7 @@ public sealed partial class MailPage : Page
             if (file is null) return;
 
             var content = await ViewModel.DownloadAttachmentAsync(attachment);
-            await File.WriteAllBytesAsync(file.Path, content.Content);
+            await WriteAttachmentAsync(file.Path, content.Content);
             ViewModel.StatusText = Loc.Format(Strings.Mail_SavedTo, file.Path);
         }
         catch (Exception ex)

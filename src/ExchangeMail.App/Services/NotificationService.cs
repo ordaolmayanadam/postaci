@@ -16,12 +16,14 @@ public sealed record ReminderAction(EwsItemId Id, TimeSpan? SnoozeFor);
 /// <summary>Mark as read or Delete, chosen on a new mail notification; <see cref="Id"/> is the message's item id.</summary>
 public sealed record MailAction(string Id, bool Delete);
 
+/// <summary>An answer chosen on a meeting invitation's notification; <see cref="Id"/> is the invitation's item id.</summary>
+public sealed record InviteAction(string Id, MeetingResponse Response);
+
 /// <summary>Windows toast notifications for new mail and event reminders, and the unread badge on the taskbar icon.</summary>
 public sealed class NotificationService
 {
     private const string ReminderGroup = "reminder";
     private const string MailGroup = "mail";
-    private static readonly int[] SnoozeMinutes = [5, 10, 15, 30, 60];
 
     // New mail notifications still on screen or in the notification centre: tag → ids of their messages not read yet.
     private readonly Dictionary<string, HashSet<string>> _mailNotifications = [];
@@ -46,6 +48,11 @@ public sealed class NotificationService
 
     /// <summary>Mark as read or Delete was chosen on a new mail notification.</summary>
     public event EventHandler<MailAction>? MailActionRequested;
+
+    /// <summary>An answer was chosen on a meeting invitation's notification.</summary>
+    public event EventHandler<InviteAction>? InviteActionRequested;
+
+    private InviteAction? _launchInviteAction;
 
     /// <summary>
     /// Registers for clicks on this app's notifications. The name and icon shown on them come from the package
@@ -81,12 +88,27 @@ public sealed class NotificationService
         _registered = false;
     }
 
-    public void ShowNewMail(IReadOnlyList<MailSummary> items)
+    /// <param name="invitation">For a single message that is a meeting invitation: its meeting, when it could be read.
+    /// The notification then says when and where, and answers it.</param>
+    public void ShowNewMail(IReadOnlyList<MailSummary> items, MeetingInvitation? invitation = null)
     {
         if (!_registered || items.Count == 0) return;
 
         var builder = new AppNotificationBuilder();
-        if (items.Count == 1)
+        if (items.Count == 1 && invitation is not null)
+        {
+            var mail = items[0];
+            var when = MeetingText.When(invitation.Start, invitation.End, invitation.IsAllDay);
+            builder.AddArgument("action", "open").AddArgument("id", mail.ItemId.Id)
+                .AddText($"{mail.From?.Display ?? Strings.Notification_NewMessage} · {Strings.Mail_MeetingInvitation}")
+                .AddText(string.IsNullOrWhiteSpace(mail.Subject) ? Strings.Common_NoSubject : mail.Subject)
+                .AddText(string.IsNullOrWhiteSpace(invitation.Location) ? when : $"{when} · {invitation.Location.Trim()}");
+            // Answered without opening the window, as with the reading pane's buttons.
+            foreach (var (answer, label) in new[] { (MeetingResponse.Accept, Strings.Meeting_Accept), (MeetingResponse.Tentative, Strings.Response_Tentative), (MeetingResponse.Decline, Strings.Meeting_Decline) })
+                builder.AddButton(new AppNotificationButton(label)
+                    .AddArgument("action", "invite").AddArgument("id", mail.ItemId.Id).AddArgument("answer", answer.ToString()));
+        }
+        else if (items.Count == 1)
         {
             var mail = items[0];
             builder.AddArgument("action", "open").AddArgument("id", mail.ItemId.Id)
@@ -159,29 +181,36 @@ public sealed class NotificationService
         var r = due.Reminder;
         var id = r.ItemId;
 
+        // A meeting ahead snoozes until a few minutes before it starts; a task or a meeting under way, for a while.
+        var now = DateTimeOffset.Now;
+        var (choices, selected) = ReminderTiming.SnoozeChoices(r.Start, now, r.IsCalendar);
         var snooze = new AppNotificationComboBox("snooze");
-        foreach (var minutes in SnoozeMinutes)
-            snooze.AddItem(minutes.ToString(CultureInfo.InvariantCulture),
-                minutes == 60 ? Strings.Reminder_SnoozeHour : Loc.Format(Strings.Reminder_SnoozeMinutes, minutes));
-        snooze.SetSelectedItem("5");
+        foreach (var choice in choices) snooze.AddItem(choice.Value, choice.Label);
+        snooze.SetSelectedItem(selected);
 
+        // "10 dk sonra · 10:00 – 10:30 · Jitsi": as of now (Windows does not update a notification's text).
+        var when = r.IsCalendar ? $"{ReminderTiming.StartsIn(r.Start, now)} · {WhenText(r)}" : WhenText(r);
         var builder = new AppNotificationBuilder()
             .SetScenario(AppNotificationScenario.Reminder)
             .AddArgument("action", "calendar")
             .AddText(string.IsNullOrWhiteSpace(r.Subject) ? Strings.Common_NoSubject : r.Subject)
-            .AddText(WhenText(r));
+            .AddText(when);
         if (!string.IsNullOrEmpty(attendance)) builder.AddText(attendance);
         builder.AddComboBox(snooze);
         // Windows gives the buttons equal widths; with four, "Toplantıya katıl" broke over two lines, so the short "Katıl".
+        // In Windows' green (the only emphasis a notification button has): the thing to do when a meeting starts.
         if (due.JoinUrl is { } join)
-            builder.AddButton(new AppNotificationButton(Strings.Reminder_Join).SetInvokeUri(new Uri(join)));
+            builder.AddButton(new AppNotificationButton(Strings.Reminder_Join).SetInvokeUri(new Uri(join))
+                .SetButtonStyle(AppNotificationButtonStyle.Success));
         // Opens the meeting in the calendar, with its attendance and files.
         if (r.IsCalendar)
             builder.AddButton(new AppNotificationButton(Strings.Reminder_Prepare)
                 .AddArgument("action", "prep").AddArgument("id", id.Id)
                 .AddArgument("start", r.Start.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)));
+        // The start goes along: "5 dk kala" becomes a delay when Snooze is clicked, not when the notification is shown.
         builder.AddButton(new AppNotificationButton(Strings.Reminder_Snooze)
-            .AddArgument("action", "snooze").AddArgument("id", id.Id).AddArgument("ck", id.ChangeKey ?? ""));
+            .AddArgument("action", "snooze").AddArgument("id", id.Id).AddArgument("ck", id.ChangeKey ?? "")
+            .AddArgument("start", r.Start.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)));
         builder.AddButton(new AppNotificationButton(Strings.Reminder_Dismiss)
             .AddArgument("action", "dismiss").AddArgument("id", id.Id).AddArgument("ck", id.ChangeKey ?? ""));
 
@@ -271,6 +300,11 @@ public sealed class NotificationService
             _launchMailAction = mail;
             return true;
         }
+        if (InviteActionOf(args) is { } invite)
+        {
+            _launchInviteAction = invite;
+            return true;
+        }
         args.Arguments.TryGetValue("action", out var action);
         // A meeting's Prepare button only matters while running; a start from it just opens the app.
         if (action is "calendar" or "prep") return false;
@@ -287,6 +321,21 @@ public sealed class NotificationService
         _launchMailAction = null;
         return action is not null;
     }
+
+    /// <summary>The invitation answer the app was started with, once.</summary>
+    public bool TryTakeLaunchInviteAction(out InviteAction? action)
+    {
+        action = _launchInviteAction;
+        _launchInviteAction = null;
+        return action is not null;
+    }
+
+    private static InviteAction? InviteActionOf(AppNotificationActivatedEventArgs args) =>
+        args.Arguments.TryGetValue("action", out var action) && action == "invite"
+        && args.Arguments.TryGetValue("id", out var id) && !string.IsNullOrEmpty(id)
+        && args.Arguments.TryGetValue("answer", out var answer) && Enum.TryParse<MeetingResponse>(answer, out var response)
+            ? new InviteAction(id, response)
+            : null;
 
     private static MailAction? MailActionOf(AppNotificationActivatedEventArgs args) =>
         args.Arguments.TryGetValue("action", out var action) && action is "mail-read" or "mail-delete"
@@ -310,8 +359,11 @@ public sealed class NotificationService
         args.Arguments.TryGetValue("ck", out var changeKey);
         var itemId = new EwsItemId(id, string.IsNullOrEmpty(changeKey) ? null : changeKey);
         if (action == "dismiss") return new ReminderAction(itemId, null);
-        var minutes = args.UserInput.TryGetValue("snooze", out var chosen) && int.TryParse(chosen, CultureInfo.InvariantCulture, out var m) ? m : 5;
-        return new ReminderAction(itemId, TimeSpan.FromMinutes(minutes));
+        args.UserInput.TryGetValue("snooze", out var chosen);
+        var start = args.Arguments.TryGetValue("start", out var startText) && long.TryParse(startText, CultureInfo.InvariantCulture, out var seconds)
+            ? DateTimeOffset.FromUnixTimeSeconds(seconds)
+            : DateTimeOffset.Now;
+        return new ReminderAction(itemId, ReminderTiming.SnoozeDelay(chosen, start, DateTimeOffset.Now));
     }
 
     /// <summary>The notification the app was started from, once; null id for "several new messages".</summary>
@@ -342,6 +394,12 @@ public sealed class NotificationService
         {
             ViewModels.Diagnostics.Log($"New mail notification: {(mail.Delete ? "delete" : "mark as read")}");
             App.MainWindow.DispatcherQueue.TryEnqueue(() => MailActionRequested?.Invoke(this, mail));
+            return;
+        }
+        if (InviteActionOf(args) is { } invite)
+        {
+            ViewModels.Diagnostics.Log($"Invitation notification: {invite.Response}");
+            App.MainWindow.DispatcherQueue.TryEnqueue(() => InviteActionRequested?.Invoke(this, invite));
             return;
         }
         args.Arguments.TryGetValue("action", out var action);

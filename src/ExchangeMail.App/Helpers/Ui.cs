@@ -22,6 +22,15 @@ public static class Ui
 
     public static Visibility VisibleIfNot(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 
+    /// <summary>
+    /// The opacity of a text in its own color inside a control that is disabled (unless <paramref name="enabled"/>): the
+    /// control fades its own texts, not these, so they are faded to about as faint.
+    /// </summary>
+    public static double FaintUnless(bool enabled) => enabled ? 1 : 0.5;
+
+    /// <summary>The read button's icon: an open envelope to mark read, a closed one to mark unread.</summary>
+    public static string ReadGlyph(bool marksRead) => marksRead ? "" : "";
+
     public static Visibility VisibleIfAny(bool first, bool second) => first || second ? Visibility.Visible : Visibility.Collapsed;
 
     public static FontWeight BoldIf(bool value) => value ? FontWeights.SemiBold : FontWeights.Normal;
@@ -29,6 +38,10 @@ public static class Ui
     public static Thickness Indent(int depth) => new(depth * 16, 0, 0, 0);
 
     public static Thickness LeftMargin(double width) => new(width, 0, 0, 0);
+
+    /// <summary>A toolbar's "…" button, for when its menu has something in it.</summary>
+    public static CommandBarOverflowButtonVisibility OverflowIf(bool visible) =>
+        visible ? CommandBarOverflowButtonVisibility.Visible : CommandBarOverflowButtonVisibility.Collapsed;
 
     /// <summary>A conversation's chevron: pointing right while closed, turned down while open.</summary>
     public static float ChevronAngle(bool open) => open ? 90 : 0;
@@ -113,14 +126,18 @@ public static class Ui
 
 public static class Dialogs
 {
-    public static async Task<bool> ConfirmAsync(XamlRoot root, string title, string message)
+    /// <summary>
+    /// Asks a yes/no question; with <paramref name="confirm"/>, its buttons are that action ("Empty") and Cancel.
+    /// The default button (Enter) is the one that changes nothing.
+    /// </summary>
+    public static async Task<bool> ConfirmAsync(XamlRoot root, string title, string message, string? confirm = null)
     {
         var dialog = new ContentDialog
         {
             Title = title,
             Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },
-            PrimaryButtonText = Strings.Common_Yes,
-            CloseButtonText = Strings.Common_No,
+            PrimaryButtonText = confirm ?? Strings.Common_Yes,
+            CloseButtonText = confirm is null ? Strings.Common_No : Strings.Common_Cancel,
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = root,
             RequestedTheme = (root.Content as FrameworkElement)?.ActualTheme ?? ElementTheme.Default,

@@ -23,6 +23,7 @@ public partial class App : Application
         Diagnostics.LogDirectory = AppInfo.DataDirectory;
         if (!DemoMode.IsRequested) AppInfo.MigrateEarlierData();
         Settings = new SettingsStore();
+        if (DemoMode.ShowsLogin) Settings.DeleteAccount(); // the demo's sign-in page starts empty every time
         Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", Path.Combine(AppInfo.DataDirectory, "WebView2"));
 
         HtmlViewer.CleanupTempFiles();
@@ -45,7 +46,8 @@ public partial class App : Application
     public static MainWindow MainWindow { get; private set; } = null!;
     /// <summary>Created once the data folder is known (see the constructor).</summary>
     public static SettingsStore Settings { get; private set; } = null!;
-    public static ICredentialStore Credentials { get; } = new CredentialManagerStore();
+    /// <summary>The demo keeps a password only while it runs, so it never writes to the Credential Manager.</summary>
+    public static ICredentialStore Credentials { get; } = DemoMode.IsRequested ? new MemoryCredentialStore() : new CredentialManagerStore();
     public static NotificationService Notifications { get; } = new();
     public static IStartupService Startup { get; } = new StartupTaskService();
 

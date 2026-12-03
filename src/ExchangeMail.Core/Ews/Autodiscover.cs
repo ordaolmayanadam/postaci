@@ -11,9 +11,13 @@ public static class Autodiscover
     private static readonly XNamespace ResponseNs = "http://schemas.microsoft.com/exchange/autodiscover/outlook/responseschema/2006a";
     private const int MaxRedirects = 5;
 
-    public static async Task<Uri> DiscoverEwsUrlAsync(string email, ICredentials credentials, CancellationToken ct = default)
+    public static Task<Uri> DiscoverEwsUrlAsync(string email, ICredentials credentials, CancellationToken ct = default) =>
+        DiscoverEwsUrlAsync(email, EwsClient.CreateHandler(credentials), ct);
+
+    /// <summary>Asks through <paramref name="handler"/>, which carries the credentials (and is disposed).</summary>
+    public static async Task<Uri> DiscoverEwsUrlAsync(string email, HttpMessageHandler handler, CancellationToken ct = default)
     {
-        using var http = new HttpClient(EwsClient.CreateHandler(credentials)) { Timeout = TimeSpan.FromSeconds(20) };
+        using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(20) };
         return await DiscoverEwsUrlAsync(email, http, ct);
     }
 
@@ -56,7 +60,7 @@ public static class Autodiscover
             }
         }
 
-        throw new EwsException(Strings.Autodiscover_NotFound
+        throw new AutodiscoverNotFoundException(Strings.Autodiscover_NotFound
                                + (errors.Count > 0 ? Environment.NewLine + string.Join(Environment.NewLine, errors) : ""));
     }
 

@@ -132,6 +132,47 @@ public sealed partial class SettingsViewModel : ObservableObject
     public string ServerUrl => _session.Client.EwsUrl.ToString();
     /// <summary>The account card's description: how the app signs in, and that closing the window keeps it signed in.</summary>
     public string AccountDescription => AccountText.Description(Account);
+
+    /// <summary>The name the account's initials come from: the address's words ("deniz.kaya@…" → "deniz kaya").</summary>
+    public string AccountName => AccountText.NameFromAddress(Account.Email);
+
+    /// <summary>The account's own directory photo, for its card (null: the initials stay).</summary>
+    public Task<byte[]?> GetAccountPhotoAsync() => _session.Photos.GetAsync(Account.Email);
+
+    /// <summary>The password row: only for a password sign-in (Windows sign-in has none to save).</summary>
+    public bool ShowPassword => !Account.UseWindowsAuth;
+
+    /// <summary>Where the password is, or that it is not saved (then there is nothing to delete).</summary>
+    public string PasswordDescription => HasSavedPassword ? Strings.Settings_PasswordSavedHint : Strings.Settings_PasswordNotSaved;
+
+    /// <summary>Interface fonts, shown on the closed card: "Varsayılan · Normal".</summary>
+    public string InterfaceSummary => $"{UiFontChoice} · {SizeLabels[UiTextScaleIndex]}";
+
+    private static string[] SizeLabels =>
+        [Strings.Settings_SizeSmall, Strings.Settings_SizeNormal, Strings.Settings_SizeLarge, Strings.Settings_SizeExtraLarge];
+
+    /// <summary>Reading fonts, shown on the closed card: "Varsayılan · %100".</summary>
+    public string ReadingSummary => $"{ReadingFontChoice} · {ZoomLabel(ReadingZooms[ReadingZoomIndex])}";
+
+    /// <summary>Compose fonts, shown on the closed card: "Varsayılan · 11 pt".</summary>
+    public string ComposeSummary => $"{ComposeFontChoice} · {ComposeFontSizes[ComposeFontSizeIndex]} pt";
+
+    /// <summary>Quiet hours, shown on the closed card: "Kapalı", or "18:00 – 09:00" (", hafta sonu" when weekends too).</summary>
+    public string QuietHoursSummary
+    {
+        get
+        {
+            if (!QuietHoursEnabled) return Strings.Common_Off;
+            var range = $"{TimeLabel(QuietStartTime)} – {TimeLabel(QuietEndTime)}";
+            return QuietWeekends ? Loc.Format(Strings.Settings_QuietSummaryWeekends, range) : range;
+        }
+    }
+
+    /// <summary>A zoom in the interface language's form ("%100" in Turkish, "100%" in English).</summary>
+    public static string ZoomLabel(int percent) => (percent / 100.0).ToString("P0", System.Globalization.CultureInfo.CurrentUICulture);
+
+    private static string TimeLabel(TimeSpan time) =>
+        DateTime.Today.Add(time).ToString("t", System.Globalization.CultureInfo.CurrentCulture);
     public string AppVersion => Loc.Format(Strings.Settings_VersionFormat, Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "1.0.0");
 
     public int MarkAsReadIndex
@@ -174,8 +215,19 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             Preferences.SignatureHtml = IsBlankHtml(value) ? "" : value;
             Preferences.Signature = "";
-            InfoMessage = Strings.Settings_SignatureSaved;
         }
+    }
+
+    /// <summary>
+    /// Saves the editor's signature as it is typed (no button, like the other settings); true when it differed from the
+    /// saved one, so the page says "Saved" only for a real change.
+    /// </summary>
+    public bool SaveSignature(string html)
+    {
+        var value = IsBlankHtml(html) ? "" : html;
+        if (value == Preferences.SignatureHtml && Preferences.Signature.Length == 0) return false;
+        SignatureHtml = value;
+        return true;
     }
 
     public bool ShowNotifications
@@ -364,6 +416,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ForgetPasswordCommand))]
+    [NotifyPropertyChangedFor(nameof(PasswordDescription))]
     private bool _hasSavedPassword;
 
     [ObservableProperty] private string? _errorMessage;
@@ -386,10 +439,10 @@ public sealed partial class SettingsViewModel : ObservableObject
             case nameof(UserPreferences.SignatureHtml): OnPropertyChanged(nameof(SignatureHtml)); break;
             case nameof(UserPreferences.ShowNotifications): OnPropertyChanged(nameof(ShowNotifications)); break;
             case nameof(UserPreferences.AttachmentReminder): OnPropertyChanged(nameof(AttachmentReminder)); break;
-            case nameof(UserPreferences.QuietHoursEnabled): OnPropertyChanged(nameof(QuietHoursEnabled)); break;
-            case nameof(UserPreferences.QuietStart): OnPropertyChanged(nameof(QuietStartTime)); break;
-            case nameof(UserPreferences.QuietEnd): OnPropertyChanged(nameof(QuietEndTime)); break;
-            case nameof(UserPreferences.QuietWeekends): OnPropertyChanged(nameof(QuietWeekends)); break;
+            case nameof(UserPreferences.QuietHoursEnabled): OnPropertyChanged(nameof(QuietHoursEnabled)); OnPropertyChanged(nameof(QuietHoursSummary)); break;
+            case nameof(UserPreferences.QuietStart): OnPropertyChanged(nameof(QuietStartTime)); OnPropertyChanged(nameof(QuietHoursSummary)); break;
+            case nameof(UserPreferences.QuietEnd): OnPropertyChanged(nameof(QuietEndTime)); OnPropertyChanged(nameof(QuietHoursSummary)); break;
+            case nameof(UserPreferences.QuietWeekends): OnPropertyChanged(nameof(QuietWeekends)); OnPropertyChanged(nameof(QuietHoursSummary)); break;
             case nameof(UserPreferences.QuietInMeetings): OnPropertyChanged(nameof(QuietInMeetings)); break;
             case nameof(UserPreferences.NotifyHighImportance): OnPropertyChanged(nameof(NotifyHighImportance)); break;
             case nameof(UserPreferences.ShowReminders): OnPropertyChanged(nameof(ShowReminders)); break;
@@ -398,17 +451,19 @@ public sealed partial class SettingsViewModel : ObservableObject
             case nameof(UserPreferences.MonochromeTrayIcon): OnPropertyChanged(nameof(MonochromeTrayIcon)); break;
             case nameof(UserPreferences.UiFontFamily):
                 OnPropertyChanged(nameof(UiFontChoice));
+                OnPropertyChanged(nameof(InterfaceSummary));
                 OnPropertyChanged(nameof(IsRestartNeeded));
                 break;
             case nameof(UserPreferences.UiTextScale):
                 OnPropertyChanged(nameof(UiTextScaleIndex));
+                OnPropertyChanged(nameof(InterfaceSummary));
                 OnPropertyChanged(nameof(IsRestartNeeded));
                 break;
-            case nameof(UserPreferences.ReadingFontFamily): OnPropertyChanged(nameof(ReadingFontChoice)); break;
+            case nameof(UserPreferences.ReadingFontFamily): OnPropertyChanged(nameof(ReadingFontChoice)); OnPropertyChanged(nameof(ReadingSummary)); break;
             case nameof(UserPreferences.ReadingFontOverride): OnPropertyChanged(nameof(ReadingFontOverride)); break;
-            case nameof(UserPreferences.ReadingZoom): OnPropertyChanged(nameof(ReadingZoomIndex)); break;
-            case nameof(UserPreferences.ComposeFontFamily): OnPropertyChanged(nameof(ComposeFontChoice)); break;
-            case nameof(UserPreferences.ComposeFontSize): OnPropertyChanged(nameof(ComposeFontSizeIndex)); break;
+            case nameof(UserPreferences.ReadingZoom): OnPropertyChanged(nameof(ReadingZoomIndex)); OnPropertyChanged(nameof(ReadingSummary)); break;
+            case nameof(UserPreferences.ComposeFontFamily): OnPropertyChanged(nameof(ComposeFontChoice)); OnPropertyChanged(nameof(ComposeSummary)); break;
+            case nameof(UserPreferences.ComposeFontSize): OnPropertyChanged(nameof(ComposeFontSizeIndex)); OnPropertyChanged(nameof(ComposeSummary)); break;
             case nameof(UserPreferences.Theme): OnPropertyChanged(nameof(ThemeIndex)); break;
             case nameof(UserPreferences.CompactFolderList): OnPropertyChanged(nameof(FolderDensityIndex)); break;
             case nameof(UserPreferences.CompactMessageList): OnPropertyChanged(nameof(MessageDensityIndex)); break;
@@ -451,8 +506,8 @@ public sealed partial class SettingsViewModel : ObservableObject
 public static class AccountText
 {
     /// <summary>
-    /// How the account signs in, then what closing the window and signing out do. The user name is named only when it
-    /// differs from the address (the card's title).
+    /// How the account signs in, then that closing the window keeps it signed in (the password row says what signing out
+    /// deletes). The user name is named only when it differs from the address (the card's title).
     /// </summary>
     public static string Description(AccountSettings account)
     {
@@ -461,6 +516,13 @@ public static class AccountText
         var signIn = string.Equals(user, account.Email.Trim(), StringComparison.OrdinalIgnoreCase)
             ? Strings.Settings_SignedInPassword
             : Loc.Format(Strings.Settings_SignedInAs, user);
-        return $"{signIn} {Strings.Settings_CloseKeepsSignedIn} {Strings.Settings_SignOutDeletesPassword}";
+        return $"{signIn} {Strings.Settings_CloseKeepsSignedIn}";
+    }
+
+    /// <summary>The words of an address's local part, for initials: "deniz.kaya@sirket.com" → "deniz kaya".</summary>
+    public static string NameFromAddress(string? address)
+    {
+        var local = (address ?? "").Split('@')[0];
+        return string.Join(' ', local.Split(['.', '_', '-', '+'], StringSplitOptions.RemoveEmptyEntries));
     }
 }

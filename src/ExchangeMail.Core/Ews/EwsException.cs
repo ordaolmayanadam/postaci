@@ -13,3 +13,12 @@ public class EwsException : Exception
 }
 
 public sealed class EwsAuthenticationException(string message) : EwsException(message, "Unauthorized");
+
+/// <summary>
+/// The server could not be reached or did not answer: no network, a dropped connection, a time-out, or a gateway
+/// (502/503/504) in front of Exchange. Usually passes on its own, unlike an error the server reports.
+/// </summary>
+public sealed class EwsConnectionException(string message, Exception? inner = null) : EwsException(message, null, inner);
+
+/// <summary>Autodiscover found no EWS address for the mailbox: the address has to be typed in.</summary>
+public sealed class AutodiscoverNotFoundException(string message) : EwsException(message);

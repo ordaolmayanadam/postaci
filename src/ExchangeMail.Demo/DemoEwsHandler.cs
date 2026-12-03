@@ -7,7 +7,7 @@ namespace ExchangeMail.Demo;
 
 /// <summary>
 /// Answers the EWS operations Postacı sends from a <see cref="DemoMailbox"/>, in memory. Reading, marking read,
-/// moving, deleting, creating events (also recurring ones) and changing them (subject, location, times; also of a
+/// moving, deleting, marking or emptying a whole folder, creating events (also recurring ones) and changing them (subject, location, times; also of a
 /// whole series) and saving drafts (with their files) change the mailbox; everything else (sending, responding)
 /// succeeds without effect.
 /// </summary>
@@ -62,7 +62,9 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
             : op.Element(MNs + "Items")?.Element(TNs + "CalendarItem") is { } calendarItem
                 ? Success(op, M("Items", T("CalendarItem", ItemId(CreateEvents(calendarItem)))))
                 : CreateDraft(op)]),
-        "SendItem" => Response(op, op.Element(MNs + "ItemIds")!.Elements().Select(id => SendDraft(op, Id(id)))),
+        "MarkAllItemsAsRead" => Response(op, op.Element(MNs + "FolderIds")!.Elements().Select(id => MarkAllRead(op, Id(id)))),
+        "EmptyFolder" => Response(op, op.Element(MNs + "FolderIds")!.Elements().Select(id => EmptyFolder(op, Id(id)))),
+        "SendItem" =>Response(op, op.Element(MNs + "ItemIds")!.Elements().Select(id => SendDraft(op, Id(id)))),
         "DeleteAttachment" => Response(op, op.Element(MNs + "AttachmentIds")!.Elements().Select(a => DeleteAttachment(op, Id(a)))),
         "CreateAttachment" => Response(op, CreateAttachments(op)),
         "GetAttachment" => Response(op, op.Element(MNs + "AttachmentIds")!.Elements().Select(a => GetAttachment(op, Id(a)))),
@@ -128,7 +130,7 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
             return Page(contacts.Skip(offset).Take(size).Select(ContactElement), contacts.Count, offset);
         }
 
-        var messages = Mailbox.Messages.Where(m => m.FolderId == Id(parent) && Matches(query, m.Subject, m.From.Name, m.Preview))
+        var messages = Mailbox.Messages.Where(m => m.FolderId == Id(parent) && MessageMatches(query, m))
             .OrderByDescending(m => m.Received).ToList();
         return Page(messages.Skip(offset).Take(size).Select(m => MessageElement(m, withBody: false)), messages.Count, offset);
 
@@ -230,6 +232,19 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
             else message.FolderId = "deleteditems";
         }
         Mailbox.Events.RemoveAll(e => e.Id == id || SeriesPrefix + e.SeriesId == id);
+        return Success(op);
+    }
+
+    private XElement MarkAllRead(XElement op, string folderId)
+    {
+        foreach (var message in Mailbox.Messages.Where(m => m.FolderId == folderId)) message.IsRead = true;
+        return Success(op);
+    }
+
+    /// <summary>The folder's messages are gone (the demo's Deleted Items and Junk Email have no subfolders).</summary>
+    private XElement EmptyFolder(XElement op, string folderId)
+    {
+        Mailbox.Messages.RemoveAll(m => m.FolderId == folderId);
         return Success(op);
     }
 
@@ -718,6 +733,29 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
 
     private static bool Matches(string? query, params string[] fields) =>
         string.IsNullOrEmpty(query) || fields.Any(f => f.Contains(query, StringComparison.CurrentCultureIgnoreCase));
+
+    /// <summary>
+    /// A small part of AQS, enough for the demo: every word must be in the subject, sender or text, and the property
+    /// terms Postacı's quick filters send (isread, hasattachment, importance, isflagged) must hold.
+    /// </summary>
+    private static bool MessageMatches(string? query, DemoMessage m)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return true;
+        foreach (var term in query.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var ok = term.ToLowerInvariant() switch
+            {
+                "isread:false" => !m.IsRead,
+                "isread:true" => m.IsRead,
+                "hasattachment:true" or "hasattachment:yes" => m.Attachments.Count > 0,
+                "importance:high" => m.Importance == "High",
+                "isflagged:true" => false, // no flags in the demo mailbox
+                _ => Matches(term.Trim('"'), m.Subject, m.From.Name, m.Preview),
+            };
+            if (!ok) return false;
+        }
+        return true;
+    }
 
     private static XElement Response(XElement op, IEnumerable<XElement> messages) =>
         M(op.Name.LocalName + "Response", M("ResponseMessages", messages));
