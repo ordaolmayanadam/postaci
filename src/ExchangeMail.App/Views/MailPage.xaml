@@ -117,7 +117,8 @@
                 x:Name="FolderList"
                 Grid.Row="2"
                 Padding="0,0,12,0"
-                ItemsSource="{x:Bind ViewModel.Folders}"
+                ItemsSource="{x:Bind ViewModel.VisibleFolders}"
+                KeyDown="OnFolderListKeyDown"
                 SelectedItem="{x:Bind ViewModel.SelectedFolder, Mode=TwoWay}"
                 SelectionMode="Single">
                 <ListView.ItemTemplate>
@@ -144,14 +145,35 @@
                                 Text="{x:Bind DisplayName}"
                                 FontWeight="{x:Bind h:Ui.BoldIf(HasUnread), Mode=OneWay}"
                                 TextTrimming="CharacterEllipsis" />
-                            <!--  The unread count in the same faint blue pill as the message list's.  -->
-                            <Border
-                                Grid.Column="2"
-                                VerticalAlignment="Center"
-                                Style="{StaticResource ConversationCountUnreadStyle}"
-                                Visibility="{x:Bind HasUnread, Mode=OneWay}">
-                                <TextBlock Text="{x:Bind UnreadText, Mode=OneWay}" Style="{StaticResource ConversationCountUnreadTextStyle}" />
-                            </Border>
+                            <!--
+                                The unread count in the same faint blue pill as the message list's, then (a folder with
+                                subfolders) the chevron that shows or hides them: at the right, as in Windows' navigation
+                                menus, so the selection mark at the left keeps its room and no row moves.
+                            -->
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal">
+                                <Border
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource ConversationCountUnreadStyle}"
+                                    Visibility="{x:Bind HasUnread, Mode=OneWay}">
+                                    <TextBlock Text="{x:Bind UnreadText, Mode=OneWay}" Style="{StaticResource ConversationCountUnreadTextStyle}" />
+                                </Border>
+                                <Button
+                                    Width="24"
+                                    Height="24"
+                                    Margin="4,0,-6,0"
+                                    Padding="0"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.Name="{x:Bind ToggleLabel, Mode=OneWay}"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Click="OnToggleFolder"
+                                    IsTabStop="False"
+                                    Tag="{x:Bind}"
+                                    ToolTipService.ToolTip="{x:Bind ToggleLabel, Mode=OneWay}"
+                                    Visibility="{x:Bind HasChildren}">
+                                    <FontIcon Glyph="{x:Bind ChevronGlyph, Mode=OneWay}" FontSize="10" />
+                                </Button>
+                            </StackPanel>
                         </Grid>
                     </DataTemplate>
                 </ListView.ItemTemplate>
@@ -564,7 +586,12 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <CommandBar HorizontalAlignment="Left" Background="Transparent" DefaultLabelPosition="Right">
+            <!--  No "…" over an empty pane: its only item (Print) is for an open message; Auto still shows it then.  -->
+            <CommandBar
+                HorizontalAlignment="Left"
+                Background="Transparent"
+                DefaultLabelPosition="Right"
+                OverflowButtonVisibility="{x:Bind h:Ui.OverflowIf(ViewModel.HasCurrent), Mode=OneWay}">
                 <AppBarButton
                     Icon="Edit"
                     Label="{h:L Key=Mail_EditDraft}"
@@ -656,6 +683,18 @@
                     HorizontalAlignment="Center"
                     Text="{x:Bind ViewModel.PlaceholderText, Mode=OneWay}"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <!--  What waits in the open folder: its unread count (or that all is read), and the way to the first of them.  -->
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    Text="{x:Bind ViewModel.PlaceholderDetail, Mode=OneWay}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Visibility="{x:Bind ViewModel.HasPlaceholderDetail, Mode=OneWay}" />
+                <HyperlinkButton
+                    HorizontalAlignment="Center"
+                    Content="{h:L Key=Mail_OpenFirstUnread}"
+                    Command="{x:Bind ViewModel.OpenFirstUnreadCommand}"
+                    Visibility="{x:Bind ViewModel.CanOpenFirstUnread, Mode=OneWay}" />
                 <!--  What can be done with several selected messages, in plain sight.  -->
                 <StackPanel
                     Margin="0,8,0,0"

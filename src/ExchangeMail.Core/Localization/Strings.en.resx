@@ -4,6 +4,12 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="A11y_Collapsed" xml:space="preserve">
+    <value>collapsed</value>
+  </data>
+  <data name="A11y_Expanded" xml:space="preserve">
+    <value>expanded</value>
+  </data>
   <data name="A11y_HasAttachments" xml:space="preserve">
     <value>has attachments</value>
   </data>
@@ -769,17 +775,38 @@
   <data name="Ews_UnknownError" xml:space="preserve">
     <value>Unknown EWS error</value>
   </data>
+  <data name="Folder_Collapse" xml:space="preserve">
+    <value>Hide subfolders (←)</value>
+  </data>
   <data name="Folder_DeletedItems" xml:space="preserve">
     <value>Deleted Items</value>
   </data>
   <data name="Folder_Drafts" xml:space="preserve">
     <value>Drafts</value>
   </data>
+  <data name="Folder_Empty" xml:space="preserve">
+    <value>Empty folder…</value>
+  </data>
+  <data name="Folder_EmptyConfirm" xml:space="preserve">
+    <value>Empty</value>
+  </data>
+  <data name="Folder_EmptyQuestion" xml:space="preserve">
+    <value>Everything in it will be deleted permanently. This cannot be undone.</value>
+  </data>
+  <data name="Folder_EmptyTitle" xml:space="preserve">
+    <value>Empty {0}?</value>
+  </data>
+  <data name="Folder_Expand" xml:space="preserve">
+    <value>Show subfolders (→)</value>
+  </data>
   <data name="Folder_Inbox" xml:space="preserve">
     <value>Inbox</value>
   </data>
   <data name="Folder_JunkEmail" xml:space="preserve">
     <value>Junk Email</value>
+  </data>
+  <data name="Folder_MarkAllRead" xml:space="preserve">
+    <value>Mark all as read</value>
   </data>
   <data name="Folder_Outbox" xml:space="preserve">
     <value>Outbox</value>
@@ -946,6 +973,9 @@
   <data name="Mail_Empty" xml:space="preserve">
     <value>There are no items in this view</value>
   </data>
+  <data name="Mail_EmptyFolderFailed" xml:space="preserve">
+    <value>Could not empty the folder: {0}</value>
+  </data>
   <data name="Mail_ExpandAll" xml:space="preserve">
     <value>Expand all</value>
   </data>
@@ -969,6 +999,15 @@
   </data>
   <data name="Mail_Filters" xml:space="preserve">
     <value>Quick filters</value>
+  </data>
+  <data name="Mail_FolderAllRead" xml:space="preserve">
+    <value>All read.</value>
+  </data>
+  <data name="Mail_FolderUnread" xml:space="preserve">
+    <value>{0} unread messages in this folder.</value>
+  </data>
+  <data name="Mail_FolderUnread_One" xml:space="preserve">
+    <value>{0} unread message in this folder.</value>
   </data>
   <data name="Mail_FoldersLoadFailed" xml:space="preserve">
     <value>Could not load folders: {0}</value>
@@ -999,6 +1038,9 @@
   </data>
   <data name="Mail_LoadingMessage" xml:space="preserve">
     <value>Loading message</value>
+  </data>
+  <data name="Mail_MarkAllReadFailed" xml:space="preserve">
+    <value>Could not mark the folder as read: {0}</value>
   </data>
   <data name="Mail_MarkRead" xml:space="preserve">
     <value>Mark as read</value>
@@ -1057,6 +1099,9 @@
   <data name="Mail_OpenFailed" xml:space="preserve">
     <value>Could not open the message: {0}</value>
   </data>
+  <data name="Mail_OpenFirstUnread" xml:space="preserve">
+    <value>Open the first unread</value>
+  </data>
   <data name="Mail_PermanentDeleteManyQuestion" xml:space="preserve">
     <value>{0} items will be deleted permanently. Continue?</value>
   </data>
@@ -1097,7 +1142,7 @@
     <value>For example: report · from:ali · subject:budget · hasattachment:yes</value>
   </data>
   <data name="Mail_SelectItem" xml:space="preserve">
-    <value>Select an item to read</value>
+    <value>Select a message to read</value>
   </data>
   <data name="Mail_SelectMode" xml:space="preserve">
     <value>Select</value>

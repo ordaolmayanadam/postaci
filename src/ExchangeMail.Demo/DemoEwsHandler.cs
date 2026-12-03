@@ -7,7 +7,7 @@ namespace ExchangeMail.Demo;
 
 /// <summary>
 /// Answers the EWS operations Postacı sends from a <see cref="DemoMailbox"/>, in memory. Reading, marking read,
-/// moving, deleting, creating events (also recurring ones) and changing them (subject, location, times; also of a
+/// moving, deleting, marking or emptying a whole folder, creating events (also recurring ones) and changing them (subject, location, times; also of a
 /// whole series) and saving drafts (with their files) change the mailbox; everything else (sending, responding)
 /// succeeds without effect.
 /// </summary>
@@ -62,7 +62,9 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
             : op.Element(MNs + "Items")?.Element(TNs + "CalendarItem") is { } calendarItem
                 ? Success(op, M("Items", T("CalendarItem", ItemId(CreateEvents(calendarItem)))))
                 : CreateDraft(op)]),
-        "SendItem" => Response(op, op.Element(MNs + "ItemIds")!.Elements().Select(id => SendDraft(op, Id(id)))),
+        "MarkAllItemsAsRead" => Response(op, op.Element(MNs + "FolderIds")!.Elements().Select(id => MarkAllRead(op, Id(id)))),
+        "EmptyFolder" => Response(op, op.Element(MNs + "FolderIds")!.Elements().Select(id => EmptyFolder(op, Id(id)))),
+        "SendItem" =>Response(op, op.Element(MNs + "ItemIds")!.Elements().Select(id => SendDraft(op, Id(id)))),
         "DeleteAttachment" => Response(op, op.Element(MNs + "AttachmentIds")!.Elements().Select(a => DeleteAttachment(op, Id(a)))),
         "CreateAttachment" => Response(op, CreateAttachments(op)),
         "GetAttachment" => Response(op, op.Element(MNs + "AttachmentIds")!.Elements().Select(a => GetAttachment(op, Id(a)))),
@@ -230,6 +232,19 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
             else message.FolderId = "deleteditems";
         }
         Mailbox.Events.RemoveAll(e => e.Id == id || SeriesPrefix + e.SeriesId == id);
+        return Success(op);
+    }
+
+    private XElement MarkAllRead(XElement op, string folderId)
+    {
+        foreach (var message in Mailbox.Messages.Where(m => m.FolderId == folderId)) message.IsRead = true;
+        return Success(op);
+    }
+
+    /// <summary>The folder's messages are gone (the demo's Deleted Items and Junk Email have no subfolders).</summary>
+    private XElement EmptyFolder(XElement op, string folderId)
+    {
+        Mailbox.Messages.RemoveAll(m => m.FolderId == folderId);
         return Success(op);
     }
 

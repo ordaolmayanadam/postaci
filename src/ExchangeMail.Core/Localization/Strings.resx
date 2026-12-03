@@ -4,6 +4,12 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="A11y_Collapsed" xml:space="preserve">
+    <value>daraltılmış</value>
+  </data>
+  <data name="A11y_Expanded" xml:space="preserve">
+    <value>genişletilmiş</value>
+  </data>
   <data name="A11y_HasAttachments" xml:space="preserve">
     <value>ekli</value>
   </data>
@@ -769,17 +775,38 @@
   <data name="Ews_UnknownError" xml:space="preserve">
     <value>Bilinmeyen EWS hatası</value>
   </data>
+  <data name="Folder_Collapse" xml:space="preserve">
+    <value>Alt klasörleri gizle (←)</value>
+  </data>
   <data name="Folder_DeletedItems" xml:space="preserve">
     <value>Silinmiş Öğeler</value>
   </data>
   <data name="Folder_Drafts" xml:space="preserve">
     <value>Taslaklar</value>
   </data>
+  <data name="Folder_Empty" xml:space="preserve">
+    <value>Klasörü boşalt…</value>
+  </data>
+  <data name="Folder_EmptyConfirm" xml:space="preserve">
+    <value>Boşalt</value>
+  </data>
+  <data name="Folder_EmptyQuestion" xml:space="preserve">
+    <value>İçindeki her şey kalıcı olarak silinir. Bu geri alınamaz.</value>
+  </data>
+  <data name="Folder_EmptyTitle" xml:space="preserve">
+    <value>{0} boşaltılsın mı?</value>
+  </data>
+  <data name="Folder_Expand" xml:space="preserve">
+    <value>Alt klasörleri göster (→)</value>
+  </data>
   <data name="Folder_Inbox" xml:space="preserve">
     <value>Gelen Kutusu</value>
   </data>
   <data name="Folder_JunkEmail" xml:space="preserve">
     <value>Gereksiz E-posta</value>
+  </data>
+  <data name="Folder_MarkAllRead" xml:space="preserve">
+    <value>Tümünü okundu olarak işaretle</value>
   </data>
   <data name="Folder_Outbox" xml:space="preserve">
     <value>Giden Kutusu</value>
@@ -946,6 +973,9 @@
   <data name="Mail_Empty" xml:space="preserve">
     <value>Bu görünümde öğe yok</value>
   </data>
+  <data name="Mail_EmptyFolderFailed" xml:space="preserve">
+    <value>Klasör boşaltılamadı: {0}</value>
+  </data>
   <data name="Mail_ExpandAll" xml:space="preserve">
     <value>Tümünü aç</value>
   </data>
@@ -969,6 +999,15 @@
   </data>
   <data name="Mail_Filters" xml:space="preserve">
     <value>Hızlı süzgeçler</value>
+  </data>
+  <data name="Mail_FolderAllRead" xml:space="preserve">
+    <value>Hepsi okundu.</value>
+  </data>
+  <data name="Mail_FolderUnread" xml:space="preserve">
+    <value>Bu klasörde {0} okunmamış ileti var.</value>
+  </data>
+  <data name="Mail_FolderUnread_One" xml:space="preserve">
+    <value>Bu klasörde {0} okunmamış ileti var.</value>
   </data>
   <data name="Mail_FoldersLoadFailed" xml:space="preserve">
     <value>Klasörler yüklenemedi: {0}</value>
@@ -999,6 +1038,9 @@
   </data>
   <data name="Mail_LoadingMessage" xml:space="preserve">
     <value>İleti yükleniyor</value>
+  </data>
+  <data name="Mail_MarkAllReadFailed" xml:space="preserve">
+    <value>Klasör okundu olarak işaretlenemedi: {0}</value>
   </data>
   <data name="Mail_MarkRead" xml:space="preserve">
     <value>Okundu yap</value>
@@ -1057,6 +1099,9 @@
   <data name="Mail_OpenFailed" xml:space="preserve">
     <value>İleti açılamadı: {0}</value>
   </data>
+  <data name="Mail_OpenFirstUnread" xml:space="preserve">
+    <value>İlk okunmamışı aç</value>
+  </data>
   <data name="Mail_PermanentDeleteManyQuestion" xml:space="preserve">
     <value>{0} öğe kalıcı olarak silinecek. Devam edilsin mi?</value>
   </data>
@@ -1097,7 +1142,7 @@
     <value>Örnek: rapor · from:ali · subject:bütçe · hasattachment:yes</value>
   </data>
   <data name="Mail_SelectItem" xml:space="preserve">
-    <value>Okumak için bir öğe seçin</value>
+    <value>Okumak için bir ileti seçin</value>
   </data>
   <data name="Mail_SelectMode" xml:space="preserve">
     <value>Seç</value>

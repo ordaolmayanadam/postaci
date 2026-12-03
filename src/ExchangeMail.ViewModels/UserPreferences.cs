@@ -90,6 +90,9 @@ public sealed partial class UserPreferences : ObservableObject
     /// </summary>
     [ObservableProperty] private List<string> _recentMoveFolders = [];
 
+    /// <summary>Folders whose subfolders are hidden in the folder list, by id.</summary>
+    [ObservableProperty] private List<string> _collapsedFolders = [];
+
     /// <summary>Quiet hours: no new mail notification between <see cref="QuietStart"/> and <see cref="QuietEnd"/> ("HH:mm").</summary>
     [ObservableProperty] private bool _quietHoursEnabled;
     [ObservableProperty] private string _quietStart = "18:00";

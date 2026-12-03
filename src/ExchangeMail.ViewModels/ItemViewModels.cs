@@ -29,17 +29,67 @@ public sealed partial class FolderViewModel(MailFolder folder, int depth) : Obse
     public bool ShowsRecipients => WellKnown is WellKnownFolder.SentItems or WellKnownFolder.Drafts or WellKnownFolder.Outbox;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(UnreadText), nameof(HasUnread))]
+    [NotifyPropertyChangedFor(nameof(UnreadText), nameof(HasUnread), nameof(AccessibleName))]
     private int _unreadCount = folder.UnreadCount;
 
     [ObservableProperty]
     private int _totalCount = folder.TotalCount;
 
-    public bool HasUnread => UnreadCount > 0 && WellKnown is not (WellKnownFolder.SentItems or WellKnownFolder.Outbox);
-    public string UnreadText => HasUnread ? UnreadCount.ToString() : "";
+    /// <summary>The folder that holds this one; null at the top.</summary>
+    public FolderViewModel? Parent { get; private set; }
 
-    public string AccessibleName => AccessibleText.Join(DisplayName, HasUnread ? Loc.Format(Strings.A11y_UnreadCount, UnreadCount) : null);
+    private IReadOnlyList<FolderViewModel> _descendants = [];
+
+    public bool HasChildren => folder.Children.Count > 0;
+
+    /// <summary>Its subfolders are listed under it (a folder without any counts as open).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UnreadText), nameof(HasUnread), nameof(AccessibleName), nameof(ChevronGlyph), nameof(ToggleLabel))]
+    private bool _isExpanded = true;
+
+    /// <summary>Unread mail that counts here: none in Sent Items and Outbox.</summary>
+    private int OwnUnread => WellKnown is WellKnownFolder.SentItems or WellKnownFolder.Outbox ? 0 : UnreadCount;
+
+    /// <summary>The count on the row: a closed folder adds its subfolders' unread mail, which is out of sight.</summary>
+    private int ShownUnread => OwnUnread + (IsExpanded ? 0 : _descendants.Sum(d => d.OwnUnread));
+
+    public bool HasUnread => ShownUnread > 0;
+    public string UnreadText => HasUnread ? ShownUnread.ToString() : "";
+
+    /// <summary>Down while closed, up while open, as the subitems of Windows' navigation menus.</summary>
+    public string ChevronGlyph => IsExpanded ? "" : "";
+
+    public string ToggleLabel => IsExpanded ? Strings.Folder_Collapse : Strings.Folder_Expand;
+
+    public string AccessibleName => AccessibleText.Join(DisplayName,
+        HasChildren ? (IsExpanded ? Strings.A11y_Expanded : Strings.A11y_Collapsed) : null,
+        HasUnread ? Loc.Format(Strings.A11y_UnreadCount, ShownUnread) : null);
     public override string ToString() => AccessibleName;
+
+    /// <summary>Is under <paramref name="folder"/>, however deep.</summary>
+    public bool IsInside(FolderViewModel folder)
+    {
+        for (var p = Parent; p is not null; p = p.Parent)
+            if (p == folder) return true;
+        return false;
+    }
+
+    private void SetDescendants(FolderViewModel? parent, IReadOnlyList<FolderViewModel> descendants)
+    {
+        Parent = parent;
+        _descendants = descendants;
+        // A closed folder's count follows its subfolders'.
+        foreach (var d in descendants)
+        {
+            d.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName != nameof(UnreadCount) || IsExpanded) return;
+                OnPropertyChanged(nameof(UnreadText));
+                OnPropertyChanged(nameof(HasUnread));
+                OnPropertyChanged(nameof(AccessibleName));
+            };
+        }
+    }
 
     /// <summary>Segoe Fluent Icons glyph.</summary>
     public string Glyph => WellKnown switch
@@ -49,17 +99,25 @@ public sealed partial class FolderViewModel(MailFolder folder, int depth) : Obse
         WellKnownFolder.SentItems => "",
         WellKnownFolder.DeletedItems => "",
         WellKnownFolder.JunkEmail => "",
-        WellKnownFolder.Outbox => "",
+        WellKnownFolder.Outbox => "",
         _ => "",
     };
 
-    public static IEnumerable<FolderViewModel> Flatten(IEnumerable<MailFolder> folders, int depth = 0)
+    /// <summary>The tree as a list, each folder followed by its subfolders.</summary>
+    public static List<FolderViewModel> Flatten(IEnumerable<MailFolder> folders) => Flatten(folders, null, 0);
+
+    private static List<FolderViewModel> Flatten(IEnumerable<MailFolder> folders, FolderViewModel? parent, int depth)
     {
+        var list = new List<FolderViewModel>();
         foreach (var f in folders)
         {
-            yield return new FolderViewModel(f, depth);
-            foreach (var child in Flatten(f.Children, depth + 1)) yield return child;
+            var folder = new FolderViewModel(f, depth);
+            var below = Flatten(f.Children, folder, depth + 1);
+            folder.SetDescendants(parent, below);
+            list.Add(folder);
+            list.AddRange(below);
         }
+        return list;
     }
 }
 

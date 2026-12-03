@@ -306,6 +306,29 @@ public sealed partial class EwsClient : IDisposable
         return moved;
     }
 
+    /// <summary>Marks every item in a folder read, without sending read receipts (one request, however many items).</summary>
+    public async Task MarkAllReadAsync(string folderId, CancellationToken ct = default)
+    {
+        var request = M("MarkAllItemsAsRead",
+            M("ReadFlag", "true"),
+            M("SuppressReadReceipts", "true"),
+            M("FolderIds", FolderIdElement(folderId)));
+        Single(await ExecuteAsync(request, ct));
+    }
+
+    /// <summary>
+    /// Deletes everything in a folder and its subfolders, as Outlook's Empty Folder does: the items go to the
+    /// mailbox's recoverable items, not to Deleted Items.
+    /// </summary>
+    public async Task EmptyFolderAsync(string folderId, CancellationToken ct = default)
+    {
+        var request = M("EmptyFolder",
+            new XAttribute("DeleteType", "SoftDelete"),
+            new XAttribute("DeleteSubFolders", "true"),
+            M("FolderIds", FolderIdElement(folderId)));
+        Single(await ExecuteAsync(request, ct));
+    }
+
     /// <summary>
     /// The item no longer exists under this id: deleted or moved (which gives it a new id) in another client while
     /// the list still showed it.

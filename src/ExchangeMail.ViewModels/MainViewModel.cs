@@ -33,6 +33,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             OnPropertyChanged(nameof(IsListEmpty));
             OnPropertyChanged(nameof(ShowListSkeleton));
+            OnPlaceholderDetailChanged();
         };
     }
 
@@ -136,6 +137,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(ToggleReadToolTip));
         MarkReadCommand.NotifyCanExecuteChanged();
         MarkUnreadCommand.NotifyCanExecuteChanged();
+        OnPlaceholderDetailChanged();
     }
 
     /// <summary>The list shows conversations instead of messages (saved in the preferences).</summary>
@@ -279,7 +281,13 @@ public sealed partial class MainViewModel : ObservableObject
             var tree = await Client.GetFolderTreeAsync();
             var selectedId = SelectedFolder?.Id;
             Folders.Clear();
-            foreach (var f in FolderViewModel.Flatten(tree)) Folders.Add(f);
+            var collapsed = _session.Preferences.CollapsedFolders.ToHashSet();
+            foreach (var f in FolderViewModel.Flatten(tree))
+            {
+                if (f.HasChildren && collapsed.Contains(f.Id)) f.IsExpanded = false;
+                Folders.Add(f);
+            }
+            ShowFolders();
             if (Inbox is { } inbox)
             {
                 inbox.PropertyChanged += (_, e) =>
@@ -300,6 +308,7 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnSelectedFolderChanged(FolderViewModel? value)
     {
         ResetSearch();
+        OnPlaceholderDetailChanged();
         _ = LoadMessagesAsync(reset: true);
     }
 

@@ -137,6 +137,8 @@ public sealed partial class MailPage : Page
             style.BasedOn = basedOn;
         style.Setters.Add(new Setter(MinHeightProperty, minHeight));
         style.Setters.Add(new Setter(PaddingProperty, padding));
+        // On the row itself, so the keyboard (Shift+F10, the menu key) opens it too.
+        style.Setters.Add(new Setter(ContextFlyoutProperty, FolderMenu));
         FolderList.ItemContainerStyle = style;
 
         foreach (var item in FolderList.Items)

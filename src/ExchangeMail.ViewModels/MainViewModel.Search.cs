@@ -111,6 +111,7 @@ public sealed partial class MainViewModel
         HighlightTerms = SearchQuery.HighlightTerms(ActiveQuery);
         _resultCount = null;
         OnPropertyChanged(nameof(IsSearchActive));
+        OnPlaceholderDetailChanged();
         OnPropertyChanged(nameof(ShowConversationToggle));
         OnPropertyChanged(nameof(EmptyListText));
         OnPropertyChanged(nameof(EmptyListGlyph));
