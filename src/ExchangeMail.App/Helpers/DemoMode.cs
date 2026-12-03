@@ -12,7 +12,8 @@ namespace ExchangeMail.App.Helpers;
 /// --demo-theme=light|dark, --demo-login (stays on the sign-in page, which has no saved account there) and
 /// --demo-offline (the mailbox stops answering 8 seconds after start) and --demo-incoming=seconds (a new message
 /// arrives that often, the oldest of the arrived ones goes, for long runs; no notifications then). Release builds have
-/// no demo mailbox and ignore the arguments.
+/// no demo mailbox and ignore the arguments. --demo-memory-log=file adds a line "time,MB" every 20 seconds with the
+/// managed memory left after a full collection, to tell a leak from garbage not yet collected.
 /// </summary>
 internal static class DemoMode
 {
@@ -38,6 +39,9 @@ internal static class DemoMode
     /// <summary>Delivers the arriving mail of --demo-incoming; kept here so it is not collected.</summary>
     private static Timer? _arrivals;
 
+    /// <summary>Writes the managed memory in use to the file of --demo-memory-log every 20 seconds.</summary>
+    private static Timer? _memoryLog;
+
     public static MailSession CreateSession(UserPreferences preferences)
     {
         var mailbox = new DemoMailbox(Loc.Current);
@@ -49,6 +53,13 @@ internal static class DemoMode
         {
             var every = TimeSpan.FromSeconds(seconds);
             _arrivals = new Timer(_ => demo.Arrive(keep: 5), null, every, every);
+        }
+        if (Value("--demo-memory-log") is { Length: > 0 } log)
+        {
+            // What stays after a full collection: grows only with what is really kept, not with garbage not yet collected.
+            _memoryLog = new Timer(_ => File.AppendAllText(log,
+                FormattableString.Invariant($"{DateTime.Now:HH:mm:ss},{GC.GetTotalMemory(forceFullCollection: true) / 1048576.0:0.0}\n")),
+                null, TimeSpan.Zero, TimeSpan.FromSeconds(20));
         }
         return new MailSession(new EwsClient(DemoEwsHandler.EwsUrl, handler), account, preferences);
     }

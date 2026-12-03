@@ -1,7 +1,6 @@
 using ExchangeMail.App.Helpers;
 using ExchangeMail.Core.Models;
 using ExchangeMail.ViewModels;
-using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Windows.ApplicationModel.DataTransfer;
@@ -10,28 +9,26 @@ using Windows.Storage.Pickers;
 
 namespace ExchangeMail.App.Views;
 
-public sealed partial class ComposeWindow : Window
+/// <summary>
+/// A message being written: the fields, the writing area and the attachments, inside <see cref="ComposeWindow"/>,
+/// which keeps only the frame (title bar, size, closing).
+/// </summary>
+public sealed partial class ComposeView : UserControl
 {
     /// <summary>Larger pictures go as attachments: in the body they would make the message too big to edit and send.</summary>
     private const long MaxPictureBytes = 10 * 1024 * 1024;
 
-    private bool _canClose;
+    /// <summary>The window, for the file pickers.</summary>
+    private readonly Window _window;
 
     /// <summary>Editor HTML at open or last save; differences count as unsaved changes.</summary>
     private string? _savedHtml;
 
-    public ComposeWindow(ComposeViewModel viewModel)
+    public ComposeView(ComposeViewModel viewModel, Window window)
     {
         ViewModel = viewModel;
+        _window = window;
         InitializeComponent();
-        SystemBackdrop = new AppBackdrop();
-
-        Title = ViewModel.WindowTitle;
-        ExtendsContentIntoTitleBar = true;
-        SetTitleBar(TitleBarArea);
-        AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Standard;
-        AppWindow.SetIcon(MainWindow.IconPath);
-        WindowHelper.Resize(this, 920, 760);
 
         ViewModel.ConfirmAsync = ConfirmAsync;
         ViewModel.AskAttachmentAsync = AskAttachmentAsync;
@@ -50,19 +47,6 @@ public sealed partial class ComposeWindow : Window
             await Editor.SetHtmlAsync(html);
             _savedHtml = await Editor.GetHtmlAsync();
         };
-        ViewModel.Sent += (_, _) =>
-        {
-            _canClose = true;
-            Close();
-        };
-        ViewModel.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(ComposeViewModel.WindowTitle)) Title = ViewModel.WindowTitle;
-        };
-        AppWindow.Closing += OnClosing;
-        Root.RequestedTheme = App.MainWindow.CurrentTheme;
-        WindowHelper.ApplyCaptionTheme(this, Root.ActualTheme);
-        Root.ActualThemeChanged += (sender, _) => WindowHelper.ApplyCaptionTheme(this, sender.ActualTheme);
         Root.Loaded += async (_, _) =>
         {
             try
@@ -86,12 +70,15 @@ public sealed partial class ComposeWindow : Window
 
     public ComposeViewModel ViewModel { get; }
 
-    private async void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
-    {
-        if (_canClose) return;
+    /// <summary>Where the window's title bar is drawn (and dragged).</summary>
+    public UIElement TitleBar => TitleBarArea;
 
-        // The editor can only be read asynchronously, so cancel first and close again if nothing would be lost.
-        args.Cancel = true;
+    /// <summary>
+    /// Whether the window may close: asks, when something would be lost, to save it as a draft (saved then), not to
+    /// save, or to keep writing (false).
+    /// </summary>
+    public async Task<bool> ConfirmCloseAsync()
+    {
         var changed = ViewModel.HasAttachmentChanges || ViewModel.HasFieldChanges;
         try
         {
@@ -105,17 +92,19 @@ public sealed partial class ComposeWindow : Window
         switch (changed ? await AskSaveAsync() : ContentDialogResult.Secondary)
         {
             case ContentDialogResult.Primary:
-                if (!await SaveDraftAsync()) return; // the error shows; the window stays open
+                if (!await SaveDraftAsync()) return false; // the error shows; the window stays open
                 break;
             case ContentDialogResult.Secondary:
                 break;
             default:
-                return; // Cancel: keep writing
+                return false; // Cancel: keep writing
         }
-        _canClose = true;
         _ = ViewModel.DiscardAsync(); // removes the draft made only to show the original (a saved one stays)
-        Close();
+        return true;
     }
+
+    /// <summary>The window closed: the writing area's browser goes now, not whenever it happens to be collected.</summary>
+    public void Close() => Editor.Close();
 
     /// <summary>As in Outlook: Save as draft (the default), Don't save, or Cancel (also Escape).</summary>
     private Task<ContentDialogResult> AskSaveAsync() => new ContentDialog
@@ -159,7 +148,7 @@ public sealed partial class ComposeWindow : Window
     {
         var picker = new FileOpenPicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
         picker.FileTypeFilter.Add("*");
-        WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(this));
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(_window));
 
         var files = await picker.PickMultipleFilesAsync();
         await AddFilesAsync(files);
@@ -169,7 +158,7 @@ public sealed partial class ComposeWindow : Window
     {
         var picker = new FileOpenPicker { SuggestedStartLocation = PickerLocationId.PicturesLibrary, ViewMode = PickerViewMode.Thumbnail };
         foreach (var type in new[] { ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp" }) picker.FileTypeFilter.Add(type);
-        WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(this));
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(_window));
         if (await picker.PickSingleFileAsync() is not { } file) return;
 
         try

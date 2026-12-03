@@ -76,22 +76,26 @@ public sealed partial class HtmlEditor : UserControl
             try { await EnsureInitializedAsync(); }
             catch (Exception) { /* surfaced by the next Get/Set call */ }
         };
-        App.Preferences.PropertyChanged += async (_, e) =>
+        // The writing font and the dark setting, and another color set (another dark page background), apply right
+        // away. Only while shown: the preferences and the set library outlive the compose window, and would keep a
+        // closed editor alive. Shown again (Settings comes back from the page cache), it catches up.
+        Loaded += async (_, _) =>
         {
+            App.Preferences.PropertyChanged += OnPreferenceChanged;
+            ViewModels.Theming.ColorSetLibrary.Shared.CurrentChanged += OnColorSetChanged;
             if (!_ready.Task.IsCompletedSuccessfully) return;
             try
             {
-                if (e.PropertyName is nameof(ViewModels.UserPreferences.ComposeFontFamily) or nameof(ViewModels.UserPreferences.ComposeFontSize))
-                    await ApplyDefaultFontAsync();
-                else if (e.PropertyName == nameof(ViewModels.UserPreferences.DarkMessageBodies))
-                    await ApplyColorSchemeAsync();
+                await ApplyDefaultFontAsync();
+                await ApplyColorSchemeAsync();
             }
             catch (Exception) { /* editor closed */ }
         };
-        // Another color set may have another dark page background. Only while shown: the set library outlives the
-        // compose window, and would keep a closed editor alive.
-        Loaded += (_, _) => ViewModels.Theming.ColorSetLibrary.Shared.CurrentChanged += OnColorSetChanged;
-        Unloaded += (_, _) => ViewModels.Theming.ColorSetLibrary.Shared.CurrentChanged -= OnColorSetChanged;
+        Unloaded += (_, _) =>
+        {
+            App.Preferences.PropertyChanged -= OnPreferenceChanged;
+            ViewModels.Theming.ColorSetLibrary.Shared.CurrentChanged -= OnColorSetChanged;
+        };
         _web.ActualThemeChanged += async (_, _) =>
         {
             if (!_ready.Task.IsCompletedSuccessfully) return;
@@ -105,6 +109,30 @@ public sealed partial class HtmlEditor : UserControl
         if (!_ready.Task.IsCompletedSuccessfully) return;
         try { await ApplyColorSchemeAsync(); }
         catch (Exception) { /* editor closed */ }
+    }
+
+    private async void OnPreferenceChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (!_ready.Task.IsCompletedSuccessfully) return;
+        try
+        {
+            if (e.PropertyName is nameof(ViewModels.UserPreferences.ComposeFontFamily) or nameof(ViewModels.UserPreferences.ComposeFontSize))
+                await ApplyDefaultFontAsync();
+            else if (e.PropertyName == nameof(ViewModels.UserPreferences.DarkMessageBodies))
+                await ApplyColorSchemeAsync();
+        }
+        catch (Exception) { /* editor closed */ }
+    }
+
+    /// <summary>
+    /// Ends the writing area for good (its window closed): the browser behind it is closed now rather than whenever the
+    /// control happens to be collected.
+    /// </summary>
+    public void Close()
+    {
+        App.Preferences.PropertyChanged -= OnPreferenceChanged;
+        ViewModels.Theming.ColorSetLibrary.Shared.CurrentChanged -= OnColorSetChanged;
+        _web.Close();
     }
 
     /// <summary>
