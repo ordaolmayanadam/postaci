@@ -628,6 +628,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Kept conversations' messages take the read state just set here.</summary>
     private void SetKnownThreadsRead(IReadOnlyCollection<string> itemIds, bool isRead)
     {
+        _reading.SetRead(itemIds, isRead);
         foreach (var (key, known) in _threads.Where(t => t.Value.Messages.Any(m => itemIds.Contains(m.ItemId.Id))).ToList())
             _threads[key] = known with { Messages = known.Messages.Select(m => itemIds.Contains(m.ItemId.Id) ? m with { IsRead = isRead } : m).ToList() };
     }
@@ -666,29 +667,44 @@ public sealed partial class MainViewModel : ObservableObject
         var cts = _detailCts = new CancellationTokenSource();
         var ct = cts.Token;
         var showImages = again && Current?.AllowRemoteContent == true;
-        if (!again) IsLoadingMessage = true;
         try
         {
             var preferences = _session.Preferences;
-            // A conversation's messages are read first, so the ones still unread show open (MailFormat.BuildThreadHtml).
-            var (id, thread) = await ResolveConversationAsync(item, ct);
-            // Marked read while the message is read, not before: the message shows without waiting for it.
-            // Its failure is shown by itself (TryMarkReadAsync); a cancelled one needs nothing.
-            var marking = !item.IsRead && preferences.MarkAsRead == MarkAsReadMode.WhenSelected
-                ? Ignore(TryMarkReadAsync(item, ct))
-                : Task.CompletedTask;
+            var allowImages = preferences.AlwaysShowRemoteImages || showImages;
+            // Read before (or being read ahead right now): shown without asking the server, and without a loading ring.
+            var kept = !again && ReadingKey(item) is { } key ? _reading.Get(key) ?? await ComingAsync(key) : null;
+            if (kept is null && !again) IsLoadingMessage = true;
 
-            // An invitation's meeting is read alongside the message when the row already says it is one.
-            var invitation = IsInvitation(item.Summary.ItemClass) ? InvitationAsync(id, ct) : null;
-            var detail = new MessageDetailViewModel(await Client.GetItemAsync(id, ct), preferences.AlwaysShowRemoteImages || showImages, thread);
-            await detail.LoadInlineImagesAsync(Client, ct);
-            if (invitation is null && IsInvitation(detail.Detail.ItemClass)) invitation = InvitationAsync(id, ct);
-            var meeting = invitation is null ? null : await invitation;
+            MessageDetailViewModel detail;
+            Task marking;
+            MeetingInvitationViewModel? meeting = null;
+            if (kept is not null)
+            {
+                marking = MarkWhenSelected(item, ct);
+                detail = new MessageDetailViewModel(kept.Detail, allowImages, kept.Thread);
+                detail.ApplyInlineImages(kept.InlineImages);
+            }
+            else
+            {
+                // A conversation's messages are read first, so the ones still unread show open (MailFormat.BuildThreadHtml).
+                var (id, thread) = await ResolveConversationAsync(item, ct);
+                marking = MarkWhenSelected(item, ct);
+
+                // An invitation's meeting is read alongside the message when the row already says it is one.
+                var invitation = IsInvitation(item.Summary.ItemClass) ? InvitationAsync(id, ct) : null;
+                detail = new MessageDetailViewModel(await Client.GetItemAsync(id, ct), allowImages, thread);
+                await detail.LoadInlineImagesAsync(Client, ct);
+                if (invitation is null && IsInvitation(detail.Detail.ItemClass)) invitation = InvitationAsync(id, ct);
+                meeting = invitation is null ? null : await invitation;
+                // Kept under the key it has now: marking it read may have changed it meanwhile.
+                if (invitation is null && ReadingKey(item) is { } now) _reading.Put(now, new(detail.Detail, thread, detail.InlineImages.ToList()));
+            }
             if (ct.IsCancellationRequested) return;
             // Before the message, so its band shows complete rather than filling in.
             Invitation = meeting;
             Current = detail;
             IsOffline = false;
+            if (!again) ReadAhead(item);
             await marking;
 
             if (!item.IsRead && preferences.MarkAsRead == MarkAsReadMode.AfterDelay)
@@ -712,6 +728,83 @@ public sealed partial class MainViewModel : ObservableObject
         finally
         {
             if (_detailCts == cts) IsLoadingMessage = false;
+        }
+    }
+
+    /// <summary>Messages read lately, shown again without asking the server (only in memory).</summary>
+    private readonly ReadingCache _reading = new();
+
+    /// <summary>Messages being read ahead, by <see cref="ReadingKey"/>: opening one waits for that answer instead of asking again.</summary>
+    private readonly Dictionary<string, Task<ReadingCache.Entry?>> _readingComing = [];
+
+    private CancellationTokenSource? _readAheadCts;
+
+    /// <summary>
+    /// What the reading pane shows for a row, as kept in <see cref="_reading"/>: a single message by its id and change
+    /// key (a change on the server gives it a new one), a conversation by its newest delivery (a new message arrived).
+    /// Null for meeting invitations: their answer can change without them changing.
+    /// </summary>
+    private string? ReadingKey(MessageItemViewModel item) =>
+        item.IsPlaceholder || IsInvitation(item.Summary.ItemClass) ? null
+        : item is { Conversation: { } c, MessageCount: > 1 } ? $"c|{SelectedFolder?.Id}|{c.ConversationId}|{c.LastDelivery.UtcTicks}"
+        : $"m|{item.Id.Id}|{item.Id.ChangeKey}";
+
+    private async Task<ReadingCache.Entry?> ComingAsync(string key) =>
+        _readingComing.TryGetValue(key, out var coming) ? await coming : null;
+
+    /// <summary>Marks the row read as it is shown, when that is the setting. Its failure shows by itself.</summary>
+    private Task MarkWhenSelected(MessageItemViewModel item, CancellationToken ct) =>
+        !item.IsRead && _session.Preferences.MarkAsRead == MarkAsReadMode.WhenSelected
+            ? Ignore(TryMarkReadAsync(item, ct))
+            : Task.CompletedTask;
+
+    /// <summary>
+    /// The message under the one just shown is read in the background, without marking it read: moving down to it then
+    /// shows it at once. Another message shown stops it.
+    /// </summary>
+    private void ReadAhead(MessageItemViewModel shown)
+    {
+        _readAheadCts?.Cancel();
+        var index = Messages.IndexOf(shown);
+        if (index < 0 || index + 1 >= Messages.Count) return;
+        var next = Messages[index + 1];
+        if (ReadingKey(next) is not { } key || _reading.Contains(key) || _readingComing.ContainsKey(key)) return;
+
+        var cts = _readAheadCts = new CancellationTokenSource();
+        var task = ReadAheadAsync(next, cts.Token);
+        if (task.IsCompleted) return;
+        _readingComing[key] = task;
+        _ = ForgetWhenDoneAsync();
+
+        async Task ForgetWhenDoneAsync()
+        {
+            await task;
+            if (_readingComing.TryGetValue(key, out var coming) && coming == task) _readingComing.Remove(key);
+        }
+    }
+
+    private async Task<ReadingCache.Entry?> ReadAheadAsync(MessageItemViewModel item, CancellationToken ct)
+    {
+        try
+        {
+            var (id, thread) = await ResolveConversationAsync(item, ct);
+            var detail = await Client.GetItemAsync(id, ct);
+            if (IsInvitation(detail.ItemClass)) return null; // its meeting is read when it is opened
+            var shown = new MessageDetailViewModel(detail, thread: thread);
+            await shown.LoadInlineImagesAsync(Client, ct);
+            var entry = new ReadingCache.Entry(detail, thread, shown.InlineImages.ToList());
+            if (ReadingKey(item) is { } key) _reading.Put(key, entry);
+            return entry;
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+        catch (Exception ex)
+        {
+            // Only a head start: opening the message asks for itself and shows what goes wrong.
+            Diagnostics.Log("Reading the next message ahead", ex);
+            return null;
         }
     }
 
@@ -757,7 +850,13 @@ public sealed partial class MainViewModel : ObservableObject
         foreach (var item in items)
         {
             // New change keys come back in request order; only single messages keep theirs.
-            if (item.Conversation is null && index < ids.Count) item.Id = ids[index];
+            if (item.Conversation is null && index < ids.Count)
+            {
+                var kept = ReadingKey(item);
+                item.Id = ids[index];
+                // The read state is no change to what the reading pane shows: the kept copy stays usable.
+                if (kept is not null && ReadingKey(item) is { } now) _reading.Rekey(kept, now);
+            }
             index += item.ItemIds.Count;
 
             var before = item.UnreadItems;

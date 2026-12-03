@@ -449,10 +449,7 @@ public sealed partial class MessageDetailViewModel : ObservableObject
                 var content = await client.GetAttachmentAsync(attachment, ct);
                 loaded += content.Content.Length;
                 var type = content.ContentType ?? attachment.ContentType ?? "image/png";
-                var data = $"data:{type};base64,{Convert.ToBase64String(content.Content)}";
-                _body = MailFormat.ReplaceContentId(_body, attachment.ContentId!, data);
-                if (_threadHtml is not null) _threadHtml = MailFormat.ReplaceContentId(_threadHtml, attachment.ContentId!, data);
-                _inlineImages.Add((attachment.ContentId!, data));
+                AddInlineImage(attachment.ContentId!, $"data:{type};base64,{Convert.ToBase64String(content.Content)}");
             }
             catch (EwsException)
             {
@@ -460,5 +457,22 @@ public sealed partial class MessageDetailViewModel : ObservableObject
             }
         }
         OnPropertyChanged(nameof(DisplayHtml));
+    }
+
+    /// <summary>The pictures in the body, loaded: content id and data URI (kept with the message, see <see cref="ReadingCache"/>).</summary>
+    public IReadOnlyList<(string ContentId, string Data)> InlineImages => _inlineImages;
+
+    /// <summary>Puts pictures loaded before (<see cref="InlineImages"/> of this message) into the body.</summary>
+    public void ApplyInlineImages(IEnumerable<(string ContentId, string Data)> images)
+    {
+        foreach (var (contentId, data) in images) AddInlineImage(contentId, data);
+        OnPropertyChanged(nameof(DisplayHtml));
+    }
+
+    private void AddInlineImage(string contentId, string data)
+    {
+        _body = MailFormat.ReplaceContentId(_body, contentId, data);
+        if (_threadHtml is not null) _threadHtml = MailFormat.ReplaceContentId(_threadHtml, contentId, data);
+        _inlineImages.Add((contentId, data));
     }
 }
