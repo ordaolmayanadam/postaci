@@ -113,24 +113,13 @@ public sealed partial class MailPage : Page
     private void MarkSearchedWords(Grid row, MessageItemViewModel item)
     {
         var terms = ViewModel.HighlightTerms;
-        var dark = row.ActualTheme == ElementTheme.Dark;
         Mark("SenderText", item.Sender);
         Mark("SubjectText", item.Subject);
         Mark("PreviewText", item.Preview);
 
         void Mark(string name, string text)
         {
-            if (row.FindName(name) is not TextBlock block) return;
-            block.TextHighlighters.Clear();
-            var ranges = SearchQuery.HighlightRanges(text, terms);
-            if (ranges.Count == 0) return;
-            var highlighter = new TextHighlighter
-            {
-                Background = new SolidColorBrush(dark ? Windows.UI.Color.FromArgb(255, 0x5C, 0x4A, 0x00) : Windows.UI.Color.FromArgb(255, 0xFC, 0xE8, 0xA1)),
-                Foreground = new SolidColorBrush(dark ? Microsoft.UI.Colors.White : Windows.UI.Color.FromArgb(255, 0x1B, 0x1B, 0x1B)),
-            };
-            foreach (var (start, length) in ranges) highlighter.Ranges.Add(new TextRange { StartIndex = start, Length = length });
-            block.TextHighlighters.Add(highlighter);
+            if (row.FindName(name) is TextBlock block) SearchMarks.Apply(block, SearchQuery.HighlightRanges(text, terms));
         }
     }
 

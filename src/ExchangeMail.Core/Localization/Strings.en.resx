@@ -122,10 +122,10 @@
     <value>Ended · {0}</value>
   </data>
   <data name="AutoReply_StatusOff" xml:space="preserve">
-    <value>Off</value>
+    <value>When on, the replies below are sent automatically to people who write to you.</value>
   </data>
   <data name="AutoReply_StatusOn" xml:space="preserve">
-    <value>On</value>
+    <value>People who write to you are getting an automatic reply now.</value>
   </data>
   <data name="AutoReply_StatusStarts" xml:space="preserve">
     <value>Scheduled · starts {0}</value>
@@ -1324,6 +1324,9 @@
   <data name="Settings_Application" xml:space="preserve">
     <value>Application</value>
   </data>
+  <data name="Settings_AttachmentReminderHint" xml:space="preserve">
+    <value>When a message mentions an attachment but has none, you are asked before it is sent.</value>
+  </data>
   <data name="Settings_AutoReplies" xml:space="preserve">
     <value>Automatic replies (out of office)</value>
   </data>
@@ -1332,6 +1335,9 @@
   </data>
   <data name="Settings_CloseKeepsSignedIn" xml:space="preserve">
     <value>Closing the window does not sign you out.</value>
+  </data>
+  <data name="Settings_ColorSetHint" xml:space="preserve">
+    <value>Accent color, calendar statuses and message background.</value>
   </data>
   <data name="Settings_Compose" xml:space="preserve">
     <value>Writing new messages</value>
@@ -1457,7 +1463,7 @@
     <value>After a few seconds</value>
   </data>
   <data name="Settings_MarkReadHint" xml:space="preserve">
-    <value>When should an unread message opened in the reading pane count as read?</value>
+    <value>An unread message opened in the reading pane counts as read at the time chosen here.</value>
   </data>
   <data name="Settings_MarkReadNever" xml:space="preserve">
     <value>Never (manually)</value>
@@ -1510,14 +1516,35 @@
   <data name="Settings_OverrideFonts" xml:space="preserve">
     <value>Also replace fonts set by messages with this font</value>
   </data>
+  <data name="Settings_Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
   <data name="Settings_PasswordForgotten" xml:space="preserve">
     <value>The saved password was deleted. You will be asked for it next time.</value>
+  </data>
+  <data name="Settings_PasswordNotSaved" xml:space="preserve">
+    <value>Not saved on this computer.</value>
+  </data>
+  <data name="Settings_PasswordSavedHint" xml:space="preserve">
+    <value>Saved on this computer in Windows Credential Manager. Signing out deletes it too.</value>
   </data>
   <data name="Settings_Privacy" xml:space="preserve">
     <value>Privacy</value>
   </data>
   <data name="Settings_PrivacyNote" xml:space="preserve">
     <value>Data is sent only to the configured Exchange server; the app collects no telemetry.</value>
+  </data>
+  <data name="Settings_QuietHoursHint" xml:space="preserve">
+    <value>No new mail notifications are shown at these times; event reminders still show.</value>
+  </data>
+  <data name="Settings_QuietInMeetingsHint" xml:space="preserve">
+    <value>While the calendar shows you busy or away.</value>
+  </data>
+  <data name="Settings_QuietRangeHint" xml:space="preserve">
+    <value>An end before the start runs past midnight.</value>
+  </data>
+  <data name="Settings_QuietSummaryWeekends" xml:space="preserve">
+    <value>{0}, weekends</value>
   </data>
   <data name="Settings_Reading" xml:space="preserve">
     <value>Reading messages</value>
@@ -1564,8 +1591,8 @@
   <data name="Settings_SaveFailed" xml:space="preserve">
     <value>Could not save settings: {0}</value>
   </data>
-  <data name="Settings_SaveSignature" xml:space="preserve">
-    <value>Save signature</value>
+  <data name="Settings_Saved" xml:space="preserve">
+    <value>Saved</value>
   </data>
   <data name="Settings_Seconds" xml:space="preserve">
     <value>Seconds</value>
@@ -1580,7 +1607,7 @@
     <value>Photos in the message list</value>
   </data>
   <data name="Settings_SenderPhotosHint" xml:space="preserve">
-    <value>The sender&apos;s photo from the company directory, or their initials.</value>
+    <value>The sender's photo from the company directory is shown, or their initials.</value>
   </data>
   <data name="Settings_Server" xml:space="preserve">
     <value>Server (EWS)</value>
@@ -1591,17 +1618,14 @@
   <data name="Settings_ShortcutsHint" xml:space="preserve">
     <value>The same shortcuts as in Outlook.</value>
   </data>
-  <data name="Settings_SignOutDeletesPassword" xml:space="preserve">
-    <value>"Sign out" also deletes the saved password.</value>
-  </data>
   <data name="Settings_Signature" xml:space="preserve">
     <value>Signature</value>
   </data>
   <data name="Settings_SignatureHint" xml:space="preserve">
     <value>Added to the end of new messages, replies and forwards.</value>
   </data>
-  <data name="Settings_SignatureSaved" xml:space="preserve">
-    <value>Signature saved.</value>
+  <data name="Settings_SignaturePlaceholder" xml:space="preserve">
+    <value>Your name, title, phone number…</value>
   </data>
   <data name="Settings_SignatureSaveFailed" xml:space="preserve">
     <value>Could not save the signature: {0}</value>
@@ -1702,6 +1726,9 @@
   <data name="Shortcuts_Search" xml:space="preserve">
     <value>Search messages</value>
   </data>
+  <data name="Shortcuts_SearchSettings" xml:space="preserve">
+    <value>Search settings</value>
+  </data>
   <data name="Shortcuts_SelectAll" xml:space="preserve">
     <value>Select everything in the list</value>
   </data>
@@ -1746,9 +1773,6 @@
   </data>
   <data name="Settings_ColorSet" xml:space="preserve">
     <value>Color set</value>
-  </data>
-  <data name="Settings_ColorSetHint" xml:space="preserve">
-    <value>Accent, calendar statuses and message background</value>
   </data>
   <data name="Settings_ColorSetUnnamed" xml:space="preserve">
     <value>Color set</value>
@@ -1855,20 +1879,11 @@
   <data name="Settings_AttachmentReminder" xml:space="preserve">
     <value>Attachment reminder</value>
   </data>
-  <data name="Settings_AttachmentReminderHint" xml:space="preserve">
-    <value>Ask before sending when a message mentions an attachment but has none</value>
-  </data>
   <data name="Settings_QuietHours" xml:space="preserve">
     <value>Quiet hours</value>
   </data>
-  <data name="Settings_QuietHoursHint" xml:space="preserve">
-    <value>No new mail notifications at these times; event reminders still show</value>
-  </data>
   <data name="Settings_QuietRange" xml:space="preserve">
     <value>Time range</value>
-  </data>
-  <data name="Settings_QuietRangeHint" xml:space="preserve">
-    <value>An end before the start runs past midnight</value>
   </data>
   <data name="Settings_QuietFrom" xml:space="preserve">
     <value>Start of quiet hours</value>
@@ -1881,9 +1896,6 @@
   </data>
   <data name="Settings_QuietInMeetings" xml:space="preserve">
     <value>Quiet during meetings</value>
-  </data>
-  <data name="Settings_QuietInMeetingsHint" xml:space="preserve">
-    <value>While the calendar shows you busy or away</value>
   </data>
   <data name="Settings_NotifyHighImportance" xml:space="preserve">
     <value>Still notify about high importance mail</value>

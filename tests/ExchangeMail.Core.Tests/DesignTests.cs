@@ -112,14 +112,14 @@ public class DesignTests
         var same = AccountText.Description(new AccountSettings { Email = "alex@harbor.example" });
         Assert.DoesNotContain("alex@harbor.example", same);
         Assert.StartsWith(Strings.Settings_SignedInPassword, same);
-        Assert.EndsWith(Strings.Settings_SignOutDeletesPassword, same);
+        // What signing out deletes is on the password row now.
+        Assert.EndsWith(Strings.Settings_CloseKeepsSignedIn, same);
 
         var other = AccountText.Description(new AccountSettings { Email = "alex@harbor.example", UserName = @"HARBOR\alex" });
         Assert.Contains(@"HARBOR\alex", other);
 
         var windows = AccountText.Description(new AccountSettings { Email = "alex@harbor.example", UseWindowsAuth = true });
         Assert.StartsWith(Strings.Settings_SignedInWindows, windows);
-        Assert.DoesNotContain(Strings.Settings_SignOutDeletesPassword, windows);
     }
 
     [Fact]

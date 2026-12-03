@@ -53,5 +53,9 @@ public static class Shortcuts
         [
             S(Strings.Shortcuts_NewEvent, ["Ctrl", "N"]),
         ]),
+        new(Strings.Nav_Settings,
+        [
+            S(Strings.Shortcuts_SearchSettings, ["Ctrl", "E"]),
+        ]),
     ];
 }

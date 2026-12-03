@@ -122,10 +122,10 @@
     <value>Süresi doldu · bitiş: {0}</value>
   </data>
   <data name="AutoReply_StatusOff" xml:space="preserve">
-    <value>Kapalı</value>
+    <value>Açınca aşağıdaki yanıtlar, size yazanlara kendiliğinden gönderilir.</value>
   </data>
   <data name="AutoReply_StatusOn" xml:space="preserve">
-    <value>Açık</value>
+    <value>Size yazanlara şu an otomatik yanıt gidiyor.</value>
   </data>
   <data name="AutoReply_StatusStarts" xml:space="preserve">
     <value>Zamanlandı · başlangıç: {0}</value>
@@ -1324,6 +1324,9 @@
   <data name="Settings_Application" xml:space="preserve">
     <value>Uygulama</value>
   </data>
+  <data name="Settings_AttachmentReminderHint" xml:space="preserve">
+    <value>İleti bir eke değiniyor ama dosya içermiyorsa, göndermeden önce sorulur.</value>
+  </data>
   <data name="Settings_AutoReplies" xml:space="preserve">
     <value>Otomatik yanıtlar (ofis dışında)</value>
   </data>
@@ -1332,6 +1335,9 @@
   </data>
   <data name="Settings_CloseKeepsSignedIn" xml:space="preserve">
     <value>Pencereyi kapatmak oturumu kapatmaz.</value>
+  </data>
+  <data name="Settings_ColorSetHint" xml:space="preserve">
+    <value>Vurgu rengi, takvim durumları ve ileti zemini.</value>
   </data>
   <data name="Settings_Compose" xml:space="preserve">
     <value>Yeni ileti yazma</value>
@@ -1457,7 +1463,7 @@
     <value>Birkaç saniye sonra</value>
   </data>
   <data name="Settings_MarkReadHint" xml:space="preserve">
-    <value>Okuma bölmesinde açılan okunmamış ileti ne zaman okundu sayılsın?</value>
+    <value>Okuma bölmesinde açılan okunmamış ileti, burada seçilen zamanda okundu sayılır.</value>
   </data>
   <data name="Settings_MarkReadNever" xml:space="preserve">
     <value>Hiçbir zaman (elle)</value>
@@ -1510,14 +1516,35 @@
   <data name="Settings_OverrideFonts" xml:space="preserve">
     <value>İletilerin kendi yazı tiplerini de bu yazı tipiyle değiştir</value>
   </data>
+  <data name="Settings_Password" xml:space="preserve">
+    <value>Parola</value>
+  </data>
   <data name="Settings_PasswordForgotten" xml:space="preserve">
     <value>Kayıtlı parola silindi. Bir sonraki açılışta parola sorulacak.</value>
+  </data>
+  <data name="Settings_PasswordNotSaved" xml:space="preserve">
+    <value>Bu bilgisayarda kayıtlı değil.</value>
+  </data>
+  <data name="Settings_PasswordSavedHint" xml:space="preserve">
+    <value>Bu bilgisayarda Windows Kimlik Bilgileri Yöneticisi'nde saklanıyor. Oturumu kapatınca da silinir.</value>
   </data>
   <data name="Settings_Privacy" xml:space="preserve">
     <value>Gizlilik</value>
   </data>
   <data name="Settings_PrivacyNote" xml:space="preserve">
     <value>Veriler yalnızca yapılandırılan Exchange sunucusuna gönderilir; uygulama telemetri toplamaz.</value>
+  </data>
+  <data name="Settings_QuietHoursHint" xml:space="preserve">
+    <value>Bu zamanlarda yeni posta bildirimi gösterilmez; etkinlik hatırlatmaları yine gelir.</value>
+  </data>
+  <data name="Settings_QuietInMeetingsHint" xml:space="preserve">
+    <value>Takvimde meşgul ya da dışarıda göründüğünüz sürece.</value>
+  </data>
+  <data name="Settings_QuietRangeHint" xml:space="preserve">
+    <value>Bitiş başlangıçtan önceyse aralık gece yarısını aşar.</value>
+  </data>
+  <data name="Settings_QuietSummaryWeekends" xml:space="preserve">
+    <value>{0}, hafta sonu</value>
   </data>
   <data name="Settings_Reading" xml:space="preserve">
     <value>İleti okuma</value>
@@ -1564,8 +1591,8 @@
   <data name="Settings_SaveFailed" xml:space="preserve">
     <value>Ayarlar kaydedilemedi: {0}</value>
   </data>
-  <data name="Settings_SaveSignature" xml:space="preserve">
-    <value>İmzayı kaydet</value>
+  <data name="Settings_Saved" xml:space="preserve">
+    <value>Kaydedildi</value>
   </data>
   <data name="Settings_Seconds" xml:space="preserve">
     <value>Saniye</value>
@@ -1580,7 +1607,7 @@
     <value>Listede kişi fotoğrafları</value>
   </data>
   <data name="Settings_SenderPhotosHint" xml:space="preserve">
-    <value>Gönderenin şirket rehberindeki fotoğrafı, yoksa baş harfleri.</value>
+    <value>Gönderenin şirket rehberindeki fotoğrafı gösterilir, yoksa baş harfleri.</value>
   </data>
   <data name="Settings_Server" xml:space="preserve">
     <value>Sunucu (EWS)</value>
@@ -1591,17 +1618,14 @@
   <data name="Settings_ShortcutsHint" xml:space="preserve">
     <value>Outlook&apos;takilerle aynı kısayollar.</value>
   </data>
-  <data name="Settings_SignOutDeletesPassword" xml:space="preserve">
-    <value>"Oturumu kapat" kayıtlı parolayı da siler.</value>
-  </data>
   <data name="Settings_Signature" xml:space="preserve">
     <value>İmza</value>
   </data>
   <data name="Settings_SignatureHint" xml:space="preserve">
     <value>Yeni iletilerin, yanıtların ve iletmelerin sonuna eklenir.</value>
   </data>
-  <data name="Settings_SignatureSaved" xml:space="preserve">
-    <value>İmza kaydedildi.</value>
+  <data name="Settings_SignaturePlaceholder" xml:space="preserve">
+    <value>Adınız, unvanınız, telefonunuz…</value>
   </data>
   <data name="Settings_SignatureSaveFailed" xml:space="preserve">
     <value>İmza kaydedilemedi: {0}</value>
@@ -1702,6 +1726,9 @@
   <data name="Shortcuts_Search" xml:space="preserve">
     <value>İletilerde ara</value>
   </data>
+  <data name="Shortcuts_SearchSettings" xml:space="preserve">
+    <value>Ayarlarda ara</value>
+  </data>
   <data name="Shortcuts_SelectAll" xml:space="preserve">
     <value>Listede tümünü seç</value>
   </data>
@@ -1746,9 +1773,6 @@
   </data>
   <data name="Settings_ColorSet" xml:space="preserve">
     <value>Renk seti</value>
-  </data>
-  <data name="Settings_ColorSetHint" xml:space="preserve">
-    <value>Vurgu, takvim durumları ve ileti zemini</value>
   </data>
   <data name="Settings_ColorSetUnnamed" xml:space="preserve">
     <value>Renk seti</value>
@@ -1855,20 +1879,11 @@
   <data name="Settings_AttachmentReminder" xml:space="preserve">
     <value>Ek hatırlatması</value>
   </data>
-  <data name="Settings_AttachmentReminderHint" xml:space="preserve">
-    <value>İleti bir eke değinip dosya içermiyorsa göndermeden önce sor</value>
-  </data>
   <data name="Settings_QuietHours" xml:space="preserve">
     <value>Sessiz saatler</value>
   </data>
-  <data name="Settings_QuietHoursHint" xml:space="preserve">
-    <value>Bu zamanlarda yeni posta bildirimi gösterme; etkinlik hatırlatmaları yine gelir</value>
-  </data>
   <data name="Settings_QuietRange" xml:space="preserve">
     <value>Saat aralığı</value>
-  </data>
-  <data name="Settings_QuietRangeHint" xml:space="preserve">
-    <value>Bitiş başlangıçtan önceyse gece yarısını aşar</value>
   </data>
   <data name="Settings_QuietFrom" xml:space="preserve">
     <value>Sessiz saatlerin başlangıcı</value>
@@ -1881,9 +1896,6 @@
   </data>
   <data name="Settings_QuietInMeetings" xml:space="preserve">
     <value>Toplantıdayken sessiz</value>
-  </data>
-  <data name="Settings_QuietInMeetingsHint" xml:space="preserve">
-    <value>Takvimde meşgul ya da dışarıda olduğun sürece</value>
   </data>
   <data name="Settings_NotifyHighImportance" xml:space="preserve">
     <value>Yüksek önemli iletiler yine bildirilsin</value>

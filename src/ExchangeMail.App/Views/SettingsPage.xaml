@@ -9,11 +9,23 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:ExchangeMail.App.Controls"
     xmlns:h="using:ExchangeMail.App.Helpers"
+    xmlns:local="using:ExchangeMail.App.Views"
     xmlns:theming="using:ExchangeMail.ViewModels.Theming"
     xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
+    KeyboardAcceleratorPlacementMode="Hidden"
     NavigationCacheMode="Required">
 
+    <Page.KeyboardAccelerators>
+        <KeyboardAccelerator Key="E" Invoked="OnSearchAccelerator" Modifiers="Control" />
+    </Page.KeyboardAccelerators>
+
     <Page.Resources>
+        <!--  A closed expander's current value beside its arrow, as in Windows Settings ("Varsayılan · Normal").  -->
+        <Style x:Key="SettingsSummaryStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
         <x:Double x:Key="SettingsCardSpacing">4</x:Double>
         <!--
             A group's title in a long section, as in Windows Settings: 24 px above it, 8 below (with the cards' spacing).
@@ -54,7 +66,68 @@
                 QueryIcon="Find"
                 QuerySubmitted="OnSearchQuerySubmitted"
                 SuggestionChosen="OnSearchSuggestionChosen"
-                TextChanged="OnSearchTextChanged" />
+                TextChanged="OnSearchTextChanged">
+                <!--  The setting's icon, its name with the searched words marked, where it is, and a shortcut's keys.  -->
+                <AutoSuggestBox.ItemTemplate>
+                    <DataTemplate x:DataType="local:SettingsSearchResult">
+                        <!--  A shortcut's keys on the name's line, so where it is gets the full width below.  -->
+                        <Grid Padding="0,6" AutomationProperties.Name="{x:Bind Spoken}">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon
+                                Grid.RowSpan="2"
+                                Margin="0,0,12,0"
+                                VerticalAlignment="Center"
+                                FontSize="16"
+                                Glyph="{x:Bind Glyph}" />
+                            <TextBlock
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                h:SearchMarks.Ranges="{x:Bind Marks}"
+                                Text="{x:Bind Header}"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="NoWrap" />
+                            <TextBlock
+                                Grid.Row="1"
+                                Grid.Column="1"
+                                Grid.ColumnSpan="2"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind Path}"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="NoWrap"
+                                Visibility="{x:Bind HasPath}" />
+                            <ItemsControl
+                                Grid.Column="2"
+                                Margin="8,0,0,0"
+                                VerticalAlignment="Center"
+                                AutomationProperties.AccessibilityView="Raw"
+                                ItemsSource="{x:Bind Keys}"
+                                Visibility="{x:Bind HasKeys}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="4" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <Border Style="{StaticResource KeyCapStyle}">
+                                            <TextBlock Style="{StaticResource KeyCapTextStyle}" Text="{x:Bind}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                    </DataTemplate>
+                </AutoSuggestBox.ItemTemplate>
+            </AutoSuggestBox>
             <ListView
                 x:Name="SectionList"
                 Grid.Row="2"
@@ -242,6 +315,7 @@
                     <toolkit:SettingsExpander.HeaderIcon>
                         <FontIcon Glyph="&#xE7ED;" />
                     </toolkit:SettingsExpander.HeaderIcon>
+                    <TextBlock Style="{StaticResource SettingsSummaryStyle}" Text="{x:Bind ViewModel.QuietHoursSummary, Mode=OneWay}" />
                     <toolkit:SettingsExpander.Items>
                         <toolkit:SettingsCard Header="{h:L Key=Settings_QuietRange}" Description="{h:L Key=Settings_QuietRangeHint}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -306,9 +380,22 @@
                     <toolkit:SettingsCard.HeaderIcon>
                         <FontIcon Glyph="&#xE70F;" />
                     </toolkit:SettingsCard.HeaderIcon>
-                    <StackPanel Spacing="8">
+                    <!--  Saved as it is typed (SettingsPage.xaml.cs); "Saved" shows for a few seconds after each save.  -->
+                    <StackPanel Spacing="6">
                         <controls:HtmlEditor x:Name="SignatureEditor" Height="200" />
-                        <Button Content="{h:L Key=Settings_SaveSignature}" Click="OnSaveSignature" />
+                        <StackPanel
+                            x:Name="SignatureSavedText"
+                            MinHeight="20"
+                            Orientation="Horizontal"
+                            Spacing="6"
+                            AutomationProperties.AccessibilityView="Raw"
+                            Opacity="0">
+                            <FontIcon FontSize="12" Foreground="{ThemeResource SystemFillColorSuccessBrush}" Glyph="&#xE73E;" />
+                            <TextBlock
+                                Foreground="{ThemeResource SystemFillColorSuccessBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{h:L Key=Settings_Saved}" />
+                        </StackPanel>
                     </StackPanel>
                 </toolkit:SettingsCard>
 
@@ -643,6 +730,7 @@
                     <toolkit:SettingsExpander.HeaderIcon>
                         <FontIcon Glyph="&#xE8D2;" />
                     </toolkit:SettingsExpander.HeaderIcon>
+                    <TextBlock Style="{StaticResource SettingsSummaryStyle}" Text="{x:Bind ViewModel.InterfaceSummary, Mode=OneWay}" />
                     <toolkit:SettingsExpander.Items>
                         <toolkit:SettingsCard Header="{h:L Key=Settings_Font}">
                             <ComboBox Width="220" ItemsSource="{x:Bind ViewModel.FontChoices}" SelectedItem="{x:Bind ViewModel.UiFontChoice, Mode=TwoWay}" />
@@ -711,6 +799,7 @@
                     <toolkit:SettingsExpander.HeaderIcon>
                         <FontIcon Glyph="&#xE736;" />
                     </toolkit:SettingsExpander.HeaderIcon>
+                    <TextBlock Style="{StaticResource SettingsSummaryStyle}" Text="{x:Bind ViewModel.ReadingSummary, Mode=OneWay}" />
                     <toolkit:SettingsExpander.Items>
                         <toolkit:SettingsCard Header="{h:L Key=Settings_DefaultFontHeader}">
                             <ComboBox Width="220" ItemsSource="{x:Bind ViewModel.FontChoices}" SelectedItem="{x:Bind ViewModel.ReadingFontChoice, Mode=TwoWay}" />
@@ -742,6 +831,7 @@
                     <toolkit:SettingsExpander.HeaderIcon>
                         <FontIcon Glyph="&#xE8BD;" />
                     </toolkit:SettingsExpander.HeaderIcon>
+                    <TextBlock Style="{StaticResource SettingsSummaryStyle}" Text="{x:Bind ViewModel.ComposeSummary, Mode=OneWay}" />
                     <toolkit:SettingsExpander.Items>
                         <toolkit:SettingsCard Header="{h:L Key=Settings_Font}">
                             <ComboBox Width="220" ItemsSource="{x:Bind ViewModel.FontChoices}" SelectedItem="{x:Bind ViewModel.ComposeFontChoice, Mode=TwoWay}" />
@@ -774,29 +864,84 @@
 
                 <StackPanel x:Name="AccountSection" Spacing="{StaticResource SettingsCardSpacing}" Visibility="Collapsed">
 
-                <toolkit:SettingsCard Header="{x:Bind ViewModel.AccountEmail}" Description="{x:Bind ViewModel.AccountDescription}">
-                    <toolkit:SettingsCard.HeaderIcon>
-                        <FontIcon Glyph="&#xE77B;" />
-                    </toolkit:SettingsCard.HeaderIcon>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button Content="{h:L Key=Settings_ForgetPassword}" Command="{x:Bind ViewModel.ForgetPasswordCommand}" />
-                        <Button Command="{x:Bind ViewModel.SignOutCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <FontIcon Glyph="&#xF3B1;" FontSize="14" />
-                                <TextBlock Text="{h:L Key=Settings_SignOut}" />
+                <!--
+                    The account with its initials (its directory photo when it has one) in the icon's place: the picture is
+                    centered where the other cards' icons are, and the text starts where theirs does.
+                -->
+                <toolkit:SettingsCard
+                    AutomationProperties.HelpText="{x:Bind ViewModel.AccountDescription}"
+                    AutomationProperties.Name="{x:Bind ViewModel.AccountEmail}">
+                    <toolkit:SettingsCard.Header>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <PersonPicture
+                                x:Name="AccountPicture"
+                                Width="32"
+                                Height="32"
+                                Margin="-4,0,14,0"
+                                VerticalAlignment="Center"
+                                AutomationProperties.AccessibilityView="Raw"
+                                DisplayName="{x:Bind ViewModel.AccountName}"
+                                Style="{x:Bind h:Ui.AvatarStyle(ViewModel.AccountEmail)}" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{x:Bind ViewModel.AccountEmail}" TextWrapping="Wrap" />
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="{x:Bind ViewModel.AccountDescription}"
+                                    TextWrapping="Wrap" />
                             </StackPanel>
-                        </Button>
-                    </StackPanel>
+                        </Grid>
+                    </toolkit:SettingsCard.Header>
+                    <Button Command="{x:Bind ViewModel.SignOutCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xF3B1;" FontSize="14" />
+                            <TextBlock Text="{h:L Key=Settings_SignOut}" />
+                        </StackPanel>
+                    </Button>
+                </toolkit:SettingsCard>
+                <!--  The saved password: where it is and Delete, or that there is none (then nothing to delete).  -->
+                <toolkit:SettingsCard
+                    Header="{h:L Key=Settings_Password}"
+                    Description="{x:Bind ViewModel.PasswordDescription, Mode=OneWay}"
+                    Visibility="{x:Bind ViewModel.ShowPassword}">
+                    <toolkit:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE72E;" />
+                    </toolkit:SettingsCard.HeaderIcon>
+                    <Button
+                        AutomationProperties.Name="{h:L Key=Settings_ForgetPassword}"
+                        Command="{x:Bind ViewModel.ForgetPasswordCommand}"
+                        Content="{h:L Key=Common_Delete}"
+                        ToolTipService.ToolTip="{h:L Key=Settings_ForgetPassword}"
+                        Visibility="{x:Bind ViewModel.HasSavedPassword, Mode=OneWay}" />
                 </toolkit:SettingsCard>
                 <toolkit:SettingsCard Header="{h:L Key=Settings_Server}">
                     <toolkit:SettingsCard.HeaderIcon>
                         <FontIcon Glyph="&#xE968;" />
                     </toolkit:SettingsCard.HeaderIcon>
-                    <TextBlock
-                        Text="{x:Bind ViewModel.ServerUrl}"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        IsTextSelectionEnabled="True"
-                        TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Text="{x:Bind ViewModel.ServerUrl}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            IsTextSelectionEnabled="True"
+                            TextWrapping="Wrap" />
+                        <!--  As beside an address on the contacts page: copies it and says so for two seconds.  -->
+                        <Button
+                            x:Name="CopyServerButton"
+                            Padding="5,3"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="{h:L Key=Person_CopyAddress}"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Click="OnCopyServer"
+                            ToolTipService.ToolTip="{h:L Key=Person_CopyAddress}">
+                            <FontIcon x:Name="CopyServerIcon" FontSize="13" Glyph="&#xE8C8;" />
+                        </Button>
+                    </StackPanel>
                 </toolkit:SettingsCard>
 
                 </StackPanel>

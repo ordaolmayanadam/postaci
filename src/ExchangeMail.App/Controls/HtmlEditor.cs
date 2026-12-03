@@ -15,16 +15,21 @@ namespace ExchangeMail.App.Controls;
 /// </summary>
 public sealed partial class HtmlEditor : UserControl
 {
-    private static string Document => $$"""
+    // The placeholder: a faint example while the writing area is empty (the page's style only, never in the message).
+    private string Document => $$"""
         <!DOCTYPE html><html><head><meta charset="utf-8">
         <meta http-equiv="Content-Security-Policy" content="img-src data:; style-src 'unsafe-inline'">
         <style>
           html,body{height:100%;margin:0}
           body{box-sizing:border-box;padding:12px 14px;outline:none;overflow-wrap:break-word}
+          body:empty::before{content:attr(data-placeholder);color:GrayText;pointer-events:none}
           p{margin:0} img{max-width:100%} a{color:LinkText}
           blockquote{margin:0 0 0 .8ex;border-left:2px solid #ccc;padding-left:1ex}
-        </style></head><body contenteditable="true" spellcheck="true" lang="{{Loc.Current}}"></body></html>
+        </style></head><body contenteditable="true" spellcheck="true" lang="{{Loc.Current}}" data-placeholder="{{System.Net.WebUtility.HtmlEncode(Placeholder ?? "")}}"></body></html>
         """;
+
+    /// <summary>A faint example shown while the writing area is empty; set before the editor is shown.</summary>
+    public string? Placeholder { get; set; }
 
     private static (string Name, string Color)[] Colors =>
     [
