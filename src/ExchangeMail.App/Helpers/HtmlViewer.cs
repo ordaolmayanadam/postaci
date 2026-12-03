@@ -1,4 +1,5 @@
 using ExchangeMail.ViewModels;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Web.WebView2.Core;
 using Windows.System;
@@ -139,6 +140,37 @@ public sealed class HtmlViewer
         if (!_ready) return;
         await Task.WhenAny(_loaded.Task, Task.Delay(TimeSpan.FromSeconds(5)));
         _view.CoreWebView2.ShowPrintUI(CoreWebView2PrintDialogKind.System);
+    }
+
+    /// <summary>How long a newly shown message's body takes to fade in.</summary>
+    private static readonly TimeSpan FadeIn = TimeSpan.FromMilliseconds(120);
+
+    /// <summary>The longest a new body stays hidden while it is drawn; then it shows however far it got.</summary>
+    private static readonly TimeSpan MaxHidden = TimeSpan.FromMilliseconds(400);
+
+    private static readonly Windows.UI.ViewManagement.UISettings SystemSettings = new();
+
+    private int _newShown;
+
+    /// <summary>
+    /// Shows another message: its body appears once it is drawn, fading in, so the header above it never sits over
+    /// the previous message's body for a moment. Without Windows' animation effects it simply appears.
+    /// </summary>
+    public async void ShowNew(string? html)
+    {
+        var version = ++_newShown;
+        if (!_ready)
+        {
+            Show(html);
+            return;
+        }
+        _view.OpacityTransition = null; // hidden at once, not faded out
+        _view.Opacity = 0;
+        Show(html);
+        await Task.WhenAny(_loaded.Task, Task.Delay(MaxHidden));
+        if (version != _newShown) return; // another message came meanwhile; it shows itself
+        _view.OpacityTransition = SystemSettings.AnimationsEnabled ? new ScalarTransition { Duration = FadeIn } : null;
+        _view.Opacity = 1;
     }
 
     public void Show(string? html)

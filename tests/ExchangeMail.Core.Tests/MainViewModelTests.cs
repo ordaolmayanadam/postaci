@@ -141,19 +141,23 @@ public class MainViewModelTests
     public async Task Selecting_unread_mail_marks_it_read_when_mode_is_WhenSelected()
     {
         var (vm, server) = await OpenInboxAsync(MarkAsReadMode.WhenSelected);
-        server.On("UpdateItem", MarkedRead).On("GetItem", Detail("B"));
+        server.On("UpdateItem", MarkedRead).On("GetItem", Detail("B")).On("GetItem", Detail("A"));
         IReadOnlyCollection<string>? read = null;
         vm.MessagesRead += (_, ids) => read = ids;
         var before = server.Operations.Count();
 
         vm.SelectedMessage = vm.Messages[0];
         await WaitUntil(() => vm.Current is not null);
+        await WaitUntil(() => server.Operations.Count(o => o == "GetItem") == 2);
 
         Assert.True(vm.Messages[0].IsRead);
         Assert.Equal(["B"], read!);
         Assert.Equal(0, vm.SelectedFolder!.UnreadCount);
-        // The account's name is looked up alongside the first load; it is not part of opening the message.
-        Assert.Equal(["UpdateItem", "GetItem"], server.Operations.Skip(before).Where(o => o != "ResolveNames"));
+        // The account's name is looked up alongside the first load; it is not part of opening the message. The second
+        // GetItem reads the message under it ahead (A), without marking it read.
+        Assert.Equal(["UpdateItem", "GetItem", "GetItem"], server.Operations.Skip(before).Where(o => o != "ResolveNames"));
+        Assert.Equal("A", (string?)server.Requests.Last(r => r.Name.LocalName == "GetItem").Descendants((System.Xml.Linq.XNamespace)FakeEwsServer.T + "ItemId").Single().Attribute("Id"));
+        Assert.Single(server.Operations, o => o == "UpdateItem");
         Assert.Null(vm.ErrorMessage);
     }
 

@@ -181,8 +181,9 @@ public class StreamingConversationTests
         // Marking read covers the conversation's items in this folder.
         Assert.Equal(["I1", "I2"], server.Request("UpdateItem").Descendants(T + "ItemId").Select(i => (string?)i.Attribute("Id")));
         Assert.True(vm.Messages[0].IsRead);
-        // Replies go to the newest message from someone else, not to our own reply.
-        Assert.Equal("I2", (string?)server.Requests.Last(r => r.Name.LocalName == "GetItem").Descendants(T + "ItemId").Single().Attribute("Id"));
+        // Replies go to the newest message from someone else, not to our own reply. (The page's batch came first; the
+        // single message under the conversation may be read ahead after it.)
+        Assert.Equal("I2", (string?)server.Requests.Where(r => r.Name.LocalName == "GetItem").ElementAt(1).Descendants(T + "ItemId").Single().Attribute("Id"));
         Assert.True(vm.Current!.IsThread);
         Assert.Equal("Konuşmada 3 ileti", vm.Current.ThreadText);
         var html = vm.Current.DisplayHtml;
@@ -612,13 +613,16 @@ public class StreamingConversationTests
             .On("UpdateItem", Ok("UpdateItem", """<m:Items><t:Message><t:ItemId Id="I1" ChangeKey="k9" /></t:Message></m:Items>"""))
             .On("GetConversationItems", Thread)
             .On("GetItem", Ok("GetItem", """<m:Items><t:Message><t:ItemId Id="I2" ChangeKey="k2" /><t:Subject>YNT: Bütçe</t:Subject><t:Body BodyType="HTML">&lt;p&gt;x&lt;/p&gt;</t:Body><t:IsRead>true</t:IsRead></t:Message></m:Items>"""))
+            .On("GetItem", Ok("GetItem", """<m:Items><t:Message><t:ItemId Id="I3" ChangeKey="k3" /><t:Subject>Tek</t:Subject><t:Body BodyType="HTML">&lt;p&gt;y&lt;/p&gt;</t:Body><t:IsRead>true</t:IsRead></t:Message></m:Items>""")) // read ahead
             .On("GetFolder", ActivityCounts)
             .On("FindConversation", read)
             .On("GetItem", Summaries)
             .On("GetConversationItems", Thread)
             .On("FindItem", NoItems));
+        var before = server.Operations.Count(o => o == "GetItem");
         vm.SetSelection([vm.Messages[0]]);
         await WaitUntil(() => vm.Current is not null);
+        await WaitUntil(() => server.Operations.Count(o => o == "GetItem") == before + 2); // the next one read ahead too
         var shown = vm.Current;
 
         await vm.BackgroundRefreshAsync();

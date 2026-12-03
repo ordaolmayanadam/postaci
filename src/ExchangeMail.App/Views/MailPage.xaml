@@ -786,11 +786,13 @@
                 </StackPanel>
             </StackPanel>
 
+            <!--  Turned on in code, only once a message takes longer than a moment (ShowLoadingRingAsync).  -->
             <ProgressRing
+                x:Name="MessageLoadingRing"
                 Grid.Row="1"
                 Width="32"
                 Height="32"
-                IsActive="{x:Bind ViewModel.IsLoadingMessage, Mode=OneWay}" />
+                IsActive="False" />
 
             <!--
                 Everything above the body sits in one panel: collapsed parts (no attachments, closed info bars) leave no
