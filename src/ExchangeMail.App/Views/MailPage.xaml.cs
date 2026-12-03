@@ -205,6 +205,11 @@ public sealed partial class MailPage : Page
             SyncListSelection();
             return;
         }
+        if (e.PropertyName == nameof(MainViewModel.IsLoadingMessage))
+        {
+            _ = ShowLoadingRingAsync();
+            return;
+        }
         if (e.PropertyName != nameof(MainViewModel.Current)) return;
         if (_shownDetail is not null) _shownDetail.PropertyChanged -= OnDetailPropertyChanged;
         _shownDetail = ViewModel.Current;
@@ -213,8 +218,26 @@ public sealed partial class MailPage : Page
         LightBackgroundButton.IsChecked = false;
         _body.ForceLight = false;
         UpdateLightBackgroundButton();
-        _body.Show(_shownDetail?.DisplayHtml);
+        _body.ShowNew(_shownDetail?.DisplayHtml);
         ShowAddresses(_shownDetail?.Detail);
+    }
+
+    private int _loadingShown;
+
+    /// <summary>
+    /// The loading ring over the reading pane, only once a message takes longer than a moment: a quick one shows
+    /// without the ring flashing up and away.
+    /// </summary>
+    private async Task ShowLoadingRingAsync()
+    {
+        var version = ++_loadingShown;
+        if (!ViewModel.IsLoadingMessage)
+        {
+            MessageLoadingRing.IsActive = false;
+            return;
+        }
+        await Task.Delay(300);
+        if (version == _loadingShown) MessageLoadingRing.IsActive = ViewModel.IsLoadingMessage;
     }
 
     private void ShowAddresses(MailDetail? detail)
