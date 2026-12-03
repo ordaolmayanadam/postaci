@@ -16,6 +16,26 @@ public static partial class MailFormat
         return local.ToString("d", CultureInfo.CurrentCulture);
     }
 
+    /// <summary>
+    /// The heading a message goes under in the list: today, yesterday, this week, last week, earlier this month
+    /// (when the month began before last week), then its month: "Ekim 2026". Weeks start on the culture's first day.
+    /// </summary>
+    public static string DayGroup(DateTimeOffset value, DateTimeOffset now)
+    {
+        var day = value.ToLocalTime().Date;
+        var today = now.ToLocalTime().Date;
+        var culture = CultureInfo.CurrentCulture;
+        var thisWeek = today.AddDays(-(((int)today.DayOfWeek - (int)culture.DateTimeFormat.FirstDayOfWeek + 7) % 7));
+        var lastWeek = thisWeek.AddDays(-7);
+        var thisMonth = new DateTime(today.Year, today.Month, 1);
+        if (day >= today) return Strings.Mail_GroupToday;
+        if (day == today.AddDays(-1)) return Strings.Mail_GroupYesterday;
+        if (day >= thisWeek) return Strings.Mail_GroupThisWeek;
+        if (day >= lastWeek) return Strings.Mail_GroupLastWeek;
+        if (day >= thisMonth) return Strings.Mail_GroupThisMonth;
+        return day.ToString("Y", culture);
+    }
+
     public static string LongDate(DateTimeOffset? value) =>
         value?.ToLocalTime().ToString("f", CultureInfo.CurrentCulture) ?? "";
 

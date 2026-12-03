@@ -29,13 +29,22 @@ public sealed partial class MainViewModel : ObservableObject
         _session = session;
         _isConversationView = session.Preferences.ConversationView;
         _searchAllFolders = session.Preferences.SearchAllFolders;
+        MessageGroups = new MessageGroups(Messages);
         Messages.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(IsListEmpty));
             OnPropertyChanged(nameof(ShowListSkeleton));
             OnPlaceholderDetailChanged();
         };
+        // A row that went under another heading may have lost its selection in the list; it takes it back from here.
+        MessageGroups.RowsMoved += (_, _) =>
+        {
+            if (!_isReorderingList) OnPropertyChanged(nameof(SelectedItems)); // the reorder says so itself when done
+        };
     }
+
+    /// <summary>The list under day headings, as the view shows it; <see cref="Messages"/> stays the flat list.</summary>
+    public MessageGroups MessageGroups { get; }
 
     public string AccountEmail => _session.Account.Email;
 
@@ -1281,7 +1290,8 @@ public sealed partial class MainViewModel : ObservableObject
         var added = 0;
         var updated = new List<MessageItemViewModel>();
         var index = 0; // where the next conversation goes; everything before it is in place
-        IsReorderingList = true;
+        _isReorderingList = true;
+        MessageGroups.Pause(); // the headings follow once, after all the moves
         try
         {
             for (var i = 0; i < page.Items.Count && index <= Messages.Count; i++)
@@ -1305,7 +1315,8 @@ public sealed partial class MainViewModel : ObservableObject
         }
         finally
         {
-            IsReorderingList = false;
+            MessageGroups.Resume();
+            _isReorderingList = false;
         }
         // The list may have dropped the selection of rows it moved; it takes it back from here.
         OnPropertyChanged(nameof(SelectedItems));
@@ -1315,10 +1326,12 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// True while the background check reorders the list. A list control may report moved rows as unselected; those
-    /// reports are not the user's and are ignored (the selection is shown again afterwards).
+    /// True while the background check reorders the list, or rows go under another day heading. A list control may
+    /// report moved rows as unselected; those reports are not the user's and are ignored (the selection is shown again
+    /// afterwards).
     /// </summary>
-    public bool IsReorderingList { get; private set; }
+    public bool IsReorderingList => _isReorderingList || MessageGroups.IsMovingRows;
+    private bool _isReorderingList;
 
     /// <summary>
     /// Rows brought up to date in place by the background check. Their bound text follows on its own; what the view

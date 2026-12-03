@@ -124,15 +124,15 @@
                             </Style>
                         </GroupStyle.HeaderContainerStyle>
                         <GroupStyle.HeaderTemplate>
+                            <!--  The letter alone, lined up with the pictures: most letters hold one or two people, so a divider under each crowded the list.  -->
                             <DataTemplate x:DataType="vm:ContactGroup">
-                                <Border
-                                    Margin="12,12,12,2"
-                                    Padding="4,0,0,4"
-                                    BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-                                    BorderThickness="0,0,0,1"
-                                    Visibility="{x:Bind HasKey}">
-                                    <TextBlock Text="{x:Bind Key}" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                                </Border>
+                                <TextBlock
+                                    Margin="16,10,12,0"
+                                    Text="{x:Bind Key}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                    Visibility="{x:Bind HasKey}" />
                             </DataTemplate>
                         </GroupStyle.HeaderTemplate>
                     </GroupStyle>
