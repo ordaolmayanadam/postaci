@@ -141,6 +141,8 @@ public class SpeedAndConnectionTests
 
         // Marking read is a change: it gets the long limit and gets through.
         await client.MarkAllReadAsync("inbox", TestContext.Current.CancellationToken);
+        // So does a search, which can take a big mailbox's server a while.
+        await client.FindItemsAsync("inbox", query: "rapor", ct: TestContext.Current.CancellationToken);
     }
 
     [Fact]

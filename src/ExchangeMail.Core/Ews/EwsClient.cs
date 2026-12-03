@@ -32,10 +32,10 @@ public sealed partial class EwsClient : IDisposable
 
     public Uri EwsUrl { get; }
 
-    /// <summary>How long a request that only reads (a list, a message, a search) waits for the server.</summary>
+    /// <summary>How long a request that only reads (a list, a message) waits for the server.</summary>
     public TimeSpan ReadTimeout { get; init; } = TimeSpan.FromSeconds(30);
 
-    /// <summary>How long the other requests wait: sending, changes, and attachments, which can be large.</summary>
+    /// <summary>How long the other requests wait: sending, changes, searches, and attachments, which can be large.</summary>
     public TimeSpan LongTimeout { get; init; } = TimeSpan.FromSeconds(100);
 
     /// <summary>
@@ -630,7 +630,9 @@ public sealed partial class EwsClient : IDisposable
     {
         var name = operation.Name.LocalName;
         var reads = OnlyReads(name);
-        var timeout = reads && name != "GetAttachment" ? ReadTimeout : LongTimeout;
+        // Attachments can be large, and a search in a big mailbox can take the server a while.
+        var slow = name == "GetAttachment" || operation.Element(MNs + "QueryString") is not null;
+        var timeout = reads && !slow ? ReadTimeout : LongTimeout;
         for (int busy = 0, lost = 0; ;)
         {
             try
