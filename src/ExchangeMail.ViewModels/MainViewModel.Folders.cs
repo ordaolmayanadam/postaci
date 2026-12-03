@@ -31,6 +31,7 @@ public sealed partial class MainViewModel
             return;
         }
         folder.UnreadCount = 0;
+        ForgetList(folder.Id);
         var rows = Messages.Where(m => !m.IsPlaceholder && !m.IsRead && FolderOf(m) == folder).ToList();
         var ids = rows.SelectMany(r => r.ItemIds).Select(i => i.Id).ToHashSet();
         SetKnownThreadsRead(ids, true);
@@ -57,6 +58,7 @@ public sealed partial class MainViewModel
             return;
         }
         DismissUndo();
+        ForgetList(folder.Id);
         folder.UnreadCount = 0;
         folder.TotalCount = 0;
         if (hadSubfolders)
@@ -114,7 +116,11 @@ public sealed partial class MainViewModel
 
     partial void OnSelectedFolderChanging(FolderViewModel? oldValue, FolderViewModel? newValue)
     {
-        if (oldValue is not null) oldValue.PropertyChanged -= OnFolderCountChanged;
+        if (oldValue is not null)
+        {
+            oldValue.PropertyChanged -= OnFolderCountChanged;
+            KeepList(oldValue);
+        }
         if (newValue is null) return;
         newValue.PropertyChanged += OnFolderCountChanged;
         // A folder opened from elsewhere (a notification, the folders reloading) inside a closed one: its folders open.

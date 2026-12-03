@@ -9,8 +9,9 @@ namespace ExchangeMail.App.Helpers;
 /// <summary>
 /// Debug builds started with --demo open a made-up mailbox instead of signing in, for screenshots. Its settings live
 /// in a folder of their own, so the real account is neither read nor changed. Optional: --demo-language=tr|en,
-/// --demo-theme=light|dark and --demo-login (stays on the sign-in page, which has no saved account there). Release
-/// builds have no demo mailbox and ignore the arguments.
+/// --demo-theme=light|dark, --demo-login (stays on the sign-in page, which has no saved account there) and
+/// --demo-offline (the mailbox stops answering 8 seconds after start). Release builds have no demo mailbox and ignore
+/// the arguments.
 /// </summary>
 internal static class DemoMode
 {
@@ -35,7 +36,9 @@ internal static class DemoMode
     {
         var mailbox = new DemoMailbox(Loc.Current);
         var account = new AccountSettings { Email = mailbox.Me.Address, EwsUrl = DemoEwsHandler.EwsUrl.ToString() };
-        return new MailSession(new EwsClient(DemoEwsHandler.EwsUrl, new DemoEwsHandler(mailbox)), account, preferences);
+        HttpMessageHandler handler = new DemoEwsHandler(mailbox);
+        if (Arguments.Contains("--demo-offline")) handler = new DemoOutage(handler, TimeSpan.FromSeconds(8));
+        return new MailSession(new EwsClient(DemoEwsHandler.EwsUrl, handler), account, preferences);
     }
 #endif
 

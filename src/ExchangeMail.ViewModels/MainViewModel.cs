@@ -217,10 +217,10 @@ public sealed partial class MainViewModel : ObservableObject
     public bool ShowListSkeleton => Messages.Count == 0 && IsLoadingList;
 
     /// <summary>Why the list is empty: nothing in the folder, or nothing found.</summary>
-    public string EmptyListText => IsSearchActive ? Strings.Mail_NoSearchResults : Strings.Mail_Empty;
+    public string EmptyListText => IsOffline ? Strings.Mail_ListOffline : IsSearchActive ? Strings.Mail_NoSearchResults : Strings.Mail_Empty;
 
     /// <summary>Segoe Fluent glyph above <see cref="EmptyListText"/>: a search or an empty tray.</summary>
-    public string EmptyListGlyph => IsSearchActive ? "" : "";
+    public string EmptyListGlyph => IsOffline ? "" : IsSearchActive ?"" : "";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowPlaceholder))]
@@ -250,6 +250,7 @@ public sealed partial class MainViewModel : ObservableObject
     public async Task InitializeAsync()
     {
         _ = LoadAccountNameAsync();
+        StartInbox();
         await LoadFoldersAsync();
         SelectedFolder ??= Folders.FirstOrDefault(f => f.WellKnown == WellKnownFolder.Inbox) ?? Folders.FirstOrDefault();
         if (OpenWhenLoaded is { } id)
@@ -298,10 +299,11 @@ public sealed partial class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(InboxUnreadCount));
             if (selectedId is not null)
                 SelectedFolder = Folders.FirstOrDefault(f => f.Id == selectedId);
+            IsOffline = false;
         }
         catch (EwsException ex)
         {
-            ErrorMessage = Loc.Format(Strings.Mail_FoldersLoadFailed, ex.Message);
+            ShowLoadError(ex, Loc.Format(Strings.Mail_FoldersLoadFailed, ex.Message));
         }
     }
 
@@ -336,11 +338,20 @@ public sealed partial class MainViewModel : ObservableObject
         var cts = _listCts = new CancellationTokenSource();
         IsLoadingList = true;
         ErrorMessage = null;
+        // A folder opened again shortly after: its list as it was left at once, then brought up to date.
+        var kept = reset && !IsSearchActive && ShowKeptList(folder);
         try
         {
+            if (kept)
+            {
+                await UpdateKeptListAsync(folder, cts.Token);
+                IsOffline = false;
+                return;
+            }
             if (UsesConversations)
             {
                 await LoadConversationsAsync(folder, reset, cts.Token);
+                IsOffline = false;
                 return;
             }
             var query = ServerQuery;
@@ -351,8 +362,10 @@ public sealed partial class MainViewModel : ObservableObject
             }
             _merged = null;
 
-            var page = await Client.FindItemsAsync(folder.Id, reset ? 0 : _nextOffset, PageSize, query, cts.Token);
+            var page = await (TakeStart(ref _inboxItemsStart, folder, reset)
+                ?? Client.FindItemsAsync(folder.Id, reset ? 0 : _nextOffset, PageSize, query, cts.Token));
             if (cts.IsCancellationRequested) return;
+            IsOffline = false;
 
             if (reset)
             {
@@ -371,9 +384,20 @@ public sealed partial class MainViewModel : ObservableObject
         catch (OperationCanceledException)
         {
         }
-        catch (EwsException ex)
+        catch (EwsException ex) when (!cts.IsCancellationRequested)
         {
-            ErrorMessage = ex.Message;
+            // Without a connection, another folder's rows must not stay under this folder's name.
+            if (ex is EwsConnectionException && reset && !kept)
+            {
+                SelectedMessage = null;
+                Messages.Clear();
+                HasMore = false;
+                StatusText = "";
+            }
+            ShowLoadError(ex);
+        }
+        catch (EwsException)
+        {
         }
         finally
         {
@@ -391,7 +415,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     private async Task LoadConversationsAsync(FolderViewModel folder, bool reset, CancellationToken ct)
     {
-        var page = await Client.FindConversationsAsync(folder.Id, reset ? 0 : _nextOffset, PageSize, ct);
+        var page = await (TakeStart(ref _inboxThreadsStart, folder, reset)
+            ?? Client.FindConversationsAsync(folder.Id, reset ? 0 : _nextOffset, PageSize, ct));
         var (newest, counts) = await RowDetailsAsync(page.Items, ct);
         if (ct.IsCancellationRequested) return;
         if (reset)
@@ -552,7 +577,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             foreach (var placeholder in placeholders) Messages.Remove(placeholder);
             row.IsExpanded = false;
-            ErrorMessage = Loc.Format(Strings.Mail_OpenFailed, ex.Message);
+            ShowLoadError(ex, Loc.Format(Strings.Mail_OpenFailed, ex.Message));
         }
     }
 
@@ -647,8 +672,11 @@ public sealed partial class MainViewModel : ObservableObject
             var preferences = _session.Preferences;
             // A conversation's messages are read first, so the ones still unread show open (MailFormat.BuildThreadHtml).
             var (id, thread) = await ResolveConversationAsync(item, ct);
-            if (!item.IsRead && preferences.MarkAsRead == MarkAsReadMode.WhenSelected)
-                await TryMarkReadAsync(item, ct);
+            // Marked read while the message is read, not before: the message shows without waiting for it.
+            // Its failure is shown by itself (TryMarkReadAsync); a cancelled one needs nothing.
+            var marking = !item.IsRead && preferences.MarkAsRead == MarkAsReadMode.WhenSelected
+                ? Ignore(TryMarkReadAsync(item, ct))
+                : Task.CompletedTask;
 
             // An invitation's meeting is read alongside the message when the row already says it is one.
             var invitation = IsInvitation(item.Summary.ItemClass) ? InvitationAsync(id, ct) : null;
@@ -660,6 +688,8 @@ public sealed partial class MainViewModel : ObservableObject
             // Before the message, so its band shows complete rather than filling in.
             Invitation = meeting;
             Current = detail;
+            IsOffline = false;
+            await marking;
 
             if (!item.IsRead && preferences.MarkAsRead == MarkAsReadMode.AfterDelay)
                 _ = MarkReadAfterDelayAsync(item, TimeSpan.FromSeconds(Math.Max(1, preferences.MarkAsReadDelaySeconds)), ct);
@@ -676,13 +706,19 @@ public sealed partial class MainViewModel : ObservableObject
             if (!ct.IsCancellationRequested)
             {
                 Current = null;
-                ErrorMessage = Loc.Format(Strings.Mail_OpenFailed, ex.Message);
+                ShowLoadError(ex, Loc.Format(Strings.Mail_OpenFailed, ex.Message));
             }
         }
         finally
         {
             if (_detailCts == cts) IsLoadingMessage = false;
         }
+    }
+
+    private static async Task Ignore(Task task)
+    {
+        try { await task; }
+        catch (OperationCanceledException) { }
     }
 
     private async Task TryMarkReadAsync(MessageItemViewModel item, CancellationToken ct)
@@ -1024,6 +1060,7 @@ public sealed partial class MainViewModel : ObservableObject
         catch (EwsException ex)
         {
             Diagnostics.Log("Background refresh", ex);
+            if (ex is EwsConnectionException) IsOffline = true;
             return 0; // transient; the next tick will try again
         }
     }
@@ -1037,7 +1074,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (Folders.Count == 0)
         {
-            await RefreshAsync();
+            await LoadEverythingAsync();
             return;
         }
         try
@@ -1046,7 +1083,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (EwsException ex)
         {
-            ErrorMessage = Loc.Format(Strings.Mail_SendReceiveFailed, ex.Message);
+            ShowLoadError(ex, Loc.Format(Strings.Mail_SendReceiveFailed, ex.Message));
         }
     }
 
@@ -1109,6 +1146,7 @@ public sealed partial class MainViewModel : ObservableObject
                 inboxPage ??= await Client.FindItemsAsync(inbox.Id, 0, 25);
                 DetectNewInboxMail(inboxPage);
             }
+            IsOffline = false;
             return added;
         }
         finally
@@ -1292,10 +1330,21 @@ public sealed partial class MainViewModel : ObservableObject
 
         var existing = new Dictionary<string, MessageItemViewModel>();
         foreach (var m in Messages) existing.TryAdd(m.Id.Id, m);
-        var fresh = page.Items.TakeWhile(i => !existing.ContainsKey(i.ItemId.Id)).ToList();
-        for (var i = 0; i < fresh.Count; i++)
-            Messages.Insert(i, new MessageItemViewModel(fresh[i], folder.ShowsRecipients));
-        _nextOffset += fresh.Count;
+        // Each new message goes after the one the server lists before it: on top when it just arrived, in its place
+        // when it was moved here from another folder.
+        var added = 0;
+        var index = 0;
+        foreach (var summary in page.Items)
+        {
+            if (existing.TryGetValue(summary.ItemId.Id, out var row))
+            {
+                index = Math.Max(index, Messages.IndexOf(row) + 1);
+                continue;
+            }
+            Messages.Insert(index++, new MessageItemViewModel(summary, folder.ShowsRecipients));
+            added++;
+        }
+        _nextOffset += added;
 
         // Pick up read/unread changes made in other clients (Outlook, OWA, phone).
         foreach (var summary in page.Items)
@@ -1307,7 +1356,7 @@ public sealed partial class MainViewModel : ObservableObject
                 if (_selection.Contains(vm)) OnReadStateChanged();
             }
         }
-        return fresh.Count;
+        return added;
     }
 
     private void DetectNewInboxMail(MailPage inboxPage)

@@ -64,7 +64,8 @@ public class EwsClientTests
 
         var findFolder = server.Request("FindFolder");
         Assert.Equal("Deep", (string?)findFolder.Attribute("Traversal"));
-        Assert.Equal("ROOT", (string?)findFolder.Element(M + "ParentFolderIds")!.Element(T + "FolderId")!.Attribute("Id"));
+        // Asked for under the root's well-known name, alongside (not after) the ids of the well-known folders.
+        Assert.Equal("msgfolderroot", (string?)findFolder.Element(M + "ParentFolderIds")!.Element(T + "DistinguishedFolderId")!.Attribute("Id"));
     }
 
     [Fact]

@@ -24,26 +24,46 @@ public sealed class MailboxWatcher(EwsClient client)
 
     public bool IsConnected { get; private set; }
 
+    // Cancelled by Wake: ends the current connection or wait, not the watcher.
+    private CancellationTokenSource? _round;
+
+    /// <summary>
+    /// The network came back or the computer woke up: connects again now instead of after the back-off, and drops a
+    /// connection that may have died during sleep (it would otherwise wait for a server that is no longer there).
+    /// </summary>
+    public void Wake()
+    {
+        try { _round?.Cancel(); }
+        catch (ObjectDisposedException) { }
+    }
+
     public async Task RunAsync(CancellationToken ct)
     {
         var delay = FirstRetryDelay;
         var hadOutage = false;
         while (!ct.IsCancellationRequested)
         {
+            using var round = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            _round = round;
+            var woken = false;
             try
             {
-                var subscription = await client.SubscribeToStreamingAsync(ct);
+                var subscription = await client.SubscribeToStreamingAsync(round.Token);
                 IsConnected = true;
                 Diagnostics.Log("Streaming notifications connected");
                 if (hadOutage) Changed?.Invoke(this, []);
                 hadOutage = false;
                 delay = FirstRetryDelay;
-                while (!ct.IsCancellationRequested)
-                    await client.ReceiveStreamingEventsAsync(subscription, ConnectionMinutes, events => Changed?.Invoke(this, events), ct);
+                while (!round.IsCancellationRequested)
+                    await client.ReceiveStreamingEventsAsync(subscription, ConnectionMinutes, events => Changed?.Invoke(this, events), round.Token);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
                 break;
+            }
+            catch (OperationCanceledException)
+            {
+                woken = true;
             }
             catch (Exception ex) when (ex is EwsException or HttpRequestException or IOException)
             {
@@ -53,16 +73,29 @@ public sealed class MailboxWatcher(EwsClient client)
 
             IsConnected = false;
             hadOutage = true;
-            try
+            if (!woken)
             {
-                await Task.Delay(delay, ct);
+                try
+                {
+                    await Task.Delay(delay, round.Token);
+                    delay = TimeSpan.FromTicks(Math.Min(delay.Ticks * 2, MaxRetryDelay.Ticks));
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    break;
+                }
+                catch (OperationCanceledException)
+                {
+                    woken = true;
+                }
             }
-            catch (OperationCanceledException)
+            if (woken)
             {
-                break;
+                Diagnostics.Log("Streaming notifications: reconnecting now (network or wake-up)");
+                delay = FirstRetryDelay;
             }
-            delay = TimeSpan.FromTicks(Math.Min(delay.Ticks * 2, MaxRetryDelay.Ticks));
         }
+        _round = null;
         IsConnected = false;
     }
 }

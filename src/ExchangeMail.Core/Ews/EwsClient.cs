@@ -25,11 +25,41 @@ public sealed partial class EwsClient : IDisposable
     {
         EwsUrl = ewsUrl;
         _handler = handler;
-        _http = new HttpClient(handler, disposeHandler) { Timeout = TimeSpan.FromSeconds(100) };
+        // Each request gets its own time limit (see ExecuteAsync).
+        _http = new HttpClient(handler, disposeHandler) { Timeout = Timeout.InfiniteTimeSpan };
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("Postaci/1.0");
     }
 
     public Uri EwsUrl { get; }
+
+    /// <summary>How long a request that only reads (a list, a message, a search) waits for the server.</summary>
+    public TimeSpan ReadTimeout { get; init; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>How long the other requests wait: sending, changes, and attachments, which can be large.</summary>
+    public TimeSpan LongTimeout { get; init; } = TimeSpan.FromSeconds(100);
+
+    /// <summary>
+    /// The waits before a request that only reads is sent again after a lost connection, a time-out or a gateway
+    /// error; requests that change something are never sent twice.
+    /// </summary>
+    public IReadOnlyList<TimeSpan> ConnectionRetryDelays { get; init; } = [TimeSpan.FromSeconds(0.5), TimeSpan.FromSeconds(2)];
+
+    /// <summary>False from a request that could not reach the server (after its retries) until one that does.</summary>
+    public bool IsReachable { get; private set; } = true;
+
+    /// <summary>When the server last answered; null before the first answer.</summary>
+    public DateTimeOffset? LastContact { get; private set; }
+
+    /// <summary>Raised when <see cref="IsReachable"/> changes, on the thread of the request that changed it.</summary>
+    public event EventHandler<bool>? ReachabilityChanged;
+
+    private void SetReachable(bool reachable)
+    {
+        if (reachable) LastContact = DateTimeOffset.Now;
+        if (IsReachable == reachable) return;
+        IsReachable = reachable;
+        ReachabilityChanged?.Invoke(this, reachable);
+    }
 
     /// <summary>
     /// Mailbox sent as X-AnchorMailbox so a multi-server Exchange routes every request (and the streaming
@@ -59,10 +89,7 @@ public sealed partial class EwsClient : IDisposable
     /// <summary>Returns the mail folder tree under the mailbox root, well-known folders first.</summary>
     public async Task<IReadOnlyList<MailFolder>> GetFolderTreeAsync(CancellationToken ct = default)
     {
-        var wellKnown = await GetWellKnownFolderIdsAsync(ct);
-        if (!wellKnown.TryGetValue("msgfolderroot", out var rootId))
-            throw new EwsException(Strings.Ews_MailboxRootNotFound);
-
+        // The tree is asked for under the root's well-known name, alongside the ids that tell which folder is which.
         var request = M("FindFolder", new XAttribute("Traversal", "Deep"),
             M("FolderShape",
                 T("BaseShape", "Default"),
@@ -71,9 +98,16 @@ public sealed partial class EwsClient : IDisposable
                     Field("folder:ParentFolderId"),
                     // PR_ATTR_HIDDEN: system folders that Outlook does not show.
                     T("ExtendedFieldURI", new XAttribute("PropertyTag", "0x10F4"), new XAttribute("PropertyType", "Boolean")))),
-            M("ParentFolderIds", FolderIdElement(rootId)));
+            M("ParentFolderIds", DistinguishedFolder("msgfolderroot")));
 
-        var message = Single(await ExecuteAsync(request, ct));
+        var wellKnownTask = GetWellKnownFolderIdsAsync(ct);
+        var treeTask = ExecuteAsync(request, ct);
+        await Task.WhenAll(wellKnownTask, treeTask);
+        var wellKnown = wellKnownTask.Result;
+        if (!wellKnown.TryGetValue("msgfolderroot", out var rootId))
+            throw new EwsException(Strings.Ews_MailboxRootNotFound);
+
+        var message = Single(treeTask.Result);
         var folders = message.Element(MNs + "RootFolder")?.Element(TNs + "Folders")?.Elements(TNs + "Folder") ?? [];
 
         var byId = new Dictionary<string, MailFolder>();
@@ -196,7 +230,7 @@ public sealed partial class EwsClient : IDisposable
                 new XAttribute("Offset", offset),
                 new XAttribute("BasePoint", "Beginning")),
             M("SortOrder", T("FieldOrder", new XAttribute("Order", "Descending"), Field("item:DateTimeReceived"))),
-            M("ParentFolderIds", FolderIdElement(folderId)),
+            M("ParentFolderIds", FolderRef(folderId)),
             string.IsNullOrWhiteSpace(query) ? null : M("QueryString", query.Trim()));
 
         var root = Single(await ExecuteAsync(request, ct)).Element(MNs + "RootFolder")
@@ -576,17 +610,46 @@ public sealed partial class EwsClient : IDisposable
     /// <summary>Windows time zone id sent with calendar requests so all-day events and views use local time.</summary>
     public string? TimeZoneId { get; set; } = OperatingSystem.IsWindows() ? TimeZoneInfo.Local.Id : null;
 
+    /// <summary>
+    /// The inbox by its well-known name, for asking for its mail before the folder ids are known (at start-up).
+    /// </summary>
+    public const string InboxFolder = "inbox";
+
+    /// <summary>
+    /// A folder id, or one of the well-known names (<see cref="InboxFolder"/>…) as a distinguished id. Real folder
+    /// ids are long base64 strings, never one of these names.
+    /// </summary>
+    private static XElement FolderRef(string id) => WellKnownIds.Contains(id) ? DistinguishedFolder(id) : FolderIdElement(id);
+
+    /// <summary>Operations that only read, so sending one again changes nothing.</summary>
+    private static bool OnlyReads(string operation) =>
+        operation.StartsWith("Get", StringComparison.Ordinal) || operation.StartsWith("Find", StringComparison.Ordinal)
+        || operation is "ResolveNames" or "ExpandDL";
+
     private async Task<XElement> ExecuteAsync(XElement operation, CancellationToken ct, bool withTimeZone = false)
     {
-        for (var attempt = 0; ; attempt++)
+        var name = operation.Name.LocalName;
+        var reads = OnlyReads(name);
+        var timeout = reads && name != "GetAttachment" ? ReadTimeout : LongTimeout;
+        for (int busy = 0, lost = 0; ;)
         {
             try
             {
-                return await SendSoapAsync(operation, ct, withTimeZone);
+                return await SendSoapAsync(operation, timeout, ct, withTimeZone);
             }
-            catch (EwsServerBusyException busy) when (attempt < MaxBusyRetries)
+            catch (EwsServerBusyException e) when (busy < MaxBusyRetries)
             {
-                await Task.Delay(busy.BackOff, ct);
+                busy++;
+                await Task.Delay(e.BackOff, ct);
+            }
+            catch (EwsConnectionException) when (reads && lost < ConnectionRetryDelays.Count)
+            {
+                await Task.Delay(ConnectionRetryDelays[lost++], ct);
+            }
+            catch (EwsConnectionException)
+            {
+                SetReachable(false);
+                throw;
             }
         }
     }
@@ -611,33 +674,27 @@ public sealed partial class EwsClient : IDisposable
         return request;
     }
 
-    private async Task<XElement> SendSoapAsync(XElement operation, CancellationToken ct, bool withTimeZone)
+    private async Task<XElement> SendSoapAsync(XElement operation, TimeSpan timeout, CancellationToken ct, bool withTimeZone)
     {
         using var request = BuildRequest(operation, withTimeZone);
-        HttpResponseMessage response;
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(timeout);
         try
         {
-            response = await _http.SendAsync(request, ct);
-        }
-        catch (HttpRequestException ex)
-        {
-            throw new EwsException(Loc.Format(Strings.Ews_ServerUnreachable, ex.Message), null, ex);
-        }
-        catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
-        {
-            throw new EwsException(Strings.Ews_Timeout, null, ex);
-        }
+            using var response = await _http.SendAsync(request, limit.Token);
+            // A proxy or load balancer in front of Exchange that could not reach it.
+            if ((int)response.StatusCode is 502 or 503 or 504)
+                throw new EwsConnectionException($"HTTP {(int)response.StatusCode} {response.ReasonPhrase}");
+            SetReachable(true);
 
-        using (response)
-        {
             if (response.StatusCode == HttpStatusCode.Unauthorized)
                 throw new EwsAuthenticationException(Strings.Ews_AuthFailed);
 
             XDocument doc;
             try
             {
-                await using var stream = await response.Content.ReadAsStreamAsync(ct);
-                doc = await XDocument.LoadAsync(stream, LoadOptions.None, ct);
+                await using var stream = await response.Content.ReadAsStreamAsync(limit.Token);
+                doc = await XDocument.LoadAsync(stream, LoadOptions.None, limit.Token);
             }
             catch (XmlException ex)
             {
@@ -649,7 +706,29 @@ public sealed partial class EwsClient : IDisposable
                 throw new EwsException($"HTTP {(int)response.StatusCode} {response.ReasonPhrase}");
             return BodyOf(doc);
         }
+        catch (HttpRequestException ex) when (IsConnectionLoss(ex))
+        {
+            throw new EwsConnectionException(Loc.Format(Strings.Ews_ServerUnreachable, ex.Message), ex);
+        }
+        catch (HttpRequestException ex)
+        {
+            // A certificate or protocol problem: trying again would not help.
+            throw new EwsException(Loc.Format(Strings.Ews_ServerUnreachable, ex.Message), null, ex);
+        }
+        catch (IOException ex)
+        {
+            // The connection broke while the answer was being read.
+            throw new EwsConnectionException(Loc.Format(Strings.Ews_ServerUnreachable, ex.Message), ex);
+        }
+        catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
+        {
+            throw new EwsConnectionException(Strings.Ews_Timeout, ex);
+        }
     }
+
+    private static bool IsConnectionLoss(HttpRequestException ex) => ex.HttpRequestError is not
+        (HttpRequestError.SecureConnectionError or HttpRequestError.UserAuthenticationError or HttpRequestError.InvalidResponse
+         or HttpRequestError.VersionNegotiationError or HttpRequestError.ConfigurationLimitExceeded);
 
     private static void ThrowIfFault(XDocument doc)
     {

@@ -229,7 +229,7 @@ public class MainViewModelTests
             .On("FindItem", Items(("A", true)))
             .On("GetFolder", Counts)
             .On("FindItem", Items(("B", false), ("A", true)))
-            .OnRaw("GetFolder", () => new HttpResponseMessage(System.Net.HttpStatusCode.ServiceUnavailable));
+            .OnRaw("GetFolder", () => new HttpResponseMessage(System.Net.HttpStatusCode.InternalServerError) { Content = new StringContent("<html>Server Error</html>") });
         var vm = new MainViewModel(new MailSession(server.CreateClient(), new AccountSettings { Email = "ben@sirket.com" }));
         await vm.InitializeAsync();
         await WaitUntil(() => vm.Messages.Count == 1 && !vm.IsLoadingList);

@@ -1036,6 +1036,9 @@
   <data name="Mail_LightBackground" xml:space="preserve">
     <value>Açık arka plan</value>
   </data>
+  <data name="Mail_ListOffline" xml:space="preserve">
+    <value>Bağlantı gelince bu klasör yüklenecek.</value>
+  </data>
   <data name="Mail_LoadingMessage" xml:space="preserve">
     <value>İleti yükleniyor</value>
   </data>
@@ -1096,6 +1099,12 @@
   <data name="Mail_NoSender" xml:space="preserve">
     <value>(gönderen yok)</value>
   </data>
+  <data name="Mail_Offline" xml:space="preserve">
+    <value>Bağlantı yok</value>
+  </data>
+  <data name="Mail_OfflineSince" xml:space="preserve">
+    <value>Son güncelleme {0}</value>
+  </data>
   <data name="Mail_OpenFailed" xml:space="preserve">
     <value>İleti açılamadı: {0}</value>
   </data>
@@ -1113,6 +1122,9 @@
   </data>
   <data name="Mail_Print" xml:space="preserve">
     <value>Yazdır…</value>
+  </data>
+  <data name="Mail_Reconnect" xml:space="preserve">
+    <value>Yeniden dene</value>
   </data>
   <data name="Mail_RemoteImagesBlocked" xml:space="preserve">
     <value>Gizliliğiniz için bu iletideki uzak resimler engellendi.</value>

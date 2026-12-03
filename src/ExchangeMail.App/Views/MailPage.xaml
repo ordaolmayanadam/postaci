@@ -178,6 +178,61 @@
                     </DataTemplate>
                 </ListView.ItemTemplate>
             </ListView>
+
+            <!--
+                No connection: a quiet line under the folders instead of an error, with when the mail was last brought
+                up to date; what is on screen stays. It goes by itself once the server answers again.
+            -->
+            <Grid
+                Grid.Row="3"
+                Margin="4,4,4,0"
+                Padding="12,8,4,8"
+                AutomationProperties.LiveSetting="Polite"
+                AutomationProperties.Name="{h:L Key=Mail_Offline}"
+                Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                ColumnSpacing="10"
+                CornerRadius="6"
+                Visibility="{x:Bind ViewModel.IsOffline, Mode=OneWay}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Ellipse
+                    Width="8"
+                    Height="8"
+                    VerticalAlignment="Center"
+                    Fill="{ThemeResource TextFillColorTertiaryBrush}" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock
+                        Text="{h:L Key=Mail_Offline}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        FontWeight="SemiBold"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="NoWrap" />
+                    <TextBlock
+                        Text="{x:Bind ViewModel.OfflineDetail, Mode=OneWay}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="NoWrap"
+                        Visibility="{x:Bind ViewModel.HasOfflineDetail, Mode=OneWay}" />
+                </StackPanel>
+                <!--  An icon, as Send/Receive: the folder pane is too narrow for the time and a text link side by side.  -->
+                <Button
+                    Grid.Column="2"
+                    Width="32"
+                    Height="32"
+                    Padding="0"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="{h:L Key=Mail_Reconnect}"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Command="{x:Bind ViewModel.ReconnectCommand}"
+                    ToolTipService.ToolTip="{h:L Key=Mail_Reconnect}">
+                    <FontIcon Glyph="&#xE72C;" FontSize="14" />
+                </Button>
+            </Grid>
         </Grid>
 
         <!--  Message list  -->
