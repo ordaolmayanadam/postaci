@@ -2047,4 +2047,19 @@
   <data name="Contacts_Meeting" xml:space="preserve">
     <value>Meeting</value>
   </data>
+  <data name="Mail_GroupToday" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Mail_GroupYesterday" xml:space="preserve">
+    <value>Yesterday</value>
+  </data>
+  <data name="Mail_GroupThisWeek" xml:space="preserve">
+    <value>This week</value>
+  </data>
+  <data name="Mail_GroupLastWeek" xml:space="preserve">
+    <value>Last week</value>
+  </data>
+  <data name="Mail_GroupThisMonth" xml:space="preserve">
+    <value>Earlier this month</value>
+  </data>
 </root>

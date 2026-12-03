@@ -11,6 +11,8 @@
     NavigationCacheMode="Required">
 
     <Page.Resources>
+        <!--  The message list under day headings (MessageGroups keeps them in step with the list).  -->
+        <CollectionViewSource x:Name="MessageSource" IsSourceGrouped="True" Source="{x:Bind ViewModel.MessageGroups.Groups}" />
         <!--  The quick filters under the search box: small rounded buttons, filled while on.  -->
         <Style x:Key="FilterChipStyle" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
             <Setter Property="Padding" Value="10,2,10,3" />
@@ -393,7 +395,7 @@
                 Grid.Row="2"
                 CanDragItems="True"
                 CanReorderItems="False"
-                ItemsSource="{x:Bind ViewModel.Messages}"
+                ItemsSource="{x:Bind MessageSource.View, Mode=OneWay}"
                 SelectionMode="Extended"
                 DoubleTapped="OnMessageDoubleTapped"
                 DragItemsCompleted="OnMessagesDragCompleted"
@@ -408,6 +410,46 @@
                         <Setter Property="Padding" Value="12,0,12,0" />
                     </Style>
                 </ListView.ItemContainerStyle>
+                <ListView.Resources>
+                    <x:Double x:Key="ListViewHeaderItemMinHeight">0</x:Double>
+                </ListView.Resources>
+                <!--
+                    Day headings: small and faint, lined up with the rows' first column. They scroll with the rows rather than
+                    stick at the top, where a heading would need a solid background that the window's Mica doesn't have.
+                -->
+                <ListView.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <ItemsStackPanel AreStickyGroupHeadersEnabled="False" />
+                    </ItemsPanelTemplate>
+                </ListView.ItemsPanel>
+                <ListView.GroupStyle>
+                    <GroupStyle HidesIfEmpty="True">
+                        <GroupStyle.HeaderContainerStyle>
+                            <!--  Only the heading itself, without the default template's divider.  -->
+                            <Style TargetType="ListViewHeaderItem">
+                                <Setter Property="IsTabStop" Value="False" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListViewHeaderItem">
+                                            <ContentPresenter HorizontalContentAlignment="Stretch" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </GroupStyle.HeaderContainerStyle>
+                        <GroupStyle.HeaderTemplate>
+                            <DataTemplate x:DataType="vm:MessageGroup">
+                                <TextBlock
+                                    Margin="25,12,12,2"
+                                    AutomationProperties.HeadingLevel="Level3"
+                                    Text="{x:Bind Key, Mode=OneWay}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </DataTemplate>
+                        </GroupStyle.HeaderTemplate>
+                    </GroupStyle>
+                </ListView.GroupStyle>
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="vm:MessageItemViewModel">
                         <!--
