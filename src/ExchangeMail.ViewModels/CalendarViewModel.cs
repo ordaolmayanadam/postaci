@@ -207,7 +207,9 @@ public sealed partial class CalendarViewModel : ObservableObject
         foreach (var day in Events.GroupBy(e => e.Day)) Days.Add(new CalendarDay(day.First().DayHeader, day));
 
         var again = Events.FirstOrDefault(e => e.Event.ItemId.Id == selected?.ItemId.Id);
-        _keepDetail = again is not null && again.Event == selected; // unchanged (same change key): its details still hold
+        // Unchanged (same change key) and still shown: its details hold. The list view drops its selection while its
+        // items are replaced, which clears the details, so they are read again then.
+        _keepDetail = again is not null && again.Event == selected && Detail?.Event.ItemId.Id == again.Event.ItemId.Id;
         try
         {
             SelectedEvent = again;

@@ -71,6 +71,30 @@ public class CalendarSyncTests
     }
 
     [Fact]
+    public async Task The_details_come_back_when_the_list_dropped_the_selection_while_reloading()
+    {
+        var (vm, mailbox, _) = Calendar();
+        await vm.InitializeAsync();
+        var selected = vm.Events.First(e => !e.Event.IsRecurring);
+        vm.SelectedEvent = selected;
+        for (var i = 0; i < 50 && vm.Detail is null; i++) await Task.Delay(20, TestContext.Current.CancellationToken);
+        Assert.NotNull(vm.Detail);
+        // As the list view does: its items are cleared, so it clears the selection it is bound to.
+        vm.Days.CollectionChanged += (_, e) =>
+        {
+            if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset) vm.SelectedEvent = null;
+        };
+
+        var other = mailbox.Events.First(e => e.Id != selected.Event.ItemId.Id && vm.Events.Any(v => v.Event.ItemId.Id == e.Id));
+        mailbox.Events[mailbox.Events.IndexOf(other)] = other with { Subject = "Yeni ad" };
+        await vm.BackgroundRefreshAsync();
+        for (var i = 0; i < 50 && vm.Detail is null; i++) await Task.Delay(20, TestContext.Current.CancellationToken);
+
+        Assert.Equal(selected.Event.ItemId, vm.SelectedEvent?.Event.ItemId);
+        Assert.Equal(selected.Event.ItemId.Id, vm.Detail?.Event.ItemId.Id);
+    }
+
+    [Fact]
     public async Task Changes_wait_while_an_event_is_being_dragged()
     {
         var (vm, mailbox, _) = Calendar();

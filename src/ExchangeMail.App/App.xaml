@@ -27,6 +27,7 @@
                     <SolidColorBrush x:Key="CalendarOnAccentBrush" Color="{ThemeResource TextOnAccentFillColorPrimary}" />
                     <SolidColorBrush x:Key="AvailabilityTrackBrush" Color="{ThemeResource DividerStrokeColorDefault}" />
                     <x:Double x:Key="TodayColumnWashOpacity">0.08</x:Double>
+                    <x:Double x:Key="WeekendColumnWashOpacity">0.7</x:Double>
                     <x:Double x:Key="ProposalFillOpacity">0.2</x:Double>
                     <SolidColorBrush x:Key="AvatarFill0" Color="#1F3550" />
                     <SolidColorBrush x:Key="AvatarText0" Color="#C7DCF5" />
@@ -59,6 +60,7 @@
                     <SolidColorBrush x:Key="CalendarOnAccentBrush" Color="{ThemeResource TextOnAccentFillColorPrimary}" />
                     <SolidColorBrush x:Key="AvailabilityTrackBrush" Color="{ThemeResource DividerStrokeColorDefault}" />
                     <x:Double x:Key="TodayColumnWashOpacity">0.08</x:Double>
+                    <x:Double x:Key="WeekendColumnWashOpacity">0.7</x:Double>
                     <x:Double x:Key="ProposalFillOpacity">0.2</x:Double>
                     <SolidColorBrush x:Key="AvatarFill0" Color="#DBE7F6" />
                     <SolidColorBrush x:Key="AvatarText0" Color="#1D4A85" />
@@ -91,6 +93,7 @@
                     <SolidColorBrush x:Key="CalendarOnAccentBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
                     <SolidColorBrush x:Key="AvailabilityTrackBrush" Color="{ThemeResource SystemColorWindowColor}" />
                     <x:Double x:Key="TodayColumnWashOpacity">0</x:Double>
+                    <x:Double x:Key="WeekendColumnWashOpacity">0</x:Double>
                     <x:Double x:Key="ProposalFillOpacity">0</x:Double>
                     <SolidColorBrush x:Key="AvatarFill0" Color="{ThemeResource SystemColorButtonFaceColor}" />
                     <SolidColorBrush x:Key="AvatarText0" Color="{ThemeResource SystemColorButtonTextColor}" />
@@ -229,8 +232,10 @@
                 <Setter Property="BorderBrush" Value="{ThemeResource TextFillColorPrimaryBrush}" />
                 <Setter Property="BorderThickness" Value="2" />
             </Style>
-
-            <!--  Week grid: today's day name on an accent label, a faint accent wash on its column, the weekend shaded.  -->
+            <!--
+                Week grid: today's day name on an accent label, a faint accent wash on its column, the weekend
+                more lightly shaded in the theme's neutral fill.
+            -->
             <Style x:Key="TodayHeaderStyle" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource CalendarAccentBrush}" />
                 <Setter Property="CornerRadius" Value="4" />
@@ -246,8 +251,10 @@
                 <Setter Property="Opacity" Value="{ThemeResource TodayColumnWashOpacity}" />
                 <Setter Property="IsHitTestVisible" Value="False" />
             </Style>
-            <Style x:Key="WeekendColumnStyle" TargetType="Grid">
+            <Style x:Key="WeekendColumnWashStyle" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}" />
+                <Setter Property="Opacity" Value="{ThemeResource WeekendColumnWashOpacity}" />
+                <Setter Property="IsHitTestVisible" Value="False" />
             </Style>
             <Style x:Key="CalendarHourLineStyle" TargetType="Border">
                 <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
