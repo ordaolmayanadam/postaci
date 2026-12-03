@@ -10,8 +10,9 @@ namespace ExchangeMail.App.Helpers;
 /// Debug builds started with --demo open a made-up mailbox instead of signing in, for screenshots. Its settings live
 /// in a folder of their own, so the real account is neither read nor changed. Optional: --demo-language=tr|en,
 /// --demo-theme=light|dark, --demo-login (stays on the sign-in page, which has no saved account there) and
-/// --demo-offline (the mailbox stops answering 8 seconds after start). Release builds have no demo mailbox and ignore
-/// the arguments.
+/// --demo-offline (the mailbox stops answering 8 seconds after start) and --demo-incoming=seconds (a new message
+/// arrives that often, the oldest of the arrived ones goes, for long runs; no notifications then). Release builds have
+/// no demo mailbox and ignore the arguments.
 /// </summary>
 internal static class DemoMode
 {
@@ -29,15 +30,26 @@ internal static class DemoMode
     {
         if (Value("--demo-language") is { } language) preferences.Language = language;
         if (Value("--demo-theme") is { } theme && Enum.TryParse<AppTheme>(theme, ignoreCase: true, out var parsed)) preferences.Theme = parsed;
+        // Arriving demo mail would put a notification on the desktop every few seconds for as long as it runs.
+        if (Value("--demo-incoming") is not null) preferences.ShowNotifications = false;
     }
 
 #if DEBUG
+    /// <summary>Delivers the arriving mail of --demo-incoming; kept here so it is not collected.</summary>
+    private static Timer? _arrivals;
+
     public static MailSession CreateSession(UserPreferences preferences)
     {
         var mailbox = new DemoMailbox(Loc.Current);
         var account = new AccountSettings { Email = mailbox.Me.Address, EwsUrl = DemoEwsHandler.EwsUrl.ToString() };
-        HttpMessageHandler handler = new DemoEwsHandler(mailbox);
+        var demo = new DemoEwsHandler(mailbox);
+        HttpMessageHandler handler = demo;
         if (Arguments.Contains("--demo-offline")) handler = new DemoOutage(handler, TimeSpan.FromSeconds(8));
+        if (int.TryParse(Value("--demo-incoming"), out var seconds) && seconds > 0)
+        {
+            var every = TimeSpan.FromSeconds(seconds);
+            _arrivals = new Timer(_ => demo.Arrive(keep: 5), null, every, every);
+        }
         return new MailSession(new EwsClient(DemoEwsHandler.EwsUrl, handler), account, preferences);
     }
 #endif
