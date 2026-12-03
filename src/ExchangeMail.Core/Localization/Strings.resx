@@ -664,6 +664,15 @@
   <data name="Editor_ClearFormatting" xml:space="preserve">
     <value>Biçimlendirmeyi temizle</value>
   </data>
+  <data name="Editor_Emoji" xml:space="preserve">
+    <value>Emoji</value>
+  </data>
+  <data name="Editor_EmojiAll" xml:space="preserve">
+    <value>Tüm emojiler:</value>
+  </data>
+  <data name="Editor_EmojiHeader" xml:space="preserve">
+    <value>Son kullanılanlar ve sık kullanılanlar</value>
+  </data>
   <data name="Editor_Gray" xml:space="preserve">
     <value>Gri</value>
   </data>

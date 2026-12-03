@@ -93,6 +93,9 @@ public sealed partial class UserPreferences : ObservableObject
     /// <summary>Folders whose subfolders are hidden in the folder list, by id.</summary>
     [ObservableProperty] private List<string> _collapsedFolders = [];
 
+    /// <summary>The emoji last picked in the editor's emoji box, newest first (see <see cref="EmojiChoices"/>).</summary>
+    [ObservableProperty] private List<string> _recentEmojis = [];
+
     /// <summary>Quiet hours: no new mail notification between <see cref="QuietStart"/> and <see cref="QuietEnd"/> ("HH:mm").</summary>
     [ObservableProperty] private bool _quietHoursEnabled;
     [ObservableProperty] private string _quietStart = "18:00";

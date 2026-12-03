@@ -664,6 +664,15 @@
   <data name="Editor_ClearFormatting" xml:space="preserve">
     <value>Clear formatting</value>
   </data>
+  <data name="Editor_Emoji" xml:space="preserve">
+    <value>Emoji</value>
+  </data>
+  <data name="Editor_EmojiAll" xml:space="preserve">
+    <value>All emoji:</value>
+  </data>
+  <data name="Editor_EmojiHeader" xml:space="preserve">
+    <value>Recent and frequently used</value>
+  </data>
   <data name="Editor_Gray" xml:space="preserve">
     <value>Grey</value>
   </data>

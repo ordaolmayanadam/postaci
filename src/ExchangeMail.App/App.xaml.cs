@@ -107,6 +107,7 @@ public partial class App : Application
                      ("TitleLargeTextBlockStyle", 40), ("DisplayTextBlockStyle", 68),
                      // App.xaml styles based on the caption: BasedOn took the caption before this replaced it.
                      ("ConversationCountTextStyle", 12), ("ConversationCountUnreadTextStyle", 12), ("KeyCapTextStyle", 12), ("ShortcutGroupHeaderStyle", 14),
+                     ("EmojiHeaderStyle", 12), ("EmojiFooterTextStyle", 12),
                  })
         {
             if (!Resources.TryGetValue(key, out var value) || value is not Style original) continue;

@@ -430,6 +430,36 @@
             <Style x:Key="EditorSeparatorStyle" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
             </Style>
+
+            <!--  The editor's emoji box: a small grid of 36 px cells, a header line and the Windows panel's shortcut below.  -->
+            <Style x:Key="EmojiFlyoutStyle" TargetType="FlyoutPresenter">
+                <Setter Property="Padding" Value="10,10,10,8" />
+                <Setter Property="MinWidth" Value="0" />
+                <Setter Property="MaxWidth" Value="400" />
+            </Style>
+            <Style x:Key="EmojiHeaderStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Setter Property="Margin" Value="4,0,0,0" />
+            </Style>
+            <Style x:Key="EmojiItemStyle" TargetType="GridViewItem">
+                <Setter Property="Width" Value="36" />
+                <Setter Property="Height" Value="36" />
+                <Setter Property="MinWidth" Value="0" />
+                <Setter Property="MinHeight" Value="0" />
+                <Setter Property="Margin" Value="1" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+            </Style>
+            <Style x:Key="EmojiFooterStyle" TargetType="Border">
+                <Setter Property="Padding" Value="4,8,0,0" />
+                <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="0,1,0,0" />
+            </Style>
+            <Style x:Key="EmojiFooterTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>
