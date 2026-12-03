@@ -68,7 +68,8 @@ public partial class LocalizationTests
             .SelectMany(f => XamlTextAttributePattern().Matches(File.ReadAllText(f))
                 .Select(m => $"{Path.GetFileName(f)}: {m.Value}")
                 .Where(v => !allowed.Any(a => v.EndsWith($"\"{a}\"", StringComparison.Ordinal))))
-            .Where(v => LetterPattern().IsMatch(v.Split('"')[1]) && !v.Contains(" pt\"", StringComparison.Ordinal))
+            // Character references are icons (a glyph given as a button's content), not words.
+            .Where(v => LetterPattern().IsMatch(Regex.Replace(v.Split('"')[1], "&#x?[0-9A-Fa-f]+;", "")) && !v.Contains(" pt\"", StringComparison.Ordinal))
             .ToList();
 
         Assert.Empty(offenders);

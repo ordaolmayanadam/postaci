@@ -226,8 +226,8 @@ public sealed partial class WeekGridView : UserControl
 
         // Faint washes: today in the accent, the weekend in the theme's neutral fill.
         var column = new Grid();
-        if (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday && !isToday) column.Style = Ui.AppStyle("WeekendColumnStyle");
         if (isToday) column.Children.Add(new Border { Style = Ui.AppStyle("TodayColumnWashStyle") });
+        else if (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) column.Children.Add(new Border { Style = Ui.AppStyle("WeekendColumnWashStyle") });
         column.Children.Add(lines);
         column.Children.Add(canvas);
 

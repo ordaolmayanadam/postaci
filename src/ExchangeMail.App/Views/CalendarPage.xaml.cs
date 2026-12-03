@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using ExchangeMail.App.Helpers;
 using ExchangeMail.ViewModels;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 
@@ -11,6 +12,7 @@ public sealed partial class CalendarPage : Page
 {
     private readonly HtmlViewer _body;
     private bool _syncingMonthView;
+    private GridLength _detailWidth;
 
     public CalendarPage()
     {
@@ -25,6 +27,8 @@ public sealed partial class CalendarPage : Page
         Ui.RestoreWidth(DetailColumn, preferences.CalendarDetailPaneWidth);
         Ui.SaveWidthOnResize(SidebarSplitter, SidebarColumn, w => preferences.CalendarSidebarWidth = w);
         Ui.SaveWidthOnResize(DetailSplitter, DetailColumn, w => preferences.CalendarDetailPaneWidth = w);
+        _detailWidth = DetailColumn.Width;
+        ShowDetailPane(false);
 
         WeekGrid.EventSelected += (_, entry) => ViewModel.SelectedEvent = entry;
         WeekGrid.EventOpened += (_, entry) =>
@@ -58,6 +62,7 @@ public sealed partial class CalendarPage : Page
         ViewModel.EditRequested += async (_, detail) => await EditEventAsync(detail);
         Bindings.Update();
         SyncMonthView();
+        ShowDetailPane(ViewModel.SelectedEvent is not null);
 
         try
         {
@@ -83,9 +88,25 @@ public sealed partial class CalendarPage : Page
                 break;
             case nameof(CalendarViewModel.SelectedEvent):
                 WeekGrid.Select(ViewModel.SelectedEvent);
+                ShowDetailPane(ViewModel.SelectedEvent is not null);
                 break;
         }
     }
+
+    /// <summary>
+    /// The details take their column only while an event is selected; otherwise the week grid or the list has the
+    /// width. The pane comes back at the width it had (the one saved from the splitter).
+    /// </summary>
+    private void ShowDetailPane(bool show)
+    {
+        if (show == (DetailPane.Visibility == Visibility.Visible)) return;
+        if (!show && DetailColumn.Width.Value > 0) _detailWidth = DetailColumn.Width;
+        DetailPane.Visibility = DetailSplitter.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        DetailColumn.MinWidth = show ? 280 : 0;
+        DetailColumn.Width = show ? _detailWidth : new GridLength(0);
+    }
+
+    private void OnCloseDetail(object sender, RoutedEventArgs e) => ViewModel.SelectedEvent = null;
 
     private void ShowGrid()
     {
