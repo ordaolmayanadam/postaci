@@ -173,6 +173,28 @@ public static class WindowHelper
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(IntPtr hwnd);
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr LoadImageW(IntPtr instance, string name, uint type, int cx, int cy, uint flags);
+
+    private const uint IMAGE_ICON = 1, LR_LOADFROMFILE = 0x10, LR_DEFAULTSIZE = 0x40;
+
+    /// <summary>Postacı's icon at the system's icon size, loaded once for every window opened after the main one.</summary>
+    private static readonly Lazy<IconId?> SharedIcon = new(() =>
+    {
+        var icon = LoadImageW(IntPtr.Zero, MainWindow.IconPath, IMAGE_ICON, 0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE);
+        return icon == IntPtr.Zero ? null : Win32Interop.GetIconIdFromIcon(icon);
+    });
+
+    /// <summary>
+    /// Gives a window Postacı's icon. One icon for all: set from the file, each window loads its own copy, which Windows
+    /// does not free when the window closes.
+    /// </summary>
+    public static void SetAppIcon(Window window)
+    {
+        if (SharedIcon.Value is { } icon) window.AppWindow.SetIcon(icon);
+        else window.AppWindow.SetIcon(MainWindow.IconPath);
+    }
+
     /// <summary>
     /// Colors of the minimize/maximize/close buttons for <paramref name="theme"/>. With the content extended into the
     /// title bar they otherwise follow the Windows theme, so they turn invisible when Postacı uses the other theme.

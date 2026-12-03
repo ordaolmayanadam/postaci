@@ -135,6 +135,31 @@ public sealed class DemoMailbox
 
     public string NewId(string kind) => $"demo-{kind}-{++_nextId}";
 
+    /// <summary>
+    /// A short unread message that arrives now (--demo-incoming): a colleague asks something; the
+    /// <paramref name="number"/>th arrival, so senders and subjects take turns.
+    /// </summary>
+    public DemoMessage NewArrival(int number)
+    {
+        (string Tr, string En)[] subjects =
+        [
+            ("Sevkiyat durumu hakkında", "About the shipment status"),
+            ("Kısa bir soru", "A quick question"),
+            ("Yarınki toplantı saati", "Time of tomorrow's meeting"),
+            ("Depo sayımı sonuçları", "Warehouse count results"),
+            ("Rota değişikliği", "Route change"),
+        ];
+        var from = People[1 + number % (People.Count - 1)];
+        var (subjectTr, subjectEn) = subjects[number % subjects.Length];
+        return new DemoMessage
+        {
+            Id = NewId("message"), FolderId = "inbox", ConversationId = NewId("conversation"),
+            Subject = $"{T(subjectTr, subjectEn)} ({number})", From = from, To = [Me], Received = DateTimeOffset.Now, IsRead = false,
+            BodyHtml = DemoText.Html(T("Merhaba,\n\nBugün uygun olduğunda bakabilir misin? Teşekkürler.",
+                "Hi,\n\nCould you have a look when you have a moment today? Thanks."), from.Name),
+        };
+    }
+
     private string T(string tr, string en) => _turkish ? tr : en;
 
     // English numbers use the UK ranges reserved for fiction (020 7946 0xxx, 07700 900xxx).

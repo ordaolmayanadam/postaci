@@ -29,20 +29,67 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
         var envelope = XDocument.Parse(await request.Content!.ReadAsStringAsync(ct));
         var operation = envelope.Root!.Element(Soap + "Body")!.Elements().First();
 
-        // The streaming connection stays open with nothing to report, like a quiet mailbox.
+        // The streaming connection stays open and reports only mail that arrives (see Arrive), like a quiet mailbox.
         if (operation.Name.LocalName == "GetStreamingEvents")
-            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new SilentStream()) };
+        {
+            var stream = new EventStream(closed => { lock (_lock) _streams.Remove(closed); });
+            lock (_lock) _streams.Add(stream);
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(stream) };
+        }
 
         XElement body;
         lock (_lock) body = Answer(operation);
-        var response = new XDocument(new XElement(Soap + "Envelope",
-            new XAttribute(XNamespace.Xmlns + "s", Soap), new XAttribute(XNamespace.Xmlns + "t", TNs), new XAttribute(XNamespace.Xmlns + "m", MNs),
-            new XElement(Soap + "Body", body)));
-        return new HttpResponseMessage(HttpStatusCode.OK)
-        {
-            Content = new StringContent(response.ToString(SaveOptions.DisableFormatting), Encoding.UTF8, "text/xml"),
-        };
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Envelope(body), Encoding.UTF8, "text/xml") };
     }
+
+    private static string Envelope(XElement body) =>
+        new XDocument(new XElement(Soap + "Envelope",
+            new XAttribute(XNamespace.Xmlns + "s", Soap), new XAttribute(XNamespace.Xmlns + "t", TNs), new XAttribute(XNamespace.Xmlns + "m", MNs),
+            new XElement(Soap + "Body", body))).ToString(SaveOptions.DisableFormatting);
+
+    #region Arriving mail
+
+    private readonly List<EventStream> _streams = [];
+    private readonly Queue<string> _arrived = new();
+    private int _arrivals;
+
+    /// <summary>
+    /// A new unread message reaches the inbox (--demo-incoming), and the open streaming connections report it as a
+    /// server does. Only the last <paramref name="keep"/> arrivals stay, so a run of hours keeps the mailbox the same
+    /// size.
+    /// </summary>
+    public void Arrive(int keep)
+    {
+        var events = new List<XElement>();
+        List<EventStream> streams;
+        lock (_lock)
+        {
+            var message = Mailbox.NewArrival(++_arrivals);
+            Mailbox.Messages.Add(message);
+            _arrived.Enqueue(message.Id);
+            events.Add(MailEvent("NewMailEvent", message.Id, message.FolderId));
+            while (_arrived.Count > keep)
+            {
+                // Gone already when the user deleted it for good; elsewhere (moved, deleted) it goes from there.
+                if (Mailbox.Messages.FirstOrDefault(m => m.Id == _arrived.Peek()) is { } old)
+                {
+                    Mailbox.Messages.Remove(old);
+                    events.Add(MailEvent("DeletedEvent", old.Id, old.FolderId));
+                }
+                _arrived.Dequeue();
+            }
+            streams = [.. _streams];
+        }
+
+        var data = Encoding.UTF8.GetBytes(Envelope(Response(M("GetStreamingEvents"),
+            [Success("GetStreamingEvents", M("Notifications", M("Notification", T("SubscriptionId", "demo-subscription"), events)))])));
+        foreach (var stream in streams) stream.Write(data);
+
+        static XElement MailEvent(string kind, string id, string folderId) =>
+            T(kind, T("TimeStamp", Utc(DateTimeOffset.Now)), ItemId(id), T("ParentFolderId", new XAttribute("Id", folderId)));
+    }
+
+    #endregion
 
     private XElement Answer(XElement op) => op.Name.LocalName switch
     {
@@ -773,9 +820,17 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
     private static XElement ResponseMessage(string name) =>
         new(MNs + name, new XAttribute("ResponseClass", "Success"), new XElement(MNs + "ResponseCode", "NoError"));
 
-    /// <summary>A response body that never delivers anything until the request is cancelled.</summary>
-    private sealed class SilentStream : Stream
+    /// <summary>
+    /// A streaming response body: it delivers what <see cref="Write"/> is given and otherwise waits until the request
+    /// is cancelled. Disposing it (the client closed the connection) tells <paramref name="closed"/>.
+    /// </summary>
+    private sealed class EventStream(Action<EventStream> closed) : Stream
     {
+        private readonly System.Threading.Channels.Channel<byte[]> _pending = System.Threading.Channels.Channel.CreateUnbounded<byte[]>();
+        private ReadOnlyMemory<byte> _current;
+
+        public void Write(byte[] data) => _pending.Writer.TryWrite(data);
+
         public override bool CanRead => true;
         public override bool CanSeek => false;
         public override bool CanWrite => false;
@@ -784,12 +839,21 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
 
         public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
         {
-            await Task.Delay(Timeout.Infinite, ct);
-            return 0;
+            if (_current.IsEmpty) _current = await _pending.Reader.ReadAsync(ct);
+            var count = Math.Min(buffer.Length, _current.Length);
+            _current[..count].CopyTo(buffer);
+            _current = _current[count..];
+            return count;
         }
 
         public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken ct) =>
             ReadAsync(buffer.AsMemory(offset, count), ct).AsTask();
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) closed(this);
+            base.Dispose(disposing);
+        }
 
         public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
         public override void Flush() { }

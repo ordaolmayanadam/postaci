@@ -59,6 +59,7 @@ public sealed partial class HtmlEditor : UserControl
             ImageRequested?.Invoke(this, EventArgs.Empty);
             return Task.CompletedTask;
         }));
+        toolbar.Children.Add(EmojiButton());
         toolbar.Children.Add(Separator());
         toolbar.Children.Add(ToolButton("", Strings.Editor_ClearFormatting, () => ExecAsync("removeFormat")));
 
@@ -75,22 +76,26 @@ public sealed partial class HtmlEditor : UserControl
             try { await EnsureInitializedAsync(); }
             catch (Exception) { /* surfaced by the next Get/Set call */ }
         };
-        App.Preferences.PropertyChanged += async (_, e) =>
+        // The writing font and the dark setting, and another color set (another dark page background), apply right
+        // away. Only while shown: the preferences and the set library outlive the compose window, and would keep a
+        // closed editor alive. Shown again (Settings comes back from the page cache), it catches up.
+        Loaded += async (_, _) =>
         {
+            App.Preferences.PropertyChanged += OnPreferenceChanged;
+            ViewModels.Theming.ColorSetLibrary.Shared.CurrentChanged += OnColorSetChanged;
             if (!_ready.Task.IsCompletedSuccessfully) return;
             try
             {
-                if (e.PropertyName is nameof(ViewModels.UserPreferences.ComposeFontFamily) or nameof(ViewModels.UserPreferences.ComposeFontSize))
-                    await ApplyDefaultFontAsync();
-                else if (e.PropertyName == nameof(ViewModels.UserPreferences.DarkMessageBodies))
-                    await ApplyColorSchemeAsync();
+                await ApplyDefaultFontAsync();
+                await ApplyColorSchemeAsync();
             }
             catch (Exception) { /* editor closed */ }
         };
-        // Another color set may have another dark page background. Only while shown: the set library outlives the
-        // compose window, and would keep a closed editor alive.
-        Loaded += (_, _) => ViewModels.Theming.ColorSetLibrary.Shared.CurrentChanged += OnColorSetChanged;
-        Unloaded += (_, _) => ViewModels.Theming.ColorSetLibrary.Shared.CurrentChanged -= OnColorSetChanged;
+        Unloaded += (_, _) =>
+        {
+            App.Preferences.PropertyChanged -= OnPreferenceChanged;
+            ViewModels.Theming.ColorSetLibrary.Shared.CurrentChanged -= OnColorSetChanged;
+        };
         _web.ActualThemeChanged += async (_, _) =>
         {
             if (!_ready.Task.IsCompletedSuccessfully) return;
@@ -104,6 +109,30 @@ public sealed partial class HtmlEditor : UserControl
         if (!_ready.Task.IsCompletedSuccessfully) return;
         try { await ApplyColorSchemeAsync(); }
         catch (Exception) { /* editor closed */ }
+    }
+
+    private async void OnPreferenceChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (!_ready.Task.IsCompletedSuccessfully) return;
+        try
+        {
+            if (e.PropertyName is nameof(ViewModels.UserPreferences.ComposeFontFamily) or nameof(ViewModels.UserPreferences.ComposeFontSize))
+                await ApplyDefaultFontAsync();
+            else if (e.PropertyName == nameof(ViewModels.UserPreferences.DarkMessageBodies))
+                await ApplyColorSchemeAsync();
+        }
+        catch (Exception) { /* editor closed */ }
+    }
+
+    /// <summary>
+    /// Ends the writing area for good (its window closed): the browser behind it is closed now rather than whenever the
+    /// control happens to be collected.
+    /// </summary>
+    public void Close()
+    {
+        App.Preferences.PropertyChanged -= OnPreferenceChanged;
+        ViewModels.Theming.ColorSetLibrary.Shared.CurrentChanged -= OnColorSetChanged;
+        _web.Close();
     }
 
     /// <summary>
@@ -217,6 +246,24 @@ public sealed partial class HtmlEditor : UserControl
             "(function(){var r=document.createRange();r.setStart(document.body,0);r.collapse(true);var s=getSelection();s.removeAllRanges();s.addRange(r);document.body.focus();})();");
     }
 
+    /// <summary>Types <paramref name="text"/> at the caret; without one yet (the text never clicked), at the start.</summary>
+    private async Task InsertTextAsync(string text)
+    {
+        await EnsureInitializedAsync();
+        _web.Focus(FocusState.Programmatic);
+        await _web.CoreWebView2.ExecuteScriptAsync($$"""
+            (function(t){
+              var s = getSelection();
+              if (!s.rangeCount || !document.body.contains(s.anchorNode)) {
+                var r = document.createRange(); r.setStart(document.body, 0); r.collapse(true);
+                s.removeAllRanges(); s.addRange(r);
+              }
+              document.body.focus();
+              document.execCommand('insertText', false, t);
+            })({{Json(text)}});
+            """);
+    }
+
     private async Task ExecAsync(string command, string? value = null)
     {
         await EnsureInitializedAsync();
@@ -315,6 +362,79 @@ public sealed partial class HtmlEditor : UserControl
         ToolTipService.SetToolTip(button, tooltip);
         AutomationHelper.SetName(button, tooltip);
         return button;
+    }
+
+    /// <summary>
+    /// The emoji box: the emoji most used in work mail, the last picked first, one click (or arrows and Enter) to put
+    /// one at the caret. The rest are in Windows' own panel, whose shortcut the box's last line gives.
+    /// </summary>
+    private Button EmojiButton()
+    {
+        var grid = new GridView
+        {
+            IsItemClickEnabled = true,
+            SelectionMode = ListViewSelectionMode.None,
+            ItemsPanel = (ItemsPanelTemplate)Microsoft.UI.Xaml.Markup.XamlReader.Load(
+                """<ItemsPanelTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"><ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="8" /></ItemsPanelTemplate>"""),
+            ItemTemplate = (DataTemplate)Microsoft.UI.Xaml.Markup.XamlReader.Load(
+                """<DataTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"><TextBlock Text="{Binding}" FontFamily="Segoe UI Emoji" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" /></DataTemplate>"""),
+            ItemContainerStyle = Helpers.Ui.AppStyle("EmojiItemStyle"),
+            Padding = new Thickness(0),
+        };
+        var flyout = new Flyout
+        {
+            Content = new StackPanel
+            {
+                Spacing = 6,
+                Children =
+                {
+                    new TextBlock { Text = Strings.Editor_EmojiHeader, Style = Helpers.Ui.AppStyle("EmojiHeaderStyle") },
+                    grid,
+                    new Border
+                    {
+                        Style = Helpers.Ui.AppStyle("EmojiFooterStyle"),
+                        Child = new StackPanel
+                        {
+                            Orientation = Orientation.Horizontal,
+                            Spacing = 4,
+                            Children =
+                            {
+                                new TextBlock { Text = Strings.Editor_EmojiAll, Style = Helpers.Ui.AppStyle("EmojiFooterTextStyle"), Margin = new Thickness(0, 0, 2, 0) },
+                                KeyCap("Windows"),
+                                new TextBlock { Text = "+", Style = Helpers.Ui.AppStyle("EmojiFooterTextStyle") },
+                                KeyCap("."),
+                            },
+                        },
+                    },
+                },
+            },
+            FlyoutPresenterStyle = Helpers.Ui.AppStyle("EmojiFlyoutStyle"),
+            Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft,
+        };
+        flyout.Opening += (_, _) => grid.ItemsSource = ViewModels.EmojiChoices.Ordered(App.Preferences.RecentEmojis);
+        // The keyboard starts on the first emoji, so arrows and Enter work at once.
+        flyout.Opened += (_, _) =>
+        {
+            if (grid.ContainerFromIndex(0) is Control first) first.Focus(FocusState.Programmatic);
+        };
+        grid.ItemClick += async (_, e) =>
+        {
+            if (e.ClickedItem is not string emoji) return;
+            flyout.Hide();
+            App.Preferences.RecentEmojis = ViewModels.EmojiChoices.Picked(App.Preferences.RecentEmojis, emoji);
+            App.SavePreferences();
+            await InsertTextAsync(emoji);
+        };
+
+        var button = new Button { Content = new FontIcon { Glyph = ""/*emoji*/, FontSize = 14 }, Flyout = flyout };
+        Wire(button, Strings.Editor_Emoji, () => Task.CompletedTask);
+        return button;
+
+        static Border KeyCap(string text) => new()
+        {
+            Style = Helpers.Ui.AppStyle("KeyCapStyle"),
+            Child = new TextBlock { Text = text, Style = Helpers.Ui.AppStyle("KeyCapTextStyle") },
+        };
     }
 
     private static Border Separator() => new()

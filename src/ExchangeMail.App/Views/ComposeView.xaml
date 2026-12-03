@@ -1,6 +1,10 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<Window
-    x:Class="ExchangeMail.App.Views.ComposeWindow"
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Everything of the compose window inside its frame. The bindings live here rather than on the window: compiled
+    bindings on a Window hook its Activated event and are never released, so every closed window would stay in memory.
+-->
+<UserControl
+    x:Class="ExchangeMail.App.Views.ComposeView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:h="using:ExchangeMail.App.Helpers"
@@ -362,4 +366,4 @@
             </StackPanel>
         </Border>
     </Grid>
-</Window>
+</UserControl>
