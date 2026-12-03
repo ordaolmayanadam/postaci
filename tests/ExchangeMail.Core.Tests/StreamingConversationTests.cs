@@ -542,8 +542,11 @@ public class StreamingConversationTests
               </m:GetConversationItemsResponseMessage>
             </m:ResponseMessages></m:GetConversationItemsResponse>
             """;
-        var (vm, _) = await ConversationInboxAsync(server => server
+        var (vm, server) = await ConversationInboxAsync(server => server
             .On("GetItem", Ok("GetItem", """<m:Items><t:Message><t:ItemId Id="I3" ChangeKey="k3" /><t:Subject>Tek ileti</t:Subject><t:Body BodyType="HTML">&lt;p&gt;x&lt;/p&gt;</t:Body><t:IsRead>true</t:IsRead></t:Message></m:Items>"""))
+            // "Bütçe" above it is read ahead: its messages and the one replies go to.
+            .On("GetConversationItems", Thread)
+            .On("GetItem", Ok("GetItem", """<m:Items><t:Message><t:ItemId Id="I2" ChangeKey="k2" /><t:Subject>YNT: Bütçe</t:Subject><t:Body BodyType="HTML">&lt;p&gt;y&lt;/p&gt;</t:Body><t:IsRead>true</t:IsRead></t:Message></m:Items>"""))
             .On("GetFolder", ActivityCounts)
             .On("FindConversation", reordered)
             .On("GetItem", $"""
@@ -578,8 +581,10 @@ public class StreamingConversationTests
             .On("GetItem", Ok("GetItem", """<m:Items><t:Message><t:ItemId Id="I4" ChangeKey="k4" /><t:Subject>YNT: Tek ileti</t:Subject><t:Body BodyType="HTML">&lt;p&gt;Yanıtım ekte.&lt;/p&gt;</t:Body><t:IsRead>true</t:IsRead></t:Message></m:Items>"""))
             .On("FindItem", NoItems));
         var reading = vm.Messages[1];
+        var before = server.Operations.Count(o => o == "GetItem");
         vm.SetSelection([reading]);
         await WaitUntil(() => vm.Current is not null);
+        await WaitUntil(() => server.Operations.Count(o => o == "GetItem") == before + 2); // the one above read ahead
         var selectionShown = 0;
         vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.SelectedItems)) selectionShown++; };
 

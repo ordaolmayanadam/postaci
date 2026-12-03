@@ -759,19 +759,24 @@ public sealed partial class MainViewModel : ObservableObject
             : Task.CompletedTask;
 
     /// <summary>
-    /// The message under the one just shown is read in the background, without marking it read: moving down to it then
-    /// shows it at once. Another message shown stops it.
+    /// The messages under and above the one just shown are read in the background, without marking them read: moving
+    /// to either then shows it at once. Another message shown stops them.
     /// </summary>
     private void ReadAhead(MessageItemViewModel shown)
     {
         _readAheadCts?.Cancel();
         var index = Messages.IndexOf(shown);
-        if (index < 0 || index + 1 >= Messages.Count) return;
-        var next = Messages[index + 1];
-        if (ReadingKey(next) is not { } key || _reading.Contains(key) || _readingComing.ContainsKey(key)) return;
-
+        if (index < 0) return;
         var cts = _readAheadCts = new CancellationTokenSource();
-        var task = ReadAheadAsync(next, cts.Token);
+        // The one below first: reading usually goes down the list.
+        foreach (var neighbour in new[] { index + 1, index - 1 })
+            if (neighbour >= 0 && neighbour < Messages.Count) ReadAhead(Messages[neighbour], cts.Token);
+    }
+
+    private void ReadAhead(MessageItemViewModel row, CancellationToken ct)
+    {
+        if (ReadingKey(row) is not { } key || _reading.Contains(key) || _readingComing.ContainsKey(key)) return;
+        var task = ReadAheadAsync(row, ct);
         if (task.IsCompleted) return;
         _readingComing[key] = task;
         _ = ForgetWhenDoneAsync();

@@ -89,6 +89,25 @@ public class ReadingCacheTests
     }
 
     [Fact]
+    public async Task The_message_above_is_read_ahead_too()
+    {
+        var (vm, counter) = await LoadAsync();
+        var plain = Plain(vm);
+        var shown = plain.First(r => vm.Messages.IndexOf(r) > 0 && plain.Contains(vm.Messages[vm.Messages.IndexOf(r) - 1]));
+        var above = vm.Messages[vm.Messages.IndexOf(shown) - 1];
+        await ShowAsync(vm, shown);
+        await WaitUntil(() => counter.Count("GetItem") >= 2); // itself, then the ones around it
+        await Task.Delay(300);
+        var asked = counter.Count("GetItem");
+
+        vm.SetSelection([above]);
+
+        Assert.False(vm.IsLoadingMessage);
+        await WaitUntil(() => vm.Current is { } c && c.Detail.ItemId.Id == above.Id.Id);
+        Assert.Equal(asked, counter.Count("GetItem"));
+    }
+
+    [Fact]
     public async Task Reading_ahead_does_not_mark_the_message_read()
     {
         var (vm, counter) = await LoadAsync();
