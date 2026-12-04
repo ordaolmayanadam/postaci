@@ -265,22 +265,16 @@ public sealed partial class EwsClient
     }
 
     /// <summary>
-    /// The meeting a meeting invitation (an IPM.Schedule.Meeting.Request message) is for: when, where, who organizes it,
-    /// and the calendar item made for it. Null when the item carries no meeting times.
+    /// The meeting a meeting invitation or cancellation (an IPM.Schedule.Meeting.Request or .Canceled message) is for:
+    /// when, where, who organizes it, and its calendar item. A cancellation from a server before Exchange 2013 carries
+    /// no times; they are read from its calendar item then. Null when neither has them.
     /// </summary>
-    public async Task<MeetingInvitation?> GetMeetingInvitationAsync(EwsItemId requestId, CancellationToken ct = default)
+    public async Task<MeetingInvitation?> GetMeetingInvitationAsync(EwsItemId messageId, CancellationToken ct = default)
     {
-        var request = M("GetItem",
-            M("ItemShape",
-                T("BaseShape", "IdOnly"),
-                T("AdditionalProperties",
-                    new[] { "calendar:Start", "calendar:End", "calendar:IsAllDayEvent", "calendar:Location", "calendar:Organizer", "meeting:AssociatedCalendarItemId" }
-                        .Select(Field))),
-            M("ItemIds", ItemIdElement(requestId with { ChangeKey = null })));
-
-        var item = Single(await ExecuteAsync(request, ct, withTimeZone: true)).Element(MNs + "Items")?.Elements().FirstOrDefault();
+        var item = await GetMeetingFieldsAsync(messageId, ct, "meeting:AssociatedCalendarItemId");
+        var calendarItem = item?.Element(TNs + "AssociatedCalendarItemId");
+        if (item?.Element(TNs + "Start") is null && calendarItem is not null) item = await GetMeetingFieldsAsync(ParseItemId(calendarItem), ct);
         if ((DateTimeOffset?)item?.Element(TNs + "Start") is not { } start || (DateTimeOffset?)item.Element(TNs + "End") is not { } end) return null;
-        var calendarItem = item.Element(TNs + "AssociatedCalendarItemId");
         return new MeetingInvitation(
             start,
             end,
@@ -288,6 +282,32 @@ public sealed partial class EwsClient
             (string?)item.Element(TNs + "Location") ?? "",
             ParseMailbox(item.Element(TNs + "Organizer")?.Element(TNs + "Mailbox")),
             calendarItem is null ? null : ParseItemId(calendarItem));
+    }
+
+    /// <summary>A meeting message's or calendar item's times, place and organizer (the fields its type has).</summary>
+    private async Task<XElement?> GetMeetingFieldsAsync(EwsItemId id, CancellationToken ct, params string[] more)
+    {
+        var request = M("GetItem",
+            M("ItemShape",
+                T("BaseShape", "IdOnly"),
+                T("AdditionalProperties",
+                    new[] { "calendar:Start", "calendar:End", "calendar:IsAllDayEvent", "calendar:Location", "calendar:Organizer" }
+                        .Concat(more).Select(Field))),
+            M("ItemIds", ItemIdElement(id with { ChangeKey = null })));
+        return Single(await ExecuteAsync(request, ct, withTimeZone: true)).Element(MNs + "Items")?.Elements().FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Takes a cancelled meeting off the calendar, as Outlook's "Remove from Calendar" does: the cancellation is
+    /// answered with RemoveItem. Nothing is sent to the organizer.
+    /// </summary>
+    public async Task RemoveMeetingFromCalendarAsync(EwsItemId cancellationId, CancellationToken ct = default)
+    {
+        var reference = await GetCurrentItemIdAsync(cancellationId, ct);
+        var request = M("CreateItem",
+            new XAttribute("MessageDisposition", "SaveOnly"),
+            M("Items", T("RemoveItem", ItemIdElement(reference, "ReferenceItemId"))));
+        Single(await ExecuteAsync(request, ct));
     }
 
     private static string EwsDate(DateTimeOffset value) =>

@@ -23,7 +23,7 @@ public sealed class DemoMessage
     /// <summary>Only the text this message added (the conversation view shows it without quotes).</summary>
     public required string BodyHtml { get; set; }
     public IReadOnlyList<DemoAttachment> Attachments { get; set; } = [];
-    /// <summary>For a meeting invitation: the calendar event it is for.</summary>
+    /// <summary>For a meeting invitation or cancellation: the calendar event it is for.</summary>
     public string? MeetingEventId { get; set; }
 
     public string Preview => DemoText.PlainText(BodyHtml);
@@ -32,7 +32,7 @@ public sealed class DemoMessage
 public sealed record DemoEvent(
     string Id, string Subject, DateTimeOffset Start, DateTimeOffset End, string Location, DemoPerson Organizer,
     IReadOnlyList<DemoPerson> Attendees, bool IsAllDay = false, string FreeBusy = "Busy",
-    string MyResponse = "Accept", string BodyHtml = "", string? SeriesId = null)
+    string MyResponse = "Accept", string BodyHtml = "", string? SeriesId = null, bool IsCancelled = false)
 {
     /// <summary>An occurrence of a recurring series; the occurrences of one series share <see cref="SeriesId"/>.</summary>
     public bool IsRecurring => SeriesId is not null;
@@ -104,6 +104,8 @@ public sealed class DemoMailbox
         // The invitation is for the client prep meeting, which waits in the calendar for an answer.
         Messages.First(m => m.ItemClass == "IPM.Schedule.Meeting.Request").MeetingEventId =
             Events.First(e => e.MyResponse == "NoResponseReceived").Id;
+        // The cancellation is for the supplier review, cancelled and still in the calendar.
+        Messages.First(m => m.ItemClass == "IPM.Schedule.Meeting.Canceled").MeetingEventId = Events.First(e => e.IsCancelled).Id;
         Contacts = People.Where(p => p != Me)
             .Select(p => new DemoContact(NewId("contact"), p, Company))
             .Append(new DemoContact(NewId("contact"),
@@ -229,6 +231,12 @@ public sealed class DemoMailbox
             "Perşembe günkü müşteri ziyaretinden önce sunumu ve teslimat takvimini birlikte gözden geçirelim.",
             "Before Thursday's client visit, let's review the presentation and the delivery schedule together.",
             read: false, itemClass: "IPM.Schedule.Meeting.Request");
+
+        Add("inbox", burak, [Me], Ago(1, 11, 5),
+            "İptal edildi: Tedarikçi değerlendirmesi", "Canceled: Supplier review",
+            "Tedarikçi değerlendirmesini önümüzdeki aya erteliyoruz; yeni tarih netleşince tekrar davet göndereceğim.",
+            "We are moving the supplier review to next month; I will send a new invitation once the date is set.",
+            itemClass: "IPM.Schedule.Meeting.Canceled");
 
         Add("inbox", ayse, [Me], Ago(0, 3, 15),
             "Ekim ayı masraf raporu", "October expense report",
@@ -383,6 +391,11 @@ public sealed class DemoMailbox
         At(7, 9, 1.5, "Operasyon toplantısı", "Operations meeting", "Toplantı Odası 3", "Meeting Room 3", elif, [Me, burak, can], series: "operations");
         At(8, 10, 3, "Ege bölgesi başlangıcı", "South West kick-off", "Toplantı Odası 1", "Meeting Room 1", can, [Me, elif, burak]);
         At(11, 15, 1, "Haftalık özet", "Weekly wrap-up", "Teams", "Teams", Me, [burak], series: "wrap-up");
+
+        // Cancelled by its organizer and still in the calendar, as Exchange leaves it until it is removed.
+        var cancelled = At(9, 14, 1, "İptal edildi: Tedarikçi değerlendirmesi", "Canceled: Supplier review", "Toplantı Odası 2", "Meeting Room 2",
+            burak, [Me], freeBusy: "Free");
+        events[events.IndexOf(cancelled)] = cancelled with { IsCancelled = true };
         return events;
     }
 }

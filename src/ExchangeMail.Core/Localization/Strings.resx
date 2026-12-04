@@ -2062,4 +2062,16 @@
   <data name="Mail_GroupThisMonth" xml:space="preserve">
     <value>Bu ay</value>
   </data>
+  <data name="Mail_MeetingCancelled" xml:space="preserve">
+    <value>Toplantı iptal edildi</value>
+  </data>
+  <data name="Meeting_RemoveFromCalendar" xml:space="preserve">
+    <value>Takvimden kaldır</value>
+  </data>
+  <data name="Meeting_RemovedFromCalendar" xml:space="preserve">
+    <value>Takvimden kaldırıldı</value>
+  </data>
+  <data name="A11y_MeetingCancellation" xml:space="preserve">
+    <value>toplantı iptali</value>
+  </data>
 </root>
