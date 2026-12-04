@@ -2074,4 +2074,19 @@
   <data name="A11y_MeetingCancellation" xml:space="preserve">
     <value>meeting cancellation</value>
   </data>
+  <data name="Mail_MeetingResponse" xml:space="preserve">
+    <value>Meeting response</value>
+  </data>
+  <data name="A11y_MeetingResponse" xml:space="preserve">
+    <value>meeting response</value>
+  </data>
+  <data name="Meeting_ReplyAccepted" xml:space="preserve">
+    <value>{0} accepted</value>
+  </data>
+  <data name="Meeting_ReplyTentative" xml:space="preserve">
+    <value>{0} might attend</value>
+  </data>
+  <data name="Meeting_ReplyDeclined" xml:space="preserve">
+    <value>{0} declined</value>
+  </data>
 </root>
