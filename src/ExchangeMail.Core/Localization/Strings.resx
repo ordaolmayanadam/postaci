@@ -997,9 +997,6 @@
   <data name="Mail_FilterAttachments" xml:space="preserve">
     <value>Ekli</value>
   </data>
-  <data name="Mail_FilterFlagged" xml:space="preserve">
-    <value>Bayraklı</value>
-  </data>
   <data name="Mail_FilterImportant" xml:space="preserve">
     <value>Önemli</value>
   </data>
@@ -2088,5 +2085,56 @@
   </data>
   <data name="Meeting_ReplyDeclined" xml:space="preserve">
     <value>{0} katılmayacak</value>
+  </data>
+  <data name="Mail_FolderEmpty" xml:space="preserve">
+    <value>{0} boş</value>
+  </data>
+  <data name="Mail_EmptyInbox" xml:space="preserve">
+    <value>Yeni iletiler burada görünür.</value>
+  </data>
+  <data name="Mail_EmptyDrafts" xml:space="preserve">
+    <value>Yazıp göndermediğin iletiler burada durur.</value>
+  </data>
+  <data name="Mail_EmptySent" xml:space="preserve">
+    <value>Gönderdiğin iletiler burada görünür.</value>
+  </data>
+  <data name="Mail_EmptyDeletedItems" xml:space="preserve">
+    <value>Sildiğin iletiler burada görünür.</value>
+  </data>
+  <data name="Mail_EmptyJunk" xml:space="preserve">
+    <value>İstenmeyen iletiler burada toplanır.</value>
+  </data>
+  <data name="Mail_EmptyOutbox" xml:space="preserve">
+    <value>Gönderilmeyi bekleyen ileti yok.</value>
+  </data>
+  <data name="Mail_EmptyFolder" xml:space="preserve">
+    <value>Bu klasöre taşıdığın iletiler burada görünür.</value>
+  </data>
+  <data name="Mail_NoUnread" xml:space="preserve">
+    <value>Okunmamış ileti yok</value>
+  </data>
+  <data name="Mail_AllRead" xml:space="preserve">
+    <value>Hepsini okudun.</value>
+  </data>
+  <data name="Mail_NoAttachments" xml:space="preserve">
+    <value>Ekli ileti yok</value>
+  </data>
+  <data name="Mail_NoImportant" xml:space="preserve">
+    <value>Önemli ileti yok</value>
+  </data>
+  <data name="Mail_NoFilterMatch" xml:space="preserve">
+    <value>Bu süzgeçlere uyan ileti yok</value>
+  </data>
+  <data name="Mail_ClearFilter" xml:space="preserve">
+    <value>Süzgeci kaldır</value>
+  </data>
+  <data name="Mail_ClearFilters" xml:space="preserve">
+    <value>Süzgeçleri kaldır</value>
+  </data>
+  <data name="Mail_SearchTryOther" xml:space="preserve">
+    <value>Başka sözcüklerle aramayı dene.</value>
+  </data>
+  <data name="Contacts_Source" xml:space="preserve">
+    <value>Kişi listesi</value>
   </data>
 </root>

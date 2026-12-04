@@ -14,7 +14,7 @@ public class SearchAndMoveTests
     public void Filters_are_added_to_the_words_searched_for()
     {
         Assert.Equal("report isread:false hasattachment:true", SearchQuery.Build(" report ", MailFilter.Unread | MailFilter.Attachments));
-        Assert.Equal("importance:high isflagged:true", SearchQuery.Build("", MailFilter.Important | MailFilter.Flagged));
+        Assert.Equal("importance:high", SearchQuery.Build("", MailFilter.Important));
         Assert.Null(SearchQuery.Build("  ", MailFilter.None));
     }
 

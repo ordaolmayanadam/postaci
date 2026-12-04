@@ -28,14 +28,12 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(FilterUnread));
         OnPropertyChanged(nameof(FilterAttachments));
         OnPropertyChanged(nameof(FilterImportant));
-        OnPropertyChanged(nameof(FilterFlagged));
         if (!_resettingSearch) _ = LoadMessagesAsync(reset: true);
     }
 
     public bool FilterUnread { get => Filters.HasFlag(MailFilter.Unread); set => SetFilter(MailFilter.Unread, value); }
     public bool FilterAttachments { get => Filters.HasFlag(MailFilter.Attachments); set => SetFilter(MailFilter.Attachments, value); }
     public bool FilterImportant { get => Filters.HasFlag(MailFilter.Important); set => SetFilter(MailFilter.Important, value); }
-    public bool FilterFlagged { get => Filters.HasFlag(MailFilter.Flagged); set => SetFilter(MailFilter.Flagged, value); }
 
     private void SetFilter(MailFilter filter, bool on) => Filters = on ? Filters | filter : Filters & ~filter;
 
@@ -113,8 +111,7 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(IsSearchActive));
         OnPlaceholderDetailChanged();
         OnPropertyChanged(nameof(ShowConversationToggle));
-        OnPropertyChanged(nameof(EmptyListText));
-        OnPropertyChanged(nameof(EmptyListGlyph));
+        OnEmptyListChanged();
         OnPropertyChanged(nameof(HighlightTerms));
         OnTitleChanged();
     }

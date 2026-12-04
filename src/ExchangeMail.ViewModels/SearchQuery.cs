@@ -11,7 +11,6 @@ public enum MailFilter
     Unread = 1,
     Attachments = 2,
     Important = 4,
-    Flagged = 8,
 }
 
 /// <summary>
@@ -25,7 +24,6 @@ public static class SearchQuery
         (MailFilter.Unread, "isread:false"),
         (MailFilter.Attachments, "hasattachment:true"),
         (MailFilter.Important, "importance:high"),
-        (MailFilter.Flagged, "isflagged:true"),
     ];
 
     /// <summary>What is sent to Exchange; null when there is nothing to search for (the folder is listed).</summary>
@@ -44,8 +42,7 @@ public static class SearchQuery
         {
             MailFilter.Unread => Strings.Mail_FilterUnread,
             MailFilter.Attachments => Strings.Mail_FilterAttachments,
-            MailFilter.Important => Strings.Mail_FilterImportant,
-            _ => Strings.Mail_FilterFlagged,
+            _ => Strings.Mail_FilterImportant,
         });
 
     /// <summary>

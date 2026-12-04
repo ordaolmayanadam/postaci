@@ -150,6 +150,21 @@ public class DesignTests
             new DateTimeOffset(end, TimeZoneInfo.Local.GetUtcOffset(end)), allDay, "", null, ResponseType.Organizer, false, cancelled, recurring, FreeBusyStatus.Busy);
 
     [Fact]
+    public void Ended_events_are_faded_less_than_cancelled_ones()
+    {
+        var day = new DateTime(2026, 12, 4);
+        var now = new DateTimeOffset(day.AddHours(11.5), TimeZoneInfo.Local.GetUtcOffset(day));
+        CalendarEntryViewModel Entry(double from, double to, bool cancelled = false) =>
+            new(At(day.AddHours(from), day.AddHours(to), cancelled: cancelled), day);
+
+        Assert.Equal(0.65, Entry(9, 10).ChipOpacity(now));     // over
+        Assert.Equal(1, Entry(11, 12).ChipOpacity(now));       // under way
+        Assert.Equal(1, Entry(14, 15).ChipOpacity(now));       // to come
+        Assert.Equal(0.55, Entry(14, 15, cancelled: true).ChipOpacity(now));
+        Assert.Equal(0.55, Entry(9, 10, cancelled: true).ChipOpacity(now)); // cancelled reads as cancelled, over or not
+    }
+
+    [Fact]
     public void The_small_month_marks_every_day_an_event_covers()
     {
         var from = new DateTime(2026, 11, 23);
@@ -234,6 +249,20 @@ public class DesignTests
             Assert.Contains($"x:Key=\"AvatarFill{i}\" Color=\"{AvatarColor.LightColors[i].Fill}\"", light);
             Assert.Contains($"x:Key=\"AvatarText{i}\" Color=\"{AvatarColor.LightColors[i].Text}\"", light);
         }
+    }
+
+    [Fact]
+    public void Segmented_choices_tell_screen_readers_which_is_chosen()
+    {
+        // The toolkit's segments read as plain list items; AccessibleSegmentedItem reads as selectable, chosen or not.
+        var app = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "ExchangeMail.App"));
+        var pages = Directory.EnumerateFiles(app, "*.xaml", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Select(f => (Name: Path.GetFileName(f), Text: File.ReadAllText(f)))
+            .ToList();
+        Assert.Empty(pages.Where(p => System.Text.RegularExpressions.Regex.IsMatch(p.Text, @"<\w+:SegmentedItem\b")).Select(p => p.Name));
+        Assert.Equal(6, pages.Sum(p => System.Text.RegularExpressions.Regex.Matches(p.Text, "<controls:AccessibleSegmentedItem ").Count));
     }
 
     [Theory]

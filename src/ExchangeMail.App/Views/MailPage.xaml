@@ -269,7 +269,6 @@
                     <ToggleButton Content="{h:L Key=Mail_FilterUnread}" IsChecked="{x:Bind ViewModel.FilterUnread, Mode=TwoWay}" Style="{StaticResource FilterChipStyle}" />
                     <ToggleButton Content="{h:L Key=Mail_FilterAttachments}" IsChecked="{x:Bind ViewModel.FilterAttachments, Mode=TwoWay}" Style="{StaticResource FilterChipStyle}" />
                     <ToggleButton Content="{h:L Key=Mail_FilterImportant}" IsChecked="{x:Bind ViewModel.FilterImportant, Mode=TwoWay}" Style="{StaticResource FilterChipStyle}" />
-                    <ToggleButton Content="{h:L Key=Mail_FilterFlagged}" IsChecked="{x:Bind ViewModel.FilterFlagged, Mode=TwoWay}" Style="{StaticResource FilterChipStyle}" />
                 </StackPanel>
                 <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
@@ -312,8 +311,8 @@
                     AutomationProperties.Name="{h:L Key=Mail_SearchScope}"
                     SelectedIndex="{x:Bind ViewModel.SearchScopeIndex, Mode=TwoWay}"
                     Visibility="{x:Bind ViewModel.IsSearchActive, Mode=OneWay}">
-                    <toolkit:SegmentedItem Content="{x:Bind ViewModel.SelectedFolder.DisplayName, Mode=OneWay}" />
-                    <toolkit:SegmentedItem Content="{h:L Key=Mail_AllFolders}" />
+                    <controls:AccessibleSegmentedItem Content="{x:Bind ViewModel.SelectedFolder.DisplayName, Mode=OneWay}" />
+                    <controls:AccessibleSegmentedItem Content="{h:L Key=Mail_AllFolders}" />
                 </toolkit:Segmented>
             </StackPanel>
 
@@ -327,19 +326,45 @@
                 CloseButtonClick="OnErrorClosed"
                 Visibility="{x:Bind ErrorInfo.IsOpen, Mode=OneWay}" />
 
+            <!--
+                An empty list, a little above the middle: the folder's own icon in a soft circle, "Silinmiş Öğeler boş"
+                and what shows up there; or what the filters left out, with a way to take them off.
+            -->
             <StackPanel
                 Grid.Row="2"
-                Margin="24,64,24,0"
+                Margin="24,0,24,96"
                 HorizontalAlignment="Center"
-                Spacing="8"
+                VerticalAlignment="Center"
                 Visibility="{x:Bind ViewModel.IsListEmpty, Mode=OneWay}">
-                <FontIcon Glyph="{x:Bind ViewModel.EmptyListGlyph, Mode=OneWay}" FontSize="40" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                <Grid
+                    Width="64"
+                    Height="64"
+                    Margin="0,0,0,12"
+                    HorizontalAlignment="Center"
+                    AutomationProperties.AccessibilityView="Raw">
+                    <Ellipse Fill="{ThemeResource ControlAltFillColorTertiaryBrush}" />
+                    <FontIcon FontSize="26" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Glyph="{x:Bind ViewModel.EmptyListGlyph, Mode=OneWay}" />
+                </Grid>
                 <TextBlock
                     HorizontalAlignment="Center"
+                    Style="{StaticResource BodyStrongTextBlockStyle}"
                     Text="{x:Bind ViewModel.EmptyListText, Mode=OneWay}"
                     TextAlignment="Center"
+                    TextWrapping="Wrap" />
+                <TextBlock
+                    Margin="0,4,0,0"
+                    HorizontalAlignment="Center"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind ViewModel.EmptyListDetail, Mode=OneWay}"
+                    TextAlignment="Center"
                     TextWrapping="Wrap"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    Visibility="{x:Bind ViewModel.HasEmptyListDetail, Mode=OneWay}" />
+                <HyperlinkButton
+                    Margin="0,6,0,0"
+                    HorizontalAlignment="Center"
+                    Command="{x:Bind ViewModel.ClearFiltersCommand}"
+                    Content="{x:Bind ViewModel.ClearFiltersText, Mode=OneWay}"
+                    Visibility="{x:Bind ViewModel.CanClearFilters, Mode=OneWay}" />
             </StackPanel>
 
             <!--  Placeholder rows, shaped like message rows, while the first page of a list loads; they pulse gently.  -->

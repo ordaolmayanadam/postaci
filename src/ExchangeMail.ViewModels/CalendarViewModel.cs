@@ -637,6 +637,13 @@ public sealed class CalendarEntryViewModel(CalendarEvent e, DateTime day)
     public string StartText => Event.IsAllDay ? Strings.Calendar_AllDay : Event.Start.LocalDateTime.ToString("t", CultureInfo.CurrentCulture);
 
     public string Subject => (Event.IsCancelled ? Strings.Calendar_CancelledPrefix : "") + (string.IsNullOrWhiteSpace(Event.Subject) ? Strings.Common_NoSubject : Event.Subject);
+
+    /// <summary>
+    /// How strongly its chip shows: a cancelled event faded (its subject also says so), one that is over a little
+    /// less, so what is still to come stands out.
+    /// </summary>
+    public double ChipOpacity(DateTimeOffset now) => Event.IsCancelled ? 0.55 : Event.End <= now ? 0.65 : 1;
+
     public string Location => Event.Location;
     public bool HasLocation => !string.IsNullOrWhiteSpace(Event.Location);
     public string ResponseText => CalendarFormat.Response(Event);
