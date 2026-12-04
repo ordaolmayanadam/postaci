@@ -294,6 +294,7 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
     public bool HasAttachments => Summary.HasAttachments;
     public bool IsHighImportance => Summary.Importance == Importance.High;
     public bool IsMeeting => Summary.ItemClass.StartsWith("IPM.Schedule.Meeting", StringComparison.OrdinalIgnoreCase);
+    public bool IsMeetingCancellation => Summary.ItemClass.StartsWith("IPM.Schedule.Meeting.Canceled", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>What the row shows, in reading order, with the state its icons and accent bar carry.</summary>
     public string AccessibleName => IsPlaceholder ? Strings.Mail_LoadingMessage : AccessibleText.Join(
@@ -302,7 +303,7 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
         ShowSubject ? Subject : null,
         DateText,
         HasCount ? Loc.Count(MessageCount, Strings.A11y_MessageCount_One, Strings.A11y_MessageCount) : null,
-        IsMeeting ? Strings.A11y_MeetingInvitation : null,
+        IsMeetingCancellation ? Strings.A11y_MeetingCancellation : IsMeeting ? Strings.A11y_MeetingInvitation : null,
         HasAttachments ? Strings.A11y_HasAttachments : null,
         IsHighImportance ? Strings.A11y_HighImportance : null,
         ResultFolder is { } folder ? Loc.Format(Strings.A11y_InFolder, folder.DisplayName) : null);

@@ -15,12 +15,34 @@ public sealed partial class MeetingInvitationViewModel : ObservableObject
     private readonly CalendarEvent? _calendarItem;
 
     /// <param name="calendar">The calendar's events in the meeting's time.</param>
-    public MeetingInvitationViewModel(MeetingInvitation meeting, IReadOnlyList<CalendarEvent> calendar)
+    /// <param name="isCancellation">The message cancels the meeting: nothing to answer, its calendar item to remove.</param>
+    public MeetingInvitationViewModel(MeetingInvitation meeting, IReadOnlyList<CalendarEvent> calendar, bool isCancellation = false)
     {
         _meeting = meeting;
         _calendarItem = CalendarItemOf(meeting, calendar);
         Status = TimeStatus.Of(calendar, meeting.Start, meeting.End, _calendarItem);
+        IsCancellation = isCancellation;
+        _isRemovedFromCalendar = isCancellation && _calendarItem is null;
     }
+
+    /// <summary>A cancellation's band: "Toplantı iptal edildi", the time struck through, the page faded.</summary>
+    public bool IsCancellation { get; }
+
+    /// <summary>The cancelled meeting is off the calendar: removed here, or elsewhere (Outlook, the phone) before.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanRemoveFromCalendar), nameof(AccessibleName))]
+    private bool _isRemovedFromCalendar;
+
+    /// <summary>The cancelled meeting is still in the calendar: "Takvimden kaldır" shows.</summary>
+    public bool CanRemoveFromCalendar => IsCancellation && !IsRemovedFromCalendar;
+
+    public void MarkRemovedFromCalendar() => IsRemovedFromCalendar = true;
+
+    /// <summary>Whether the time is free matters only for a meeting that takes place.</summary>
+    public bool ShowStatus => !IsCancellation;
+
+    /// <summary>A cancelled meeting's calendar page is faded: its day in gray.</summary>
+    public double DayOpacity => IsCancellation ? 0.55 : 1;
 
     /// <summary>
     /// The calendar item Exchange made for the meeting: by id, or (a recurring meeting's calendar shows an occurrence,
@@ -62,8 +84,8 @@ public sealed partial class MeetingInvitationViewModel : ObservableObject
     private bool _isChangingResponse;
 
     /// <summary>Answered already: the answer shows instead of the buttons.</summary>
-    public bool IsAnswered => Response is ResponseType.Accept or ResponseType.Tentative && !IsChangingResponse;
-    public bool ShowButtons => !IsAnswered;
+    public bool IsAnswered => !IsCancellation && Response is ResponseType.Accept or ResponseType.Tentative && !IsChangingResponse;
+    public bool ShowButtons => !IsCancellation && !IsAnswered;
 
     public string AnsweredText => Response == ResponseType.Tentative ? Strings.Invite_AnsweredTentative : Strings.Invite_Accepted;
 
@@ -74,6 +96,8 @@ public sealed partial class MeetingInvitationViewModel : ObservableObject
     public string CalendarItemId => _calendarItem?.ItemId.Id ?? "";
     public DateTimeOffset CalendarStart => _calendarItem?.Start ?? _meeting.Start;
 
-    public string AccessibleName => AccessibleText.Join(WhenText, PlaceText, Status.ToString(), IsAnswered ? AnsweredText : null);
+    public string AccessibleName => IsCancellation
+        ? AccessibleText.Join(Strings.Mail_MeetingCancelled, WhenText, PlaceText, IsRemovedFromCalendar ? Strings.Meeting_RemovedFromCalendar : null)
+        : AccessibleText.Join(WhenText, PlaceText, Status.ToString(), IsAnswered ? AnsweredText : null);
     public override string ToString() => AccessibleName;
 }

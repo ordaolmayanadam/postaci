@@ -104,7 +104,7 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
         "DeleteItem" => Response(op, op.Element(MNs + "ItemIds")!.Elements().Select(id => DeleteItem(op, ItemKey(id)))),
         "MoveItem" => Response(op, op.Element(MNs + "ItemIds")!.Elements()
             .Select(id => MoveItem(op, Id(id), Id(op.Element(MNs + "ToFolderId")!.Elements().First())))),
-        "CreateItem" => Response(op, [op.Element(MNs + "Items")?.Elements().FirstOrDefault() is { Name.LocalName: "AcceptItem" or "TentativelyAcceptItem" or "DeclineItem" } answer
+        "CreateItem" => Response(op, [op.Element(MNs + "Items")?.Elements().FirstOrDefault() is { Name.LocalName: "AcceptItem" or "TentativelyAcceptItem" or "DeclineItem" or "RemoveItem" } answer
             ? Respond(op, answer)
             : op.Element(MNs + "Items")?.Element(TNs + "CalendarItem") is { } calendarItem
                 ? Success(op, M("Items", T("CalendarItem", ItemId(CreateEvents(calendarItem)))))
@@ -439,7 +439,7 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
 
     /// <summary>
     /// Answers an invitation: its meeting takes the answer (a declined one leaves the calendar) and, as Exchange does,
-    /// the invitation moves to Deleted Items.
+    /// the invitation moves to Deleted Items. A cancellation's RemoveItem takes its meeting off the calendar.
     /// </summary>
     private XElement Respond(XElement op, XElement answer)
     {
@@ -449,7 +449,7 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
         if (index >= 0)
         {
             var kind = answer.Name.LocalName;
-            if (kind == "DeclineItem") Mailbox.Events.RemoveAt(index);
+            if (kind is "DeclineItem" or "RemoveItem") Mailbox.Events.RemoveAt(index);
             else
                 Mailbox.Events[index] = Mailbox.Events[index] with
                 {
@@ -563,7 +563,7 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
         T("LegacyFreeBusyStatus", e.FreeBusy),
         T("Location", e.Location),
         T("IsMeeting", e.Attendees.Count > 0),
-        T("IsCancelled", false),
+        T("IsCancelled", e.IsCancelled),
         T("IsRecurring", e.IsRecurring),
         T("MyResponseType", e.MyResponse),
         T("Organizer", MailboxElement(e.Organizer)),

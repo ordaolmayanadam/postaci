@@ -87,7 +87,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RespondToMeetingCommand))]
-    [NotifyPropertyChangedFor(nameof(IsMeetingRequest))]
+    [NotifyPropertyChangedFor(nameof(IsMeetingRequest), nameof(IsMeetingCancellation), nameof(ShowsMeetingBand), nameof(MeetingBandName))]
     private MessageItemViewModel? _selectedMessage;
 
     public IReadOnlyList<MessageItemViewModel> SelectedItems => _selection;
@@ -169,21 +169,39 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasCurrent), nameof(ShowPlaceholder))]
     [NotifyCanExecuteChangedFor(nameof(ReplyCommand), nameof(ReplyAllCommand), nameof(ForwardCommand), nameof(RespondToMeetingCommand), nameof(EditDraftCommand))]
-    [NotifyPropertyChangedFor(nameof(IsMeetingRequest))]
+    [NotifyPropertyChangedFor(nameof(IsMeetingRequest), nameof(IsMeetingCancellation), nameof(ShowsMeetingBand), nameof(MeetingBandName))]
     private MessageDetailViewModel? _current;
 
     /// <summary>The open message is a meeting invitation that can be accepted or declined.</summary>
     public bool IsMeetingRequest => Current is not null && IsInvitation(Current.Detail.ItemClass ?? SelectedMessage?.Summary.ItemClass);
 
+    /// <summary>The open message cancels a meeting: its band says so and offers to take it off the calendar.</summary>
+    public bool IsMeetingCancellation => Current is not null && IsCancellation(Current.Detail.ItemClass ?? SelectedMessage?.Summary.ItemClass);
+
+    /// <summary>
+    /// The meeting band shows: for an invitation (with the answers alone if its meeting could not be read), or for a
+    /// cancellation whose meeting was read (without it there is nothing to show or remove: it reads as a message).
+    /// </summary>
+    public bool ShowsMeetingBand => IsMeetingRequest || IsMeetingCancellation && HasInvitation;
+
+    public string MeetingBandName => IsMeetingCancellation ? Strings.Mail_MeetingCancelled : Strings.Mail_MeetingInvitation;
+
     private static bool IsInvitation(string? itemClass) =>
         itemClass?.StartsWith("IPM.Schedule.Meeting.Request", StringComparison.OrdinalIgnoreCase) == true;
 
+    private static bool IsCancellation(string? itemClass) =>
+        itemClass?.StartsWith("IPM.Schedule.Meeting.Canceled", StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>A message whose band shows a meeting (read with it when opened, never kept or read ahead).</summary>
+    private static bool IsMeetingMessage(string? itemClass) => IsInvitation(itemClass) || IsCancellation(itemClass);
+
     /// <summary>
-    /// The open invitation's meeting (when, where, whether the time is free, the answer given), or null: no invitation
-    /// open, or its meeting could not be read (the band then offers the answers alone).
+    /// The open invitation's or cancellation's meeting (when, where, whether the time is free, the answer given), or
+    /// null: none open, or its meeting could not be read (an invitation's band then offers the answers alone).
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasInvitation))]
+    [NotifyPropertyChangedFor(nameof(HasInvitation), nameof(ShowsMeetingBand))]
+    [NotifyCanExecuteChangedFor(nameof(RemoveFromCalendarCommand))]
     private MeetingInvitationViewModel? _invitation;
 
     public bool HasInvitation => Invitation is not null;
@@ -193,13 +211,13 @@ public sealed partial class MainViewModel : ObservableObject
         if (value is null) Invitation = null;
     }
 
-    private async Task<MeetingInvitationViewModel?> InvitationAsync(EwsItemId id, CancellationToken ct)
+    private async Task<MeetingInvitationViewModel?> InvitationAsync(EwsItemId id, bool isCancellation, CancellationToken ct)
     {
         try
         {
             if (await Client.GetMeetingInvitationAsync(id, ct) is not { } meeting) return null;
             var calendar = await Client.FindAppointmentsAsync(meeting.Start, meeting.End, ct);
-            return new MeetingInvitationViewModel(meeting, calendar);
+            return new MeetingInvitationViewModel(meeting, calendar, isCancellation);
         }
         catch (EwsException ex)
         {
@@ -700,10 +718,10 @@ public sealed partial class MainViewModel : ObservableObject
                 marking = MarkWhenSelected(item, ct);
 
                 // An invitation's meeting is read alongside the message when the row already says it is one.
-                var invitation = IsInvitation(item.Summary.ItemClass) ? InvitationAsync(id, ct) : null;
+                var invitation = IsMeetingMessage(item.Summary.ItemClass) ? InvitationAsync(id, IsCancellation(item.Summary.ItemClass), ct) : null;
                 detail = new MessageDetailViewModel(await Client.GetItemAsync(id, ct), allowImages, thread);
                 await detail.LoadInlineImagesAsync(Client, ct);
-                if (invitation is null && IsInvitation(detail.Detail.ItemClass)) invitation = InvitationAsync(id, ct);
+                if (invitation is null && IsMeetingMessage(detail.Detail.ItemClass)) invitation = InvitationAsync(id, IsCancellation(detail.Detail.ItemClass), ct);
                 meeting = invitation is null ? null : await invitation;
                 // Kept under the key it has now: marking it read may have changed it meanwhile.
                 if (invitation is null && ReadingKey(item) is { } now) _reading.Put(now, new(detail.Detail, thread, detail.InlineImages.ToList()));
@@ -751,10 +769,10 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>
     /// What the reading pane shows for a row, as kept in <see cref="_reading"/>: a single message by its id and change
     /// key (a change on the server gives it a new one), a conversation by its newest delivery (a new message arrived).
-    /// Null for meeting invitations: their answer can change without them changing.
+    /// Null for meeting invitations and cancellations: their calendar can change without them changing.
     /// </summary>
     private string? ReadingKey(MessageItemViewModel item) =>
-        item.IsPlaceholder || IsInvitation(item.Summary.ItemClass) ? null
+        item.IsPlaceholder || IsMeetingMessage(item.Summary.ItemClass) ? null
         : item is { Conversation: { } c, MessageCount: > 1 } ? $"c|{SelectedFolder?.Id}|{c.ConversationId}|{c.LastDelivery.UtcTicks}"
         : $"m|{item.Id.Id}|{item.Id.ChangeKey}";
 
@@ -803,7 +821,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             var (id, thread) = await ResolveConversationAsync(item, ct);
             var detail = await Client.GetItemAsync(id, ct);
-            if (IsInvitation(detail.ItemClass)) return null; // its meeting is read when it is opened
+            if (IsMeetingMessage(detail.ItemClass)) return null; // its meeting is read when it is opened
             var shown = new MessageDetailViewModel(detail, thread: thread);
             await shown.LoadInlineImagesAsync(Client, ct);
             var entry = new ReadingCache.Entry(detail, thread, shown.InlineImages.ToList());
@@ -1156,6 +1174,30 @@ public sealed partial class MainViewModel : ObservableObject
             _ => Strings.Meeting_Declined,
         };
     }
+
+    /// <summary>
+    /// Takes the open cancellation's meeting off the calendar (nothing is sent to the organizer). The band then says
+    /// it is removed; if Exchange also moves the cancellation away, the next refresh takes its row off the list.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanRemoveFromCalendar))]
+    private async Task RemoveFromCalendarAsync()
+    {
+        if (Current is not { } current || Invitation is not { } invitation) return;
+        try
+        {
+            await Client.RemoveMeetingFromCalendarAsync(current.Detail.ItemId);
+        }
+        catch (EwsException ex)
+        {
+            ErrorMessage = ex.Message;
+            return;
+        }
+        invitation.MarkRemovedFromCalendar();
+        RemoveFromCalendarCommand.NotifyCanExecuteChanged();
+        StatusText = Strings.Meeting_RemovedFromCalendar;
+    }
+
+    private bool CanRemoveFromCalendar() => Invitation?.CanRemoveFromCalendar == true;
 
     public Task<AttachmentContent> DownloadAttachmentAsync(AttachmentViewModel attachment) =>
         Client.GetAttachmentAsync(attachment.Info);

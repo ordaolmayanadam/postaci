@@ -2062,4 +2062,16 @@
   <data name="Mail_GroupThisMonth" xml:space="preserve">
     <value>Earlier this month</value>
   </data>
+  <data name="Mail_MeetingCancelled" xml:space="preserve">
+    <value>Meeting canceled</value>
+  </data>
+  <data name="Meeting_RemoveFromCalendar" xml:space="preserve">
+    <value>Remove from calendar</value>
+  </data>
+  <data name="Meeting_RemovedFromCalendar" xml:space="preserve">
+    <value>Removed from calendar</value>
+  </data>
+  <data name="A11y_MeetingCancellation" xml:space="preserve">
+    <value>meeting cancellation</value>
+  </data>
 </root>
