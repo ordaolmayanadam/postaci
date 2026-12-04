@@ -303,7 +303,9 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
         ShowSubject ? Subject : null,
         DateText,
         HasCount ? Loc.Count(MessageCount, Strings.A11y_MessageCount_One, Strings.A11y_MessageCount) : null,
-        IsMeetingCancellation ? Strings.A11y_MeetingCancellation : IsMeeting ? Strings.A11y_MeetingInvitation : null,
+        IsMeetingCancellation ? Strings.A11y_MeetingCancellation
+            : MeetingReply.ResponseOf(Summary.ItemClass) is not null ? Strings.A11y_MeetingResponse
+            : IsMeeting ? Strings.A11y_MeetingInvitation : null,
         HasAttachments ? Strings.A11y_HasAttachments : null,
         IsHighImportance ? Strings.A11y_HighImportance : null,
         ResultFolder is { } folder ? Loc.Format(Strings.A11y_InFolder, folder.DisplayName) : null);

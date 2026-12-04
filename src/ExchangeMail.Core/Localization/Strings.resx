@@ -2074,4 +2074,19 @@
   <data name="A11y_MeetingCancellation" xml:space="preserve">
     <value>toplantı iptali</value>
   </data>
+  <data name="Mail_MeetingResponse" xml:space="preserve">
+    <value>Toplantı yanıtı</value>
+  </data>
+  <data name="A11y_MeetingResponse" xml:space="preserve">
+    <value>toplantı yanıtı</value>
+  </data>
+  <data name="Meeting_ReplyAccepted" xml:space="preserve">
+    <value>{0} kabul etti</value>
+  </data>
+  <data name="Meeting_ReplyTentative" xml:space="preserve">
+    <value>{0} belki katılacak</value>
+  </data>
+  <data name="Meeting_ReplyDeclined" xml:space="preserve">
+    <value>{0} katılmayacak</value>
+  </data>
 </root>

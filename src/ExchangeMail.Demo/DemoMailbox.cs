@@ -23,7 +23,7 @@ public sealed class DemoMessage
     /// <summary>Only the text this message added (the conversation view shows it without quotes).</summary>
     public required string BodyHtml { get; set; }
     public IReadOnlyList<DemoAttachment> Attachments { get; set; } = [];
-    /// <summary>For a meeting invitation or cancellation: the calendar event it is for.</summary>
+    /// <summary>For a meeting invitation, cancellation or answer: the calendar event it is for.</summary>
     public string? MeetingEventId { get; set; }
 
     public string Preview => DemoText.PlainText(BodyHtml);
@@ -106,6 +106,9 @@ public sealed class DemoMailbox
             Events.First(e => e.MyResponse == "NoResponseReceived").Id;
         // The cancellation is for the supplier review, cancelled and still in the calendar.
         Messages.First(m => m.ItemClass == "IPM.Schedule.Meeting.Canceled").MeetingEventId = Events.First(e => e.IsCancelled).Id;
+        // Burak's answer is to this week's wrap-up, which I organize.
+        Messages.First(m => m.ItemClass == "IPM.Schedule.Meeting.Resp.Pos").MeetingEventId =
+            Events.First(e => e.Subject == T("Haftalık özet", "Weekly wrap-up")).Id;
         Contacts = People.Where(p => p != Me)
             .Select(p => new DemoContact(NewId("contact"), p, Company))
             .Append(new DemoContact(NewId("contact"),
@@ -237,6 +240,12 @@ public sealed class DemoMailbox
             "Tedarikçi değerlendirmesini önümüzdeki aya erteliyoruz; yeni tarih netleşince tekrar davet göndereceğim.",
             "We are moving the supplier review to next month; I will send a new invitation once the date is set.",
             itemClass: "IPM.Schedule.Meeting.Canceled");
+
+        Add("inbox", burak, [Me], Ago(1, 9, 40),
+            "Kabul edildi: Haftalık özet", "Accepted: Weekly wrap-up",
+            "Orada olacağım, haftanın sevkiyat rakamlarını da getiriyorum.",
+            "I will be there, and I will bring this week's shipment figures.",
+            itemClass: "IPM.Schedule.Meeting.Resp.Pos");
 
         Add("inbox", ayse, [Me], Ago(0, 3, 15),
             "Ekim ayı masraf raporu", "October expense report",

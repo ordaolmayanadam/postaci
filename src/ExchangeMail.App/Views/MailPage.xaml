@@ -1066,7 +1066,8 @@
                         organizes it), whether the time is free in the calendar, then the answers, or the answer already
                         given. Without the meeting (it could not be read) the card offers the answers alone.
                         A cancellation: the same card, said in red with the time struck through and the page gray, then
-                        "Takvimden kaldır" while the meeting is in the calendar, or that it is off it.
+                        "Takvimden kaldır" while the meeting is in the calendar, or that it is off it. An attendee's answer:
+                        who said what (a check, a question mark or a cross), when and where, and a link to the calendar.
                     -->
                     <Border
                         Padding="16,14"
@@ -1135,8 +1136,27 @@
                                             Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                                             Text="{h:L Key=Mail_MeetingCancelled}" />
                                     </StackPanel>
+                                    <!--  An attendee's answer: who said what, first, with its mark.  -->
+                                    <StackPanel
+                                        Orientation="Horizontal"
+                                        Spacing="8"
+                                        Visibility="{x:Bind ViewModel.Invitation.IsReply, Mode=OneWay, FallbackValue=Collapsed}">
+                                        <Grid Width="18" Height="18" VerticalAlignment="Center">
+                                            <Ellipse Width="18" Height="18" Style="{x:Bind h:Ui.AppStyle(ViewModel.Invitation.ReplyDotStyle), Mode=OneWay}" />
+                                            <FontIcon
+                                                FontSize="10"
+                                                Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                                                Glyph="{x:Bind ViewModel.Invitation.ReplyGlyph, Mode=OneWay, FallbackValue=''}" />
+                                        </Grid>
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontWeight="SemiBold"
+                                            Text="{x:Bind ViewModel.Invitation.ReplyText, Mode=OneWay, FallbackValue=''}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <!--  The time leads an invitation's card; under a headline (an answer) it is plain.  -->
                                     <TextBlock TextWrapping="Wrap" Visibility="{x:Bind h:Ui.VisibleIfNot(ViewModel.Invitation.IsCancellation), Mode=OneWay, FallbackValue=Visible}">
-                                        <Run FontWeight="SemiBold" Text="{x:Bind ViewModel.Invitation.WhenText, Mode=OneWay, FallbackValue=''}" />
+                                        <Run FontWeight="{x:Bind h:Ui.BoldIf(ViewModel.Invitation.IsInvitation), Mode=OneWay, FallbackValue=SemiBold}" Text="{x:Bind ViewModel.Invitation.WhenText, Mode=OneWay, FallbackValue=''}" />
                                         <Run Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.Invitation.DurationText, Mode=OneWay, FallbackValue=''}" />
                                     </TextBlock>
                                     <TextBlock
@@ -1253,6 +1273,18 @@
                                     </StackPanel>
                                 </HyperlinkButton>
                             </Grid>
+
+                            <!--  An answer: nothing to do but look at the meeting in the calendar.  -->
+                            <HyperlinkButton
+                                HorizontalAlignment="Right"
+                                AutomationProperties.Name="{h:L Key=Invite_ShowInCalendar}"
+                                Click="OnShowInvitationInCalendar"
+                                Visibility="{x:Bind ViewModel.Invitation.IsReply, Mode=OneWay, FallbackValue=Collapsed}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon FontSize="14" Glyph="&#xE787;" />
+                                    <TextBlock Text="{h:L Key=Invite_ShowInCalendar}" />
+                                </StackPanel>
+                            </HyperlinkButton>
 
                             <!--  Off the calendar: removed here, or elsewhere before (Outlook, the phone).  -->
                             <Grid ColumnSpacing="10" Visibility="{x:Bind ViewModel.Invitation.IsRemovedFromCalendar, Mode=OneWay, FallbackValue=Collapsed}">
