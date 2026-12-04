@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:h="using:ExchangeMail.App.Helpers"
+    xmlns:controls="using:ExchangeMail.App.Controls"
     xmlns:toolkit="using:CommunityToolkit.WinUI.Controls">
 
     <Page.Resources>
@@ -58,8 +59,8 @@
                         AutomationProperties.LabeledBy="{x:Bind AuthHeader}"
                         IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}"
                         SelectedIndex="{x:Bind ViewModel.AuthMethodIndex, Mode=TwoWay}">
-                        <toolkit:SegmentedItem Content="{h:L Key=Login_UserPassword}" />
-                        <toolkit:SegmentedItem Content="{h:L Key=Login_UseWindows}" />
+                        <controls:AccessibleSegmentedItem Content="{h:L Key=Login_UserPassword}" />
+                        <controls:AccessibleSegmentedItem Content="{h:L Key=Login_UseWindows}" />
                     </toolkit:Segmented>
                     <TextBlock
                         Opacity="{x:Bind h:Ui.FaintUnless(ViewModel.IsIdle), Mode=OneWay}"

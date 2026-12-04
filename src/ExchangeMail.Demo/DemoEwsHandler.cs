@@ -783,7 +783,7 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
 
     /// <summary>
     /// A small part of AQS, enough for the demo: every word must be in the subject, sender or text, and the property
-    /// terms Postacı's quick filters send (isread, hasattachment, importance, isflagged) must hold.
+    /// terms Postacı's quick filters send (isread, hasattachment, importance) must hold.
     /// </summary>
     private static bool MessageMatches(string? query, DemoMessage m)
     {
@@ -796,7 +796,6 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
                 "isread:true" => m.IsRead,
                 "hasattachment:true" or "hasattachment:yes" => m.Attachments.Count > 0,
                 "importance:high" => m.Importance == "High",
-                "isflagged:true" => false, // no flags in the demo mailbox
                 _ => Matches(term.Trim('"'), m.Subject, m.From.Name, m.Preview),
             };
             if (!ok) return false;

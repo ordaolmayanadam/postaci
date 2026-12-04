@@ -250,11 +250,83 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Placeholder rows while a list loads with nothing to show yet (later loads keep the rows on screen).</summary>
     public bool ShowListSkeleton => Messages.Count == 0 && IsLoadingList;
 
-    /// <summary>Why the list is empty: nothing in the folder, or nothing found.</summary>
-    public string EmptyListText => IsOffline ? Strings.Mail_ListOffline : IsSearchActive ? Strings.Mail_NoSearchResults : Strings.Mail_Empty;
+    /// <summary>
+    /// Why the list is empty: offline, nothing found for the words, nothing left by the filters ("Okunmamış ileti
+    /// yok"), or the folder is empty ("Silinmiş Öğeler boş").
+    /// </summary>
+    public string EmptyListText => EmptyKind switch
+    {
+        ListEmptiness.Offline => Strings.Mail_ListOffline,
+        ListEmptiness.NoResults => Strings.Mail_NoSearchResults,
+        ListEmptiness.Filtered => Filters switch
+        {
+            MailFilter.Unread => Strings.Mail_NoUnread,
+            MailFilter.Attachments => Strings.Mail_NoAttachments,
+            MailFilter.Important => Strings.Mail_NoImportant,
+            _ => Strings.Mail_NoFilterMatch,
+        },
+        _ => SelectedFolder is { } folder ? Loc.Format(Strings.Mail_FolderEmpty, folder.DisplayName) : Strings.Mail_Empty,
+    };
 
-    /// <summary>Segoe Fluent glyph above <see cref="EmptyListText"/>: a search or an empty tray.</summary>
-    public string EmptyListGlyph => IsOffline ? "" : IsSearchActive ?"" : "";
+    /// <summary>The line under <see cref="EmptyListText"/>: what shows up in the folder, or what to try.</summary>
+    public string EmptyListDetail => EmptyKind switch
+    {
+        ListEmptiness.Offline => "",
+        ListEmptiness.NoResults => Strings.Mail_SearchTryOther,
+        ListEmptiness.Filtered => Filters == MailFilter.Unread ? Strings.Mail_AllRead : "",
+        _ => SelectedFolder?.WellKnown switch
+        {
+            null => "",
+            WellKnownFolder.Inbox => Strings.Mail_EmptyInbox,
+            WellKnownFolder.Drafts => Strings.Mail_EmptyDrafts,
+            WellKnownFolder.SentItems => Strings.Mail_EmptySent,
+            WellKnownFolder.DeletedItems => Strings.Mail_EmptyDeletedItems,
+            WellKnownFolder.JunkEmail => Strings.Mail_EmptyJunk,
+            WellKnownFolder.Outbox => Strings.Mail_EmptyOutbox,
+            _ => Strings.Mail_EmptyFolder,
+        },
+    };
+
+    public bool HasEmptyListDetail => EmptyListDetail.Length > 0;
+
+    /// <summary>Segoe Fluent glyph above <see cref="EmptyListText"/>: the folder's own, a search, a check (all read), a filter.</summary>
+    public string EmptyListGlyph => EmptyKind switch
+    {
+        ListEmptiness.Offline => "",
+        ListEmptiness.NoResults => "",
+        ListEmptiness.Filtered => Filters == MailFilter.Unread ? "" : "",
+        _ => SelectedFolder?.Glyph ?? "",
+    };
+
+    private enum ListEmptiness { Folder, Offline, NoResults, Filtered }
+
+    private ListEmptiness EmptyKind =>
+        IsOffline ? ListEmptiness.Offline
+        : !string.IsNullOrWhiteSpace(ActiveQuery) ? ListEmptiness.NoResults
+        : Filters != MailFilter.None ? ListEmptiness.Filtered
+        : ListEmptiness.Folder;
+
+    /// <summary>The filters are why the list is (or may be) empty: "Süzgeci kaldır" shows under the empty state.</summary>
+    public bool CanClearFilters => Filters != MailFilter.None;
+
+    public string ClearFiltersText => (Filters & (Filters - 1)) == 0 ? Strings.Mail_ClearFilter : Strings.Mail_ClearFilters;
+
+    [RelayCommand]
+    private Task ClearFiltersAsync()
+    {
+        Filters = MailFilter.None; // reloads the list
+        return Task.CompletedTask;
+    }
+
+    private void OnEmptyListChanged()
+    {
+        OnPropertyChanged(nameof(EmptyListText));
+        OnPropertyChanged(nameof(EmptyListDetail));
+        OnPropertyChanged(nameof(HasEmptyListDetail));
+        OnPropertyChanged(nameof(EmptyListGlyph));
+        OnPropertyChanged(nameof(CanClearFilters));
+        OnPropertyChanged(nameof(ClearFiltersText));
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowPlaceholder))]
@@ -345,8 +417,12 @@ public sealed partial class MainViewModel : ObservableObject
     {
         ResetSearch();
         OnPlaceholderDetailChanged();
+        OnEmptyListChanged();
         _ = LoadMessagesAsync(reset: true);
     }
+
+    /// <summary>"12 konuşma" under the list; nothing when it is empty (the empty state says so).</summary>
+    private static string ListCount(int total, string one, string many) => total == 0 ? "" : Loc.Count(total, one, many);
 
     partial void OnSelectedMessageChanged(MessageItemViewModel? value)
     {
@@ -412,7 +488,7 @@ public sealed partial class MainViewModel : ObservableObject
             _nextOffset = page.NextOffset;
             HasMore = !page.IsLastPage;
             // While searching the count is in the title.
-            StatusText = IsSearchActive ? "" : Loc.Count(page.TotalCount, Strings.Mail_ItemCount_One, Strings.Mail_ItemCount);
+            StatusText = IsSearchActive ? "" : ListCount(page.TotalCount, Strings.Mail_ItemCount_One, Strings.Mail_ItemCount);
             SetResultCount(IsSearchActive ? page.TotalCount : null);
         }
         catch (OperationCanceledException)
@@ -466,7 +542,7 @@ public sealed partial class MainViewModel : ObservableObject
             _knownInboxIds ??= page.Items.SelectMany(c => c.ItemIds).Select(i => i.Id).ToHashSet();
         _nextOffset = page.NextOffset;
         HasMore = !page.IsLastPage;
-        StatusText = Loc.Count(page.TotalCount, Strings.Mail_ConversationCount_One, Strings.Mail_ConversationCount);
+        StatusText = ListCount(page.TotalCount, Strings.Mail_ConversationCount_One, Strings.Mail_ConversationCount);
     }
 
     private static MessageItemViewModel ConversationRow(

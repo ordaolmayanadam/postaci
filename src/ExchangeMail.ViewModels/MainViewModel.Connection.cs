@@ -19,7 +19,7 @@ public sealed partial class MainViewModel
     /// for this reason show no error; actions that fail (sending, deleting…) still do, as they did not happen.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(OfflineDetail), nameof(HasOfflineDetail), nameof(EmptyListText), nameof(EmptyListGlyph))]
+    [NotifyPropertyChangedFor(nameof(OfflineDetail), nameof(HasOfflineDetail), nameof(EmptyListText), nameof(EmptyListDetail), nameof(HasEmptyListDetail), nameof(EmptyListGlyph))]
     private bool _isOffline;
 
     /// <summary>When the server last answered ("Son güncelleme 14:32"); empty if it never did.</summary>
@@ -174,7 +174,7 @@ public sealed partial class MainViewModel
             if (ct.IsCancellationRequested) return;
             MergeConversations(folder, page, newest, counts, out _);
             if (page.IsLastPage) HasMore = false;
-            StatusText = Loc.Count(page.TotalCount, Strings.Mail_ConversationCount_One, Strings.Mail_ConversationCount);
+            StatusText = ListCount(page.TotalCount, Strings.Mail_ConversationCount_One, Strings.Mail_ConversationCount);
             var changedIds = changed.Select(c => c.ConversationId).ToHashSet();
             PrefetchThreads(Messages.Where(m => m is { Parent: null, Conversation: { } c } && changedIds.Contains(c.ConversationId)), ct);
         }
@@ -184,7 +184,7 @@ public sealed partial class MainViewModel
             if (ct.IsCancellationRequested) return;
             MergeNewItems(folder, page);
             if (page.IsLastPage) HasMore = false;
-            StatusText = Loc.Count(page.TotalCount, Strings.Mail_ItemCount_One, Strings.Mail_ItemCount);
+            StatusText = ListCount(page.TotalCount, Strings.Mail_ItemCount_One, Strings.Mail_ItemCount);
         }
     }
 

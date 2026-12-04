@@ -997,9 +997,6 @@
   <data name="Mail_FilterAttachments" xml:space="preserve">
     <value>Attachments</value>
   </data>
-  <data name="Mail_FilterFlagged" xml:space="preserve">
-    <value>Flagged</value>
-  </data>
   <data name="Mail_FilterImportant" xml:space="preserve">
     <value>Important</value>
   </data>
@@ -2088,5 +2085,56 @@
   </data>
   <data name="Meeting_ReplyDeclined" xml:space="preserve">
     <value>{0} declined</value>
+  </data>
+  <data name="Mail_FolderEmpty" xml:space="preserve">
+    <value>{0} is empty</value>
+  </data>
+  <data name="Mail_EmptyInbox" xml:space="preserve">
+    <value>New messages show up here.</value>
+  </data>
+  <data name="Mail_EmptyDrafts" xml:space="preserve">
+    <value>Messages you start but don&apos;t send wait here.</value>
+  </data>
+  <data name="Mail_EmptySent" xml:space="preserve">
+    <value>Messages you send show up here.</value>
+  </data>
+  <data name="Mail_EmptyDeletedItems" xml:space="preserve">
+    <value>Messages you delete show up here.</value>
+  </data>
+  <data name="Mail_EmptyJunk" xml:space="preserve">
+    <value>Unwanted messages are collected here.</value>
+  </data>
+  <data name="Mail_EmptyOutbox" xml:space="preserve">
+    <value>No messages are waiting to be sent.</value>
+  </data>
+  <data name="Mail_EmptyFolder" xml:space="preserve">
+    <value>Messages you move to this folder show up here.</value>
+  </data>
+  <data name="Mail_NoUnread" xml:space="preserve">
+    <value>No unread messages</value>
+  </data>
+  <data name="Mail_AllRead" xml:space="preserve">
+    <value>You&apos;re all caught up.</value>
+  </data>
+  <data name="Mail_NoAttachments" xml:space="preserve">
+    <value>No messages with attachments</value>
+  </data>
+  <data name="Mail_NoImportant" xml:space="preserve">
+    <value>No important messages</value>
+  </data>
+  <data name="Mail_NoFilterMatch" xml:space="preserve">
+    <value>No messages match these filters</value>
+  </data>
+  <data name="Mail_ClearFilter" xml:space="preserve">
+    <value>Clear filter</value>
+  </data>
+  <data name="Mail_ClearFilters" xml:space="preserve">
+    <value>Clear filters</value>
+  </data>
+  <data name="Mail_SearchTryOther" xml:space="preserve">
+    <value>Try other words.</value>
+  </data>
+  <data name="Contacts_Source" xml:space="preserve">
+    <value>Contact list</value>
   </data>
 </root>

@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:h="using:ExchangeMail.App.Helpers"
+    xmlns:controls="using:ExchangeMail.App.Controls"
     xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
     xmlns:vm="using:ExchangeMail.ViewModels"
     NavigationCacheMode="Required">
@@ -50,13 +51,18 @@
                     <ProgressRing Width="16" Height="16" IsActive="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
                 </StackPanel>
                 <!--
-                    The view model is told in SelectionChanged, not through a TwoWay binding: switching lists from the
-                    binding's write-back left the old list's count in the status line.
+                    Two lists side by side, as the sign-in page's two ways. The view model is told in SelectionChanged,
+                    not through a TwoWay binding: switching lists from the binding's write-back left the old list's
+                    count in the status line.
                 -->
-                <RadioButtons MaxColumns="2" SelectedIndex="{x:Bind ViewModel.SourceIndex, Mode=OneWay}" SelectionChanged="OnSourceChanged">
-                    <RadioButton Content="{h:L Key=Contacts_Mine}" />
-                    <RadioButton Content="{h:L Key=Contacts_Directory}" />
-                </RadioButtons>
+                <toolkit:Segmented
+                    HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="{h:L Key=Contacts_Source}"
+                    SelectedIndex="{x:Bind ViewModel.SourceIndex, Mode=OneWay}"
+                    SelectionChanged="OnSourceChanged">
+                    <controls:AccessibleSegmentedItem Content="{h:L Key=Contacts_Mine}" />
+                    <controls:AccessibleSegmentedItem Content="{h:L Key=Contacts_Directory}" />
+                </toolkit:Segmented>
                 <!--  The directory is searched as you type (see ContactsViewModel); Enter searches at once.  -->
                 <AutoSuggestBox
                     x:Name="SearchBox"
@@ -173,13 +179,18 @@
                 </ListView.Footer>
             </ListView>
 
-            <TextBlock
+            <!--  The count, set off from the list by a thin line, so the last group heading never runs into it.  -->
+            <Border
                 Grid.Row="3"
-                Margin="16,8"
-                Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
-                Style="{StaticResource CaptionTextBlockStyle}"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                TextWrapping="Wrap" />
+                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="0,1,0,0">
+                <TextBlock
+                    Margin="16,8"
+                    Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    TextWrapping="Wrap" />
+            </Border>
         </Grid>
 
         <!--  Details: actions in a command bar, as in the mail and calendar reading panes.  -->

@@ -502,9 +502,10 @@ public sealed partial class WeekGridView : UserControl
         chip.Opacity = RestingOpacity(drag.Entry);
     }
 
-    // Cancelled events are faded, except in high contrast themes (struck through there).
+    // Cancelled and ended events are faded (see CalendarEntryViewModel.ChipOpacity), except in high contrast themes
+    // (a cancelled one is struck through there).
     private static double RestingOpacity(CalendarEntryViewModel entry) =>
-        entry.Event.IsCancelled && !Palette.IsHighContrast ? 0.55 : 1;
+        Palette.IsHighContrast ? 1 : entry.ChipOpacity(DateTimeOffset.Now);
 
     /// <summary>
     /// How many minutes the end moves for a vertical drag of <paramref name="dy"/>: in 15-minute steps, leaving the
