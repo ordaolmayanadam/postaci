@@ -290,7 +290,7 @@ To build and install it without Visual Studio:
 
 ```powershell
 dotnet build src\ExchangeMail.App -c Debug -p:Platform=x64
-Add-AppxPackage -Register src\ExchangeMail.App\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\AppxManifest.xml
+Add-AppxPackage -Register src\ExchangeMail.App\bin\x64\Debug\net10.0-windows10.0.26100.0\win-x64\AppxManifest.xml
 ```
 
 Then open **Postacı Dev** from the Start menu. It can be started with `--demo` to try it with made-up data
