@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using ExchangeMail.App.Helpers;
 using ExchangeMail.App.Services;
 using ExchangeMail.ViewModels;
@@ -144,8 +144,9 @@ public partial class App : Application
         ColorSetLibrary.Shared.Select(Preferences.ColorSet);
         ColorSetApplier.Start();
 
-        // Registering first lets a click on a notification of an earlier session reach this instance.
-        Notifications.Register();
+        // Registering first lets a click on a notification of an earlier session reach this instance. The demo shows no
+        // Windows notifications: they stay on screen after it ends, and a click on one starts the real app (one package).
+        if (!DemoMode.IsRequested) Notifications.Register();
         var activation = AppInstance.GetCurrent().GetActivatedEventArgs();
         StartedInTray = activation.Kind == ExtendedActivationKind.StartupTask;
         if (activation.Kind == ExtendedActivationKind.AppNotification && activation.Data is AppNotificationActivatedEventArgs clicked)
@@ -153,10 +154,12 @@ public partial class App : Application
 
         MainWindow = new MainWindow();
         MainWindow.Closed += (_, _) => Notifications.Unregister();
-        MainWindow.Activate();
+        // Started for the tray, the window is not shown at all (shown and then hidden, it flashed); mail, reminders and
+        // sign-in run without it, and the tray icon or a sign-in that needs the user shows it (BringToFront).
+        var startHidden = StartedInTray && MainWindow.HasTrayIcon;
+        if (!startHidden) MainWindow.Activate();
 #if DEBUG
         if (DemoMode.IsRequested && !DemoMode.ShowsLogin) MainWindow.ShowMail(DemoMode.CreateSession(Preferences));
 #endif
-        if (StartedInTray) MainWindow.HideToTray(showHint: false);
     }
 }
