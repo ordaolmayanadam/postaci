@@ -497,7 +497,10 @@
                 </toolkit:SettingsExpander>
 
                 <TextBlock AutomationProperties.HeadingLevel="Level2" Text="{h:L Key=Settings_GroupInternal}" Style="{StaticResource SettingsGroupHeaderStyle}" />
-                <toolkit:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
+                <toolkit:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical" Header="{h:L Key=Settings_InternalReply}">
+                    <toolkit:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE716;" />
+                    </toolkit:SettingsCard.HeaderIcon>
                     <TextBox
                         MinHeight="90"
                         AcceptsReturn="True"

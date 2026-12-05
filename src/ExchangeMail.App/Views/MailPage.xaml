@@ -692,8 +692,11 @@
                         AutomationProperties.LiveSetting="Polite" />
                     <Button Grid.Column="2" Content="{h:L Key=Mail_Undo}" Command="{x:Bind ViewModel.UndoCommand}" />
                 </Grid>
-                <!--  The count, set off from the list by a thin line, as on the calendar and contacts pages.  -->
-                <Border BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+                <!--
+                    The count, set off from the list by a thin line, as on the calendar and contacts pages. Not while
+                    searching: the title has the number of results then, and an empty strip would be left.
+                -->
+                <Border BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0" Visibility="{x:Bind h:Ui.VisibleIfNot(ViewModel.IsSearchActive), Mode=OneWay}">
                     <TextBlock
                         Margin="16,8"
                         Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
@@ -1098,7 +1101,8 @@
                         given. Without the meeting (it could not be read) the card offers the answers alone.
                         A cancellation: the same card, said in red with the time struck through and the page gray, then
                         "Takvimden kaldır" while the meeting is in the calendar, or that it is off it. An attendee's answer:
-                        who said what (a check, a question mark or a cross), when and where, and a link to the calendar.
+                        who said what (a check, a question mark or a cross), when and where, and a link to the calendar
+                        beside it (there is nothing else to do with an answer).
                     -->
                     <Border
                         Padding="16,14"
@@ -1113,7 +1117,20 @@
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
+                                <!--  An answer: nothing to do but look at the meeting in the calendar, so the link sits beside it.  -->
+                                <HyperlinkButton
+                                    Grid.Column="2"
+                                    VerticalAlignment="Top"
+                                    AutomationProperties.Name="{h:L Key=Invite_ShowInCalendar}"
+                                    Click="OnShowInvitationInCalendar"
+                                    Visibility="{x:Bind ViewModel.Invitation.IsReply, Mode=OneWay, FallbackValue=Collapsed}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon FontSize="14" Glyph="&#xE787;" />
+                                        <TextBlock Text="{h:L Key=Invite_ShowInCalendar}" />
+                                    </StackPanel>
+                                </HyperlinkButton>
                                 <Border
                                     Width="44"
                                     VerticalAlignment="Top"
@@ -1304,18 +1321,6 @@
                                     </StackPanel>
                                 </HyperlinkButton>
                             </Grid>
-
-                            <!--  An answer: nothing to do but look at the meeting in the calendar.  -->
-                            <HyperlinkButton
-                                HorizontalAlignment="Right"
-                                AutomationProperties.Name="{h:L Key=Invite_ShowInCalendar}"
-                                Click="OnShowInvitationInCalendar"
-                                Visibility="{x:Bind ViewModel.Invitation.IsReply, Mode=OneWay, FallbackValue=Collapsed}">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <FontIcon FontSize="14" Glyph="&#xE787;" />
-                                    <TextBlock Text="{h:L Key=Invite_ShowInCalendar}" />
-                                </StackPanel>
-                            </HyperlinkButton>
 
                             <!--  Off the calendar: removed here, or elsewhere before (Outlook, the phone).  -->
                             <Grid ColumnSpacing="10" Visibility="{x:Bind ViewModel.Invitation.IsRemovedFromCalendar, Mode=OneWay, FallbackValue=Collapsed}">
