@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using ExchangeMail.App.Controls;
 using ExchangeMail.App.Helpers;
 using ExchangeMail.Core.Models;
@@ -84,6 +84,7 @@ public sealed partial class MailPage : Page
         // A search result's folder shows also in the compact list, without the preview.
         if (row.FindName("PreviewText") is FrameworkElement previewText && item.HasResultFolder)
             previewText.Visibility = showPreview ? Visibility.Visible : Visibility.Collapsed;
+        PlaceRowIcons(row, item, showPreview || item.HasResultFolder);
         MarkSearchedWords(row, item);
         if (row.FindName("PlaceholderAvatar") is FrameworkElement circle)
             circle.Visibility = preferences.ShowSenderPhotos && item.IsPlaceholder ? Visibility.Visible : Visibility.Collapsed;
@@ -104,6 +105,22 @@ public sealed partial class MailPage : Page
         photo = await PhotoImages.GetAsync(address, ViewModel.GetPhotoAsync);
         // The row may show another message by now (scrolling recycles rows).
         if (avatar.Tag == item) avatar.ProfilePicture = photo;
+    }
+
+    /// <summary>
+    /// Puts a row's icons at the right end of its second line, the subject or else the preview (which then leaves
+    /// them room), or by the time when the row has no second line. Rows are recycled, so this is set every time.
+    /// </summary>
+    private static void PlaceRowIcons(Grid row, MessageItemViewModel item, bool previewShown)
+    {
+        if (row.FindName("SecondLineIcons") is not FrameworkElement second
+            || row.FindName("SenderLineIcons") is not FrameworkElement sender
+            || row.FindName("PreviewArea") is not FrameworkElement preview) return;
+        var onSecondLine = item.ShowSubject || previewShown;
+        second.Visibility = onSecondLine ? Visibility.Visible : Visibility.Collapsed;
+        sender.Visibility = onSecondLine ? Visibility.Collapsed : Visibility.Visible;
+        Grid.SetRow(second, item.ShowSubject ? 1 : 2);
+        Grid.SetColumnSpan(preview, item.ShowSubject ? 2 : 1);
     }
 
     /// <summary>

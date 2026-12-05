@@ -440,6 +440,36 @@
                 </ListView.ItemContainerStyle>
                 <ListView.Resources>
                     <x:Double x:Key="ListViewHeaderItemMinHeight">0</x:Double>
+                    <!--
+                        A row's icons, in one of two places (see the row). Color only where it says something: an invitation
+                        in the busy blue of the week view's events, importance red, attachments quiet. Each icon brings its
+                        own gap, so the hidden ones leave none.
+                    -->
+                    <DataTemplate x:Key="MessageRowIconsTemplate" x:DataType="vm:MessageItemViewModel">
+                        <StackPanel Orientation="Horizontal">
+                            <FontIcon
+                                Margin="6,0,0,0"
+                                Glyph="&#xE787;"
+                                FontSize="12"
+                                Foreground="{ThemeResource MeetingIconBrush}"
+                                ToolTipService.ToolTip="{h:L Key=Mail_Meeting}"
+                                Visibility="{x:Bind IsMeeting, Mode=OneWay}" />
+                            <FontIcon
+                                Margin="6,0,0,0"
+                                Glyph="&#xE8C9;"
+                                FontSize="12"
+                                Foreground="{ThemeResource ImportanceBrush}"
+                                ToolTipService.ToolTip="{h:L Key=Mail_HighImportance}"
+                                Visibility="{x:Bind IsHighImportance, Mode=OneWay}" />
+                            <FontIcon
+                                Margin="6,0,0,0"
+                                Glyph="&#xE723;"
+                                FontSize="12"
+                                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                ToolTipService.ToolTip="{h:L Key=Mail_HasAttachment}"
+                                Visibility="{x:Bind HasAttachments, Mode=OneWay}" />
+                        </StackPanel>
+                    </DataTemplate>
                 </ListView.Resources>
                 <!--
                     No item animations: the default add animation showed an opened conversation's messages about 0.8 s
@@ -565,12 +595,25 @@
                                 <Rectangle Width="120" Height="11" HorizontalAlignment="Left" Fill="{ThemeResource ControlAltFillColorTertiaryBrush}" RadiusX="4" RadiusY="4" />
                                 <Rectangle Width="200" Height="9" HorizontalAlignment="Left" Fill="{ThemeResource ControlAltFillColorSecondaryBrush}" RadiusX="4" RadiusY="4" />
                             </StackPanel>
-                            <StackPanel Grid.Column="3" Spacing="2" Visibility="{x:Bind h:Ui.VisibleIfNot(IsPlaceholder)}">
-                                <Grid ColumnSpacing="6">
+                            <!--
+                                The icons sit at the right end of the row's second line, under the time, so they line up from row
+                                to row whatever the time's width: on the subject, or a conversation's message's preview, and by
+                                the time only when there is no second line (a message in the compact list). PlaceRowIcons.
+                                Margins rather than spacing between the cells: a hidden cell then leaves no gap.
+                            -->
+                            <Grid Grid.Column="3" Visibility="{x:Bind h:Ui.VisibleIfNot(IsPlaceholder)}">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid Grid.ColumnSpan="2">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
@@ -581,31 +624,17 @@
                                         Text="{x:Bind Sender, Mode=OneWay}"
                                         FontWeight="{x:Bind h:Ui.BoldIf(IsUnread), Mode=OneWay}"
                                         TextTrimming="CharacterEllipsis" />
-                                    <!--  Color only where it says something: an invitation in the busy blue of the week view's events, importance red, attachments quiet.  -->
-                                    <FontIcon
+                                    <ContentPresenter
+                                        x:Name="SenderLineIcons"
                                         Grid.Column="1"
-                                        Glyph="&#xE787;"
-                                        FontSize="12"
-                                        Foreground="{ThemeResource MeetingIconBrush}"
-                                        ToolTipService.ToolTip="{h:L Key=Mail_Meeting}"
-                                        Visibility="{x:Bind IsMeeting, Mode=OneWay}" />
-                                    <FontIcon
-                                        Grid.Column="2"
-                                        Glyph="&#xE8C9;"
-                                        FontSize="12"
-                                        Foreground="{ThemeResource ImportanceBrush}"
-                                        ToolTipService.ToolTip="{h:L Key=Mail_HighImportance}"
-                                        Visibility="{x:Bind IsHighImportance, Mode=OneWay}" />
-                                    <FontIcon
-                                        Grid.Column="3"
-                                        Glyph="&#xE723;"
-                                        FontSize="12"
-                                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                        ToolTipService.ToolTip="{h:L Key=Mail_HasAttachment}"
-                                        Visibility="{x:Bind HasAttachments, Mode=OneWay}" />
+                                        VerticalAlignment="Center"
+                                        Content="{x:Bind}"
+                                        ContentTemplate="{StaticResource MessageRowIconsTemplate}"
+                                        Visibility="Collapsed" />
                                     <!--  Number of messages in the conversation; in the accent color while some are unread.  -->
                                     <Border
-                                        Grid.Column="4"
+                                        Grid.Column="2"
+                                        Margin="6,0,0,0"
                                         VerticalAlignment="Center"
                                         Style="{x:Bind h:Ui.AppStyle(CountStyle), Mode=OneWay}"
                                         Visibility="{x:Bind HasCount, Mode=OneWay}">
@@ -613,7 +642,8 @@
                                     </Border>
                                     <!--  An opened conversation's row sums it up (people, topic, count): its newest message, with this time and preview, is the first row under it.  -->
                                     <TextBlock
-                                        Grid.Column="5"
+                                        Grid.Column="3"
+                                        Margin="6,0,0,0"
                                         VerticalAlignment="Center"
                                         Text="{x:Bind DateText, Mode=OneWay}"
                                         Style="{StaticResource CaptionTextBlockStyle}"
@@ -622,6 +652,8 @@
                                 </Grid>
                                 <TextBlock
                                     x:Name="SubjectText"
+                                    Grid.Row="1"
+                                    Margin="0,2,0,0"
                                     Text="{x:Bind Subject, Mode=OneWay}"
                                     FontWeight="{x:Bind h:Ui.BoldIf(IsUnread), Mode=OneWay}"
                                     TextTrimming="CharacterEllipsis"
@@ -632,7 +664,11 @@
                                     right under it, has the same). A result of a search in all folders starts with its folder.
                                 -->
                                 <!--  The gap is the folder's margin, not ColumnSpacing: that stays without the folder and pushed the text in.  -->
-                                <Grid x:Name="PreviewArea">
+                                <Grid
+                                    x:Name="PreviewArea"
+                                    Grid.Row="2"
+                                    Grid.ColumnSpan="2"
+                                    Margin="0,2,0,0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
@@ -660,7 +696,15 @@
                                         TextWrapping="NoWrap"
                                         Visibility="{x:Bind h:Ui.VisibleIfNot(IsExpanded), Mode=OneWay}" />
                                 </Grid>
-                            </StackPanel>
+                                <ContentPresenter
+                                    x:Name="SecondLineIcons"
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    Margin="0,2,0,0"
+                                    VerticalAlignment="Center"
+                                    Content="{x:Bind}"
+                                    ContentTemplate="{StaticResource MessageRowIconsTemplate}" />
+                            </Grid>
                         </Grid>
                     </DataTemplate>
                 </ListView.ItemTemplate>
