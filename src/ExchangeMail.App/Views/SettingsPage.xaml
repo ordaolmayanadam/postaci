@@ -525,7 +525,8 @@
                             <StackPanel Spacing="8">
                                 <Grid>
                                     <RadioButtons MaxColumns="2" SelectedIndex="{x:Bind ViewModel.AutoReply.ExternalAudienceIndex, Mode=TwoWay}">
-                                        <RadioButton Content="{h:L Key=Settings_ExternalContactsOnly}" />
+                                        <!--  Side by side the two choices nearly touch; the margin keeps them apart.  -->
+                                        <RadioButton Margin="0,0,24,0" Content="{h:L Key=Settings_ExternalContactsOnly}" />
                                         <RadioButton Content="{h:L Key=Settings_ExternalEveryone}" />
                                     </RadioButtons>
                                     <HyperlinkButton
@@ -576,7 +577,8 @@
 
                 <toolkit:SettingsCard Header="{h:L Key=Settings_MinimizeToTray}" Description="{h:L Key=Settings_MinimizeToTrayHint}">
                     <toolkit:SettingsCard.HeaderIcon>
-                        <FontIcon Glyph="&#xE921;" />
+                        <!--  A screen going down: the window leaves, the app stays (a bare minimize dash read as an empty spot).  -->
+                        <FontIcon Glyph="&#xE92F;" />
                     </toolkit:SettingsCard.HeaderIcon>
                     <ToggleSwitch
                         IsOn="{x:Bind ViewModel.MinimizeToTray, Mode=TwoWay}"

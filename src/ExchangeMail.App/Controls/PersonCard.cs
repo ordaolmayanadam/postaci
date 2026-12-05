@@ -273,7 +273,8 @@ public sealed partial class PersonCard : UserControl
     {
         var row = new Grid { ColumnSpacing = 12, ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition() } };
         row.Children.Add(new FontIcon { Glyph = "", FontSize = 16 * Ui.TextScale, VerticalAlignment = VerticalAlignment.Center, Style = Ui.AppStyle("SecondaryIconStyle") });
-        var value = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
+        // Beside the address, but not touching it.
+        var value = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         var text = Text(email, 14 * Ui.TextScale, FontWeights.Normal, selectable: true);
         text.VerticalAlignment = VerticalAlignment.Center;
         // Room left for the icon column and the copy button; a longer address ends in "…".
