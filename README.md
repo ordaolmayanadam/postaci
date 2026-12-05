@@ -279,7 +279,7 @@ Visual Studio olmadan derleyip kurmak için:
 
 ```powershell
 dotnet build src\ExchangeMail.App -c Debug -p:Platform=x64
-Add-AppxPackage -Register src\ExchangeMail.App\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\AppxManifest.xml
+Add-AppxPackage -Register src\ExchangeMail.App\bin\x64\Debug\net10.0-windows10.0.26100.0\win-x64\AppxManifest.xml
 ```
 
 Sonra Başlat menüsünden **Postacı Dev**'i açın. Uydurma verilerle denemek için `--demo` ile başlatılabilir
