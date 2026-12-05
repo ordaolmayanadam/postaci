@@ -442,6 +442,13 @@
                     <x:Double x:Key="ListViewHeaderItemMinHeight">0</x:Double>
                 </ListView.Resources>
                 <!--
+                    No item animations: the default add animation showed an opened conversation's messages about 0.8 s
+                    after they were listed (measured), and a quick close and reopen cut it short, so opening felt uneven.
+                -->
+                <ListView.ItemContainerTransitions>
+                    <TransitionCollection />
+                </ListView.ItemContainerTransitions>
+                <!--
                     Day headings: small and faint, lined up with the rows' first column. They scroll with the rows rather than
                     stick at the top, where a heading would need a solid background that the window's Mica doesn't have.
                 -->

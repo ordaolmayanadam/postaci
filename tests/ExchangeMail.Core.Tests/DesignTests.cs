@@ -265,6 +265,16 @@ public class DesignTests
         Assert.Equal(6, pages.Sum(p => System.Text.RegularExpressions.Regex.Matches(p.Text, "<controls:AccessibleSegmentedItem ").Count));
     }
 
+    [Fact]
+    public void An_opened_conversations_messages_show_without_the_lists_add_animation()
+    {
+        // The default add animation showed them about 0.8 s after they were listed.
+        var xaml = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "ExchangeMail.App", "Views", "MailPage.xaml"));
+        var list = xaml[xaml.IndexOf("x:Name=\"MessageList\"", StringComparison.Ordinal)..];
+        list = list[..list.IndexOf("</ListView>", StringComparison.Ordinal)];
+        Assert.Matches(@"<ListView\.ItemContainerTransitions>\s*<TransitionCollection\s*/>\s*</ListView\.ItemContainerTransitions>", list);
+    }
+
     [Theory]
     [InlineData("Default")]
     [InlineData("Light")]
