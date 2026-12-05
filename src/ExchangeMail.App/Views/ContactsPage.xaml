@@ -179,7 +179,7 @@
                 </ListView.Footer>
             </ListView>
 
-            <!--  The count, set off from the list by a thin line, so the last group heading never runs into it.  -->
+            <!--  The count, set off from the list by a thin line, as on the mail and calendar pages.  -->
             <Border
                 Grid.Row="3"
                 BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"

@@ -75,6 +75,7 @@ public sealed partial class ComposeViewModel : ObservableObject
                 _subject = Prefixed(Strings.Compose_ForwardPrefix, original!.Subject, ForwardPrefixes);
                 break;
         }
+        _showCc = _cc.Length > 0;
         // Who and when; the subject is already in the window's title and the subject box.
         OriginalSummary = original is null ? "" : $"{original.From?.Display} · {MailFormat.HeaderDate(original.Received ?? original.Sent)}";
 
@@ -92,7 +93,6 @@ public sealed partial class ComposeViewModel : ObservableObject
             To = Join(draft.To),
             Cc = Join(draft.Cc),
             Bcc = Join(draft.Bcc),
-            ShowBcc = draft.Bcc.Count > 0,
             Subject = draft.Subject,
             IsHighImportance = draft.Importance == Importance.High,
             InitialHtml = draft.IsHtml ? MailFormat.ExtractBodyHtml(draft.Body) : MailFormat.PlainTextToHtml(draft.Body),
@@ -128,7 +128,24 @@ public sealed partial class ComposeViewModel : ObservableObject
     [ObservableProperty] private string _to = "";
     [ObservableProperty] private string _cc = "";
     [ObservableProperty] private string _bcc = "";
-    [ObservableProperty] private bool _showBcc;
+
+    /// <summary>
+    /// Whether the Cc and Bcc rows are shown. As in Outlook they start hidden, offered at the end of To ("Bilgi · Gizli",
+    /// see <see cref="OffersCopies"/>), and show once chosen or filled (a reply all's Cc, a draft's); they then stay.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(OffersCopies), nameof(OffersBothCopies))]
+    private bool _showCc;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(OffersCopies), nameof(OffersBothCopies))]
+    private bool _showBcc;
+
+    /// <summary>Whether To ends with a choice of copies still hidden.</summary>
+    public bool OffersCopies => !ShowCc || !ShowBcc;
+
+    /// <summary>Whether both are still hidden, so To ends with "Bilgi · Gizli".</summary>
+    public bool OffersBothCopies => !ShowCc && !ShowBcc;
 
     /// <summary>Ask Exchange about the recipients as they are typed (MailTips); the window turns it on.</summary>
     public bool CheckRecipients { get; set; }
@@ -156,8 +173,16 @@ public sealed partial class ComposeViewModel : ObservableObject
     private CancellationTokenSource? _tipsWait;
 
     partial void OnToChanged(string value) => ScheduleMailTips();
-    partial void OnCcChanged(string value) => ScheduleMailTips();
-    partial void OnBccChanged(string value) => ScheduleMailTips();
+    partial void OnCcChanged(string value)
+    {
+        if (value.Length > 0) ShowCc = true;
+        ScheduleMailTips();
+    }
+    partial void OnBccChanged(string value)
+    {
+        if (value.Length > 0) ShowBcc = true;
+        ScheduleMailTips();
+    }
 
     // Asks once typing has paused, so a half-typed address is not sent.
     private async void ScheduleMailTips()

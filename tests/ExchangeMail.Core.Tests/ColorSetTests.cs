@@ -33,8 +33,8 @@ public class ColorSetTests
             Assert.Equal("#C42B1C", values.Status(StatusKind.Cancelled));
         }
         Assert.Equal("#FFFFFF", set.Light.MessageBackground);
-        Assert.Equal("#2C2C2C", set.Dark.MessageBackground);
-        Assert.Equal("#2C2C2C", MailFormat.DarkPageBackground);
+        Assert.Equal("#3A3A42", set.Dark.MessageBackground);
+        Assert.Equal("#3A3A42", MailFormat.DarkPageBackground);
         Assert.Null(set.Light.Accent);
         Assert.Null(set.Dark.Accent);
         Assert.Equal("#C42B1C", set.Light.Importance);

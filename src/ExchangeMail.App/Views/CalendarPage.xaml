@@ -294,12 +294,17 @@
                 </ListView>
             </Grid>
 
-            <TextBlock
+            <!--  The count, set off from the week by a thin line, as on the mail and contacts pages.  -->
+            <Border
                 Grid.Row="3"
-                Margin="16,8"
-                Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
-                Style="{StaticResource CaptionTextBlockStyle}"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="0,1,0,0">
+                <TextBlock
+                    Margin="16,8"
+                    Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Border>
         </Grid>
 
         <!--  Details: only while an event is selected, so the week has the width otherwise (CalendarPage.ShowDetailPane).  -->

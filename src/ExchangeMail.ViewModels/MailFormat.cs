@@ -123,7 +123,8 @@ public static partial class MailFormat
     /// <summary>
     /// Background of dark message bodies and editors, from the color set in use: the tone of the reading pane's cards, so the
     /// body reads as another card. An opaque color, because WebView2 cannot show the window's Mica through itself
-    /// (transparent areas show the theme's solid base color).
+    /// (transparent areas show the theme's solid base color). The built-in sets use #3A3A42, a card on the dark slate
+    /// Mica (AppBackdrop) as it shows on screen; the tint is strong enough that the wallpaper barely changes it.
     /// </summary>
     public static string DarkPageBackground => Theming.ColorSetLibrary.Shared.Current.Dark.MessageBackground;
 

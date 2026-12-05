@@ -55,6 +55,7 @@ public class EmptyListTests
         Assert.Equal(Strings.Mail_AllRead, vm.EmptyListDetail);
         Assert.True(vm.CanClearFilters);
         Assert.Equal(Strings.Mail_ClearFilter, vm.ClearFiltersText);
+        Assert.Equal("· " + Strings.Mail_FilterUnread, vm.ListTitleDetail); // no "0 sonuç": the empty state says it
 
         vm.FilterAttachments = true;
         await WaitUntil(() => !vm.IsLoadingList && vm.IsListEmpty);
