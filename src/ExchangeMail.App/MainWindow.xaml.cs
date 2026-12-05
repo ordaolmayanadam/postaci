@@ -96,6 +96,9 @@ public sealed partial class MainWindow : Window
         SetForegroundWindow(WinRT.Interop.WindowNative.GetWindowHandle(this));
     }
 
+    /// <summary>Whether the app has its tray icon (without one, a hidden window could not be brought back).</summary>
+    public bool HasTrayIcon => _tray is not null;
+
     /// <summary>Hides the window; the app keeps checking mail and stays reachable from the tray icon.</summary>
     public void HideToTray(bool showHint = true)
     {
