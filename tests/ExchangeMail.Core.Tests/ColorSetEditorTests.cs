@@ -36,7 +36,7 @@ public sealed class ColorSetEditorTests : IDisposable
         Assert.Equal(ColorSet.Keys, _vm.Rows.Select(r => r.Key));
         Assert.Equal("Vurgu", _vm.Rows[0].Label);
         Assert.Null(_vm.Rows[0].Light);
-        Assert.Equal("#2C2C2C", _vm.Rows[^1].Dark);
+        Assert.Equal("#3A3A42", _vm.Rows[^1].Dark);
         Assert.Equal(["Windows", "Postacı mavisi"], _vm.Sets.Select(s => s.Name));
     }
 

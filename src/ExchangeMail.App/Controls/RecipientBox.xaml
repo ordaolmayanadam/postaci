@@ -60,5 +60,17 @@
             </DataTemplate>
         </toolkit:TokenizingTextBox.SuggestedItemTemplate>
     </toolkit:TokenizingTextBox>
+    <!--
+        Trailing: inside the box's right end, on its first line (as tall as a text box), e.g. "Bilgi · Gizli" at To's end.
+        Pills and text get that much less room (RecipientBox.MakeRoomForTrailing), so they never run under it.
+    -->
+    <ContentPresenter
+        x:Name="TrailingHost"
+        Height="32"
+        HorizontalAlignment="Right"
+        VerticalAlignment="Top"
+        VerticalContentAlignment="Center"
+        Content="{x:Bind Trailing, Mode=OneWay}"
+        SizeChanged="OnTrailingSizeChanged" />
     </Grid>
 </UserControl>

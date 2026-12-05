@@ -121,7 +121,7 @@
                 Visibility="{x:Bind ViewModel.IsLoadingOriginal, Mode=OneWay}" />
         </StackPanel>
 
-        <!--  Fields space themselves with margins, not RowSpacing: a hidden Bcc row would still take its spacing.  -->
+        <!--  Fields space themselves with margins, not RowSpacing: a hidden Cc or Bcc row would still take its spacing.  -->
         <Grid
             Grid.Row="3"
             Padding="16,4"
@@ -145,29 +145,45 @@
                 Grid.Column="1"
                 Margin="0,4"
                 FieldName="{h:L Key=Compose_To}"
-                PlaceholderText="{h:L Key=Compose_RecipientsPlaceholder}" />
+                PlaceholderText="{h:L Key=Compose_RecipientsPlaceholder}">
+                <!--  As in Outlook: Cc and Bcc are offered at To's end; each shows its row (and its link goes) when chosen.  -->
+                <controls:RecipientBox.Trailing>
+                    <StackPanel
+                        Margin="0,0,4,0"
+                        Orientation="Horizontal"
+                        Visibility="{x:Bind ViewModel.OffersCopies, Mode=OneWay}">
+                        <HyperlinkButton
+                            Padding="6,4"
+                            Click="OnShowCc"
+                            Content="{h:L Key=Compose_Cc}"
+                            Visibility="{x:Bind h:Ui.VisibleIfNot(ViewModel.ShowCc), Mode=OneWay}" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            AutomationProperties.AccessibilityView="Raw"
+                            Text="·"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Visibility="{x:Bind ViewModel.OffersBothCopies, Mode=OneWay}" />
+                        <HyperlinkButton
+                            Padding="6,4"
+                            Click="OnShowBcc"
+                            Content="{h:L Key=Compose_Bcc}"
+                            Visibility="{x:Bind h:Ui.VisibleIfNot(ViewModel.ShowBcc), Mode=OneWay}" />
+                    </StackPanel>
+                </controls:RecipientBox.Trailing>
+            </controls:RecipientBox>
 
-            <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="{h:L Key=Compose_Cc}" />
-            <!--  As in Outlook: Bcc is offered at the Cc field's end and shows its field (and goes) when chosen.  -->
-            <Grid Grid.Row="1" Grid.Column="1">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <controls:RecipientBox
-                    x:Name="CcBox"
-                    Margin="0,4"
-                    FieldName="{h:L Key=Compose_Cc}" />
-                <!--  Spaced by its own margin, not ColumnSpacing: that would stay once the button goes.  -->
-                <HyperlinkButton
-                    Grid.Column="1"
-                    Margin="8,0,0,0"
-                    Padding="6,4"
-                    VerticalAlignment="Center"
-                    Click="OnShowBcc"
-                    Content="{h:L Key=Compose_Bcc}"
-                    Visibility="{x:Bind h:Ui.VisibleIfNot(ViewModel.ShowBcc), Mode=OneWay}" />
-            </Grid>
+            <TextBlock
+                Grid.Row="1"
+                VerticalAlignment="Center"
+                Text="{h:L Key=Compose_Cc}"
+                Visibility="{x:Bind ViewModel.ShowCc, Mode=OneWay}" />
+            <controls:RecipientBox
+                x:Name="CcBox"
+                Grid.Row="1"
+                Grid.Column="1"
+                Margin="0,4"
+                FieldName="{h:L Key=Compose_Cc}"
+                Visibility="{x:Bind ViewModel.ShowCc, Mode=OneWay}" />
 
             <TextBlock
                 Grid.Row="2"

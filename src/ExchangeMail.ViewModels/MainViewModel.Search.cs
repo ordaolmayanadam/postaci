@@ -76,14 +76,17 @@ public sealed partial class MainViewModel
         : SearchesAllFolders ? Strings.Mail_AllFolders
         : SelectedFolder?.DisplayName ?? "";
 
-    /// <summary>After the title while searching: the filters on and the number of results ("· Ekli · 3 sonuç").</summary>
+    /// <summary>
+    /// After the title while searching: the filters on and the number of results ("· Ekli · 3 sonuç"). No "0 sonuç":
+    /// the empty list says so in its middle.
+    /// </summary>
     public string ListTitleDetail
     {
         get
         {
             if (!IsSearchActive) return "";
             var parts = SearchQuery.FilterNames(Filters).ToList();
-            if (_resultCount is { } count) parts.Add(Loc.Count(count, Strings.Common_ResultCount_One, Strings.Common_ResultCount));
+            if (_resultCount is > 0 and var count) parts.Add(Loc.Count(count, Strings.Common_ResultCount_One, Strings.Common_ResultCount));
             return parts.Count == 0 ? "" : "· " + string.Join(" · ", parts);
         }
     }

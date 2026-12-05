@@ -689,11 +689,14 @@
                         AutomationProperties.LiveSetting="Polite" />
                     <Button Grid.Column="2" Content="{h:L Key=Mail_Undo}" Command="{x:Bind ViewModel.UndoCommand}" />
                 </Grid>
-                <TextBlock
-                    Margin="16,8"
-                    Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
-                    Style="{StaticResource CaptionTextBlockStyle}"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <!--  The count, set off from the list by a thin line, as on the calendar and contacts pages.  -->
+                <Border BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+                    <TextBlock
+                        Margin="16,8"
+                        Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Border>
             </StackPanel>
         </Grid>
 

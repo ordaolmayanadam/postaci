@@ -26,7 +26,11 @@ public sealed partial class RecipientBox : UserControl
         Box.ItemsSource = _pills;
         // The template's text boxes exist once the box has been laid out (a hidden Bcc box only when shown), and new
         // ones as pills change.
-        Box.SizeChanged += (_, _) => NameTextInputs();
+        Box.SizeChanged += (_, _) =>
+        {
+            NameTextInputs();
+            MakeRoomForTrailing();
+        };
         Box.GotFocus += OnBoxGotFocus;
         _pills.CollectionChanged += (_, _) => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, NameTextInputs);
         _pills.CollectionChanged += (_, e) =>
@@ -45,6 +49,42 @@ public sealed partial class RecipientBox : UserControl
         {
             foreach (var pill in _pills) Paint(pill);
         };
+    }
+
+    public static readonly DependencyProperty TrailingProperty = DependencyProperty.Register(
+        nameof(Trailing), typeof(object), typeof(RecipientBox), new PropertyMetadata(null));
+
+    /// <summary>Shown inside the box's right end, on its first line (see TrailingHost in RecipientBox.xaml).</summary>
+    public object? Trailing
+    {
+        get => GetValue(TrailingProperty);
+        set => SetValue(TrailingProperty, value);
+    }
+
+    private double _trailingWidth;
+    private ItemsPresenter? _presenter;
+    private Thickness _presenterMargin;
+
+    private void OnTrailingSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        _trailingWidth = e.NewSize.Width;
+        MakeRoomForTrailing();
+    }
+
+    /// <summary>
+    /// Narrows the pills and the text box by <see cref="Trailing"/>'s width, so nothing runs under it. The template
+    /// hands the box's Padding to its ItemsPresenter, which does not narrow the wrap panel by it (measured), so the
+    /// presenter's margin grows instead. The presenter exists once the template has been applied (see the constructor).
+    /// </summary>
+    private void MakeRoomForTrailing()
+    {
+        if (_presenter is null)
+        {
+            if (_trailingWidth == 0 || Find<ItemsPresenter>(Box) is not { } presenter) return;
+            _presenter = presenter;
+            _presenterMargin = presenter.Margin;
+        }
+        _presenter.Margin = _presenterMargin with { Right = _presenterMargin.Right + _trailingWidth };
     }
 
     private void OnContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
@@ -120,6 +160,17 @@ public sealed partial class RecipientBox : UserControl
         var name = FieldName;
         if (string.IsNullOrEmpty(name)) return;
         foreach (var box in TextBoxesIn(Box)) Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, name);
+    }
+
+    private static T? Find<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T t) return t;
+            if (Find<T>(child) is { } found) return found;
+        }
+        return null;
     }
 
     private static IEnumerable<TextBox> TextBoxesIn(DependencyObject root)

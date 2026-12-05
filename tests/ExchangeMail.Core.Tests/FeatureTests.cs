@@ -142,6 +142,39 @@ public class FeatureTests
     }
 
     [Fact]
+    public void Cc_and_Bcc_rows_show_when_chosen_or_filled()
+    {
+        using var server = new FakeEwsServer();
+        var session = Session(server);
+
+        // A new message: only To and Subject; "Bilgi · Gizli" at To's end.
+        var vm = new ComposeViewModel(session, ComposeMode.New, null);
+        Assert.False(vm.ShowCc);
+        Assert.False(vm.ShowBcc);
+        Assert.True(vm.OffersCopies);
+        Assert.True(vm.OffersBothCopies);
+
+        vm.ShowCc = true;
+        Assert.False(vm.OffersBothCopies);
+        Assert.True(vm.OffersCopies); // Gizli is still offered
+        vm.ShowBcc = true;
+        Assert.False(vm.OffersCopies);
+
+        // Reply all with people in Cc: the row is there from the start.
+        var original = new MailDetail(new EwsItemId("O", "c"), "Konu", new MailboxAddress("Ali", "ali@sirket.com"),
+            [new MailboxAddress("Ben", "ben@sirket.com")], [new MailboxAddress("Ayşe", "ayse@sirket.com")], [],
+            null, null, "<p>x</p>", true, true, Importance.Normal, []);
+        Assert.True(new ComposeViewModel(session, ComposeMode.ReplyAll, original).ShowCc);
+        Assert.False(new ComposeViewModel(session, ComposeMode.Reply, original).ShowCc);
+
+        // Filled some other way (a draft, the recipient box): shown, and it stays when emptied again.
+        var typed = new ComposeViewModel(session, ComposeMode.New, null) { Cc = "ayse@sirket.com" };
+        Assert.True(typed.ShowCc);
+        typed.Cc = "";
+        Assert.True(typed.ShowCc);
+    }
+
+    [Fact]
     public void Pasted_pictures_become_inline_attachments()
     {
         var pictures = new List<(string DataUri, OutgoingAttachment Attachment)>();

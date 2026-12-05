@@ -137,7 +137,14 @@ public sealed partial class ComposeView : UserControl
         return saved;
     }
 
-    /// <summary>Shows the Bcc field (and the button goes) with the cursor in it.</summary>
+    /// <summary>Shows the Cc field (and its link goes) with the cursor in it.</summary>
+    private void OnShowCc(object sender, RoutedEventArgs e)
+    {
+        ViewModel.ShowCc = true;
+        DispatcherQueue.TryEnqueue(() => CcBox.Focus(FocusState.Programmatic));
+    }
+
+    /// <summary>Shows the Bcc field (and its link goes) with the cursor in it.</summary>
     private void OnShowBcc(object sender, RoutedEventArgs e)
     {
         ViewModel.ShowBcc = true;
