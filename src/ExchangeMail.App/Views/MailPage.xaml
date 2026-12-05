@@ -83,8 +83,11 @@
                 </Button>
             </StackPanel>
 
-            <!--  The picture shows initials until the directory gives the name and photo (ShowAccountPictureAsync).  -->
-            <Grid Grid.Row="1" Margin="12,0,0,8" ColumnSpacing="10">
+            <!--
+                The picture shows initials until the directory gives the name and photo (ShowAccountPictureAsync). It starts
+                at the New mail button's edge (and the selected folder's), centered over the folder icons.
+            -->
+            <Grid Grid.Row="1" Margin="4,0,0,8" ColumnSpacing="10">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
