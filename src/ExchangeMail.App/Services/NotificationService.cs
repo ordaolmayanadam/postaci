@@ -94,15 +94,17 @@ public sealed class NotificationService
     {
         if (!_registered || items.Count == 0) return;
 
+        // Texts from the mail go through NotificationText: one character XML does not allow and Windows shows nothing.
         var builder = new AppNotificationBuilder();
         if (items.Count == 1 && invitation is not null)
         {
             var mail = items[0];
             var when = MeetingText.When(invitation.Start, invitation.End, invitation.IsAllDay);
+            var location = NotificationText.Clean(invitation.Location).Trim();
             builder.AddArgument("action", "open").AddArgument("id", mail.ItemId.Id)
-                .AddText($"{mail.From?.Display ?? Strings.Notification_NewMessage} · {Strings.Mail_MeetingInvitation}")
-                .AddText(string.IsNullOrWhiteSpace(mail.Subject) ? Strings.Common_NoSubject : mail.Subject)
-                .AddText(string.IsNullOrWhiteSpace(invitation.Location) ? when : $"{when} · {invitation.Location.Trim()}");
+                .AddText($"{Sender(mail)} · {Strings.Mail_MeetingInvitation}")
+                .AddText(Subject(mail.Subject))
+                .AddText(location.Length == 0 ? when : $"{when} · {location}");
             // Answered without opening the window, as with the reading pane's buttons.
             foreach (var (answer, label) in new[] { (MeetingResponse.Accept, Strings.Meeting_Accept), (MeetingResponse.Tentative, Strings.Response_Tentative), (MeetingResponse.Decline, Strings.Meeting_Decline) })
                 builder.AddButton(new AppNotificationButton(label)
@@ -112,10 +114,10 @@ public sealed class NotificationService
         {
             var mail = items[0];
             builder.AddArgument("action", "open").AddArgument("id", mail.ItemId.Id)
-                .AddText(mail.From?.Display ?? Strings.Notification_NewMessage)
-                .AddText(string.IsNullOrWhiteSpace(mail.Subject) ? Strings.Common_NoSubject : mail.Subject);
-            if (mail.Preview.Length > 0)
-                builder.AddText(mail.Preview.Length > 140 ? mail.Preview[..140] + "…" : mail.Preview);
+                .AddText(Sender(mail))
+                .AddText(Subject(mail.Subject));
+            var preview = NotificationText.Shorten(mail.Preview, 140);
+            if (preview.Length > 0) builder.AddText(preview);
             // Done without opening the window; the notification goes away with the click.
             builder.AddButton(new AppNotificationButton(Strings.Mail_MarkRead)
                 .AddArgument("action", "mail-read").AddArgument("id", mail.ItemId.Id));
@@ -124,7 +126,7 @@ public sealed class NotificationService
         }
         else
         {
-            var senders = items.Select(i => i.From?.Display).OfType<string>().Distinct().Take(3);
+            var senders = items.Select(i => NotificationText.Clean(i.From?.Display)).Where(s => s.Length > 0).Distinct().Take(3);
             builder.AddArgument("action", "inbox")
                 .AddText(Loc.Count(items.Count, Strings.Notification_NewMessages_One, Strings.Notification_NewMessages))
                 .AddText(string.Join(", ", senders));
@@ -143,6 +145,12 @@ public sealed class NotificationService
             ViewModels.Diagnostics.Log("New mail notification", ex);
         }
     }
+
+    private static string Sender(MailSummary mail) =>
+        NotificationText.Clean(mail.From?.Display) is { Length: > 0 } name ? name : Strings.Notification_NewMessage;
+
+    private static string Subject(string? subject) =>
+        NotificationText.Clean(subject) is var clean && !string.IsNullOrWhiteSpace(clean) ? clean : Strings.Common_NoSubject;
 
     /// <summary>
     /// Takes away the new mail notifications whose messages are all read now (in Postacı or elsewhere). Notifications
@@ -193,9 +201,9 @@ public sealed class NotificationService
         var builder = new AppNotificationBuilder()
             .SetScenario(AppNotificationScenario.Reminder)
             .AddArgument("action", "calendar")
-            .AddText(string.IsNullOrWhiteSpace(r.Subject) ? Strings.Common_NoSubject : r.Subject)
+            .AddText(Subject(r.Subject))
             .AddText(when);
-        if (!string.IsNullOrEmpty(attendance)) builder.AddText(attendance);
+        if (!string.IsNullOrEmpty(attendance)) builder.AddText(NotificationText.Clean(attendance));
         builder.AddComboBox(snooze);
         // Windows gives the buttons equal widths; with four, "Toplantıya katıl" broke over two lines, so the short "Katıl".
         // In Windows' green (the only emphasis a notification button has): the thing to do when a meeting starts.
@@ -248,7 +256,8 @@ public sealed class NotificationService
         var start = r.Start.ToLocalTime();
         var time = $"{start.ToString("t", culture)} – {r.End.ToLocalTime().ToString("t", culture)}";
         if (start.Date != DateTime.Today) time = $"{ViewModels.MailFormat.DayMonth(start.DateTime)} {time}";
-        return string.IsNullOrWhiteSpace(r.Location) ? time : $"{time} · {r.Location}";
+        var location = NotificationText.Clean(r.Location);
+        return string.IsNullOrWhiteSpace(location) ? time : $"{time} · {location}";
     }
 
     /// <summary>Notification tags are limited to 64 characters; item ids are longer.</summary>
