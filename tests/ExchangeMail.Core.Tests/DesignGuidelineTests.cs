@@ -133,6 +133,28 @@ public class DesignGuidelineTests
         Assert.DoesNotContain(Sources("*.cs"), s => s.Name != "UndoBar.xaml.cs" && s.Text.Contains("OnUndoAccelerator", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("MailPage.xaml", "h:Ui.VisibleIfTextAndNot(ViewModel.StatusText, ViewModel.IsSearchActive)")]
+    [InlineData("ContactsPage.xaml", "h:Ui.VisibleIfText(ViewModel.StatusText)")]
+    [InlineData("CalendarPage.xaml", "h:Ui.VisibleIfText(ViewModel.StatusText)")]
+    public void The_count_strip_is_gone_while_there_is_no_count(string page, string visibility)
+    {
+        // An empty folder, the directory before a search, an empty week: no bar with a line and nothing in it.
+        Assert.Contains($@"<Border BorderBrush=""{{ThemeResource DividerStrokeColorDefaultBrush}}"" BorderThickness=""0,1,0,0"" Visibility=""{{x:Bind {visibility}, Mode=OneWay}}"">",
+            Source("Views", page));
+    }
+
+    [Fact]
+    public void The_weeks_all_day_row_is_labelled()
+    {
+        var grid = Source("Controls", "WeekGridView.cs");
+        var label = grid.IndexOf("Text = ExchangeMail.Core.Localization.Strings.Calendar_AllDay,", StringComparison.Ordinal);
+        Assert.True(label > 0);
+        // In the hours' column (column 0 of the all-day row), in the hour labels' size.
+        Assert.Contains("_allDay.Children.Add(new TextBlock", grid[(label - 200)..label]);
+        Assert.Contains("FontSize = 12 * Ui.TextScale,", grid[label..(label + 200)]);
+    }
+
     [Fact]
     public void Every_dialog_with_choices_has_a_cancel_button()
     {

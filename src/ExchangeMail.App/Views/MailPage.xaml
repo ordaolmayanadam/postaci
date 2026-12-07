@@ -723,10 +723,11 @@
                 <!--  After a move or delete, for a few seconds: what was done, and Undo (also Ctrl+Z).  -->
                 <controls:UndoBar Margin="12,8,12,0" Offer="{x:Bind ViewModel.Undo}" />
                 <!--
-                    The count, set off from the list by a thin line, as on the calendar and contacts pages. Not while
-                    searching: the title has the number of results then, and an empty strip would be left.
+                    The count, set off from the list by a thin line, as on the calendar and contacts pages. Only while
+                    there is one (an empty folder has none), and not while searching: the title has the number of
+                    results then. Either way an empty strip would be left.
                 -->
-                <Border BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0" Visibility="{x:Bind h:Ui.VisibleIfNot(ViewModel.IsSearchActive), Mode=OneWay}">
+                <Border BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0" Visibility="{x:Bind h:Ui.VisibleIfTextAndNot(ViewModel.StatusText, ViewModel.IsSearchActive), Mode=OneWay}">
                     <TextBlock
                         Margin="16,8"
                         Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
