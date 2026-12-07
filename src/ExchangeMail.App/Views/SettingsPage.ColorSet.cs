@@ -307,7 +307,7 @@ public sealed partial class SettingsPage
     private async Task DeleteColorSetAsync()
     {
         var name = _colors!.Selected.Name;
-        if (await Dialogs.ConfirmAsync(XamlRoot, Strings.Settings_ColorSetDelete, Loc.Format(Strings.Settings_ColorSetDeleteConfirm, name)))
+        if (await Dialogs.ConfirmAsync(XamlRoot, Strings.Settings_ColorSetDelete, Loc.Format(Strings.Settings_ColorSetDeleteConfirm, name), Strings.Settings_ColorSetDelete))
             _colors.Delete();
     }
 

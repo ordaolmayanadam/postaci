@@ -345,8 +345,8 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private string? _errorMessage;
 
-    /// <summary>Asks the user a yes/no question; supplied by the view.</summary>
-    public Func<string, string, Task<bool>>? ConfirmAsync { get; set; }
+    /// <summary>Asks the user to confirm (title, question, the action's button); supplied by the view.</summary>
+    public Func<string, string, string, Task<bool>>? ConfirmAsync { get; set; }
 
     public event EventHandler<ComposeViewModel>? ComposeRequested;
 

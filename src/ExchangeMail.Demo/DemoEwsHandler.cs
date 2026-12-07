@@ -298,6 +298,35 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
     private XElement MoveItem(XElement op, string id, string folderId)
     {
         if (Mailbox.Messages.FirstOrDefault(m => m.Id == id) is { } message) message.FolderId = folderId;
+        // A contact or a single event deleted to Deleted Items, and back to its own folder (Undo).
+        else if (folderId == "deleteditems" && Mailbox.Contacts.FirstOrDefault(c => c.Id == id) is { } contact)
+        {
+            Mailbox.Contacts.Remove(contact);
+            Mailbox.DeletedItems[id] = contact;
+            return Success(op, M("Items", T("Contact", ItemId(id))));
+        }
+        else if (folderId == "deleteditems" && Mailbox.Events.FirstOrDefault(e => e.Id == id) is { } e)
+        {
+            Mailbox.Events.Remove(e);
+            Mailbox.DeletedItems[id] = e;
+            return Success(op, M("Items", T("CalendarItem", ItemId(id))));
+        }
+        else if (Mailbox.DeletedItems.Remove(id, out var deleted))
+        {
+            switch (deleted)
+            {
+                case DemoContact c when folderId == "contacts":
+                    var at = Mailbox.Contacts.FindIndex(o => string.Compare(o.Person.Name, c.Person.Name, StringComparison.CurrentCulture) > 0);
+                    Mailbox.Contacts.Insert(at < 0 ? Mailbox.Contacts.Count : at, c);
+                    return Success(op, M("Items", T("Contact", ItemId(id))));
+                case DemoEvent ev when folderId == "calendar":
+                    Mailbox.Events.Add(ev);
+                    return Success(op, M("Items", T("CalendarItem", ItemId(id))));
+                default:
+                    Mailbox.DeletedItems[id] = deleted;
+                    break;
+            }
+        }
         return Success(op, M("Items", T("Message", ItemId(id))));
     }
 

@@ -79,6 +79,10 @@ public class DesignGuidelineTests
     {
         Assert.Contains("if (ViewModel.ShowListSkeleton && Ui.AnimationsEnabled) pulse.Begin();", Source("Views", "MailPage.xaml.cs"));
         Assert.Contains("_view.OpacityTransition = Ui.AnimationsEnabled ?", Source("Helpers", "HtmlViewer.cs"));
+        // The conversation chevron's turn, and no fixed transition left in the markup.
+        Assert.Contains(@"RotationTransition=""{x:Bind h:Ui.ChevronTurn()}""", Source("Views", "MailPage.xaml"));
+        Assert.Contains("ChevronTurn() => AnimationsEnabled ?", Source("Helpers", "Ui.cs"));
+        Assert.DoesNotContain(Sources("*.xaml"), s => s.Text.Contains("<ScalarTransition", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -96,6 +100,25 @@ public class DesignGuidelineTests
         // Both windows follow it, not only the theme.
         Assert.Contains("WindowHelper.FollowCaptionTheme(this, themed);", Source("MainWindow.xaml.cs"));
         Assert.Contains("WindowHelper.FollowCaptionTheme(this, _view);", Source("Views", "ComposeWindow.cs"));
+    }
+
+    [Fact]
+    public void Confirmations_name_their_action_and_cancel_never_yes_or_no()
+    {
+        var ui = Source("Helpers", "Ui.cs");
+        Assert.Contains("public static async Task<bool> ConfirmAsync(XamlRoot root, string title, string message, string confirm)", ui);
+        Assert.Contains("PrimaryButtonText = confirm,", ui);
+        Assert.Contains("CloseButtonText = Strings.Common_Cancel,", ui);
+        var strings = File.ReadAllText(Path.Combine(AppFolder, "..", "ExchangeMail.Core", "Localization", "Strings.resx"));
+        Assert.DoesNotContain(@"name=""Common_Yes""", strings);
+        Assert.DoesNotContain(@"name=""Common_No""", strings);
+    }
+
+    [Fact]
+    public void Contacts_and_calendar_show_undo_after_a_delete()
+    {
+        foreach (var page in new[] { "ContactsPage.xaml", "CalendarPage.xaml" })
+            Assert.Contains(@"<controls:UndoBar Margin=""12,8,12,4"" Offer=""{x:Bind ViewModel.Undo, Mode=OneWay}"" />", Source("Views", page));
     }
 
     public static TheoryData<string, int, int> AppIcons()

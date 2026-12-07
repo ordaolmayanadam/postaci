@@ -565,11 +565,8 @@
                                         CenterPoint="5,5,0"
                                         Glyph="&#xE76C;"
                                         FontSize="10"
-                                        Rotation="{x:Bind h:Ui.ChevronAngle(IsExpanded), Mode=OneWay}">
-                                        <FontIcon.RotationTransition>
-                                            <ScalarTransition Duration="0:0:0.12" />
-                                        </FontIcon.RotationTransition>
-                                    </FontIcon>
+                                        Rotation="{x:Bind h:Ui.ChevronAngle(IsExpanded), Mode=OneWay}"
+                                        RotationTransition="{x:Bind h:Ui.ChevronTurn()}" />
                                 </Button>
                             </Grid>
                             <!--  The photo, and whether it shows at all, are set in OnMessageContainerContentChanging.  -->

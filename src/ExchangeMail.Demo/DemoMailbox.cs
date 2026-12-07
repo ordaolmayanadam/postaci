@@ -136,7 +136,9 @@ public sealed class DemoMailbox
     public IReadOnlyList<DemoFolder> Folders { get; }
     public List<DemoMessage> Messages { get; }
     public List<DemoEvent> Events { get; }
-    public IReadOnlyList<DemoContact> Contacts { get; }
+    public List<DemoContact> Contacts { get; }
+    /// <summary>Contacts and events moved to Deleted Items (so they can be moved back), by id.</summary>
+    public Dictionary<string, object> DeletedItems { get; } = [];
 
     public string NewId(string kind) => $"demo-{kind}-{++_nextId}";
 

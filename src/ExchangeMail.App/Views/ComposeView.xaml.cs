@@ -241,7 +241,7 @@ public sealed partial class ComposeView : UserControl
 
     private void OnErrorClosed(InfoBar sender, object args) => ViewModel.ErrorMessage = null;
 
-    private Task<bool> ConfirmAsync(string title, string message) => Dialogs.ConfirmAsync(Root.XamlRoot, title, message);
+    private Task<bool> ConfirmAsync(string title, string message, string confirm) => Dialogs.ConfirmAsync(Root.XamlRoot, title, message, confirm);
 
     /// <summary>
     /// To, Cc and Bcc as pills over the message's recipient text: filled once from it (a reply's or draft's recipients),

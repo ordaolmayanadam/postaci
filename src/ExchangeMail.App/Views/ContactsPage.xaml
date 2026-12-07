@@ -78,15 +78,18 @@
                     Visibility="{x:Bind ViewModel.IsDirectory, Mode=OneWay}" />
             </StackPanel>
 
-            <InfoBar
-                x:Name="ErrorInfo"
-                Grid.Row="1"
-                Margin="12,4"
-                Severity="Error"
-                IsOpen="{x:Bind h:Ui.HasText(ViewModel.ErrorMessage), Mode=OneWay}"
-                Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
-                CloseButtonClick="OnErrorClosed"
-                Visibility="{x:Bind ErrorInfo.IsOpen, Mode=OneWay}" />
+            <!--  A failure, and after a delete "… deleted · Undo" (no question is asked).  -->
+            <StackPanel Grid.Row="1">
+                <InfoBar
+                    x:Name="ErrorInfo"
+                    Margin="12,4"
+                    Severity="Error"
+                    IsOpen="{x:Bind h:Ui.HasText(ViewModel.ErrorMessage), Mode=OneWay}"
+                    Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+                    CloseButtonClick="OnErrorClosed"
+                    Visibility="{x:Bind ErrorInfo.IsOpen, Mode=OneWay}" />
+                <controls:UndoBar Margin="12,8,12,4" Offer="{x:Bind ViewModel.Undo, Mode=OneWay}" />
+            </StackPanel>
 
             <!--  As in the message list: a faint icon over the text.  -->
             <StackPanel

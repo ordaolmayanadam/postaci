@@ -25,7 +25,6 @@ public sealed partial class ContactsPage : Page
         if (e.Parameter is not ContactsViewModel vm || vm == ViewModel) return;
 
         ViewModel = vm;
-        ViewModel.ConfirmAsync = (title, message) => Dialogs.ConfirmAsync(XamlRoot, title, message);
         ViewModel.EditRequested += async (_, contact) =>
         {
             var dialog = new ContactDialog(contact.Contact) { XamlRoot = XamlRoot, RequestedTheme = ActualTheme };
@@ -34,7 +33,10 @@ public sealed partial class ContactsPage : Page
         };
         ViewModel.PropertyChanged += (_, args) =>
         {
-            if (args.PropertyName == nameof(ContactsViewModel.Selected)) ShowDirectoryInfo();
+            if (args.PropertyName != nameof(ContactsViewModel.Selected)) return;
+            ShowDirectoryInfo();
+            // One selected from code (a contact brought back by Undo) is shown in the list; a clicked one already is.
+            if (ViewModel.Selected is { } selected) ContactList.ScrollIntoView(selected);
         };
         Bindings.Update();
         await ViewModel.InitializeAsync();

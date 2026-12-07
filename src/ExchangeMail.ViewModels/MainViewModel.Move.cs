@@ -37,7 +37,8 @@ public sealed partial class MainViewModel
         {
             if (ConfirmAsync is not null
                 && !await ConfirmAsync(Strings.Mail_PermanentDeleteTitle,
-                    items.Count == 1 ? Strings.Mail_PermanentDeleteQuestion : Loc.Format(Strings.Mail_PermanentDeleteManyQuestion, items.Count)))
+                    items.Count == 1 ? Strings.Mail_PermanentDeleteQuestion : Loc.Format(Strings.Mail_PermanentDeleteManyQuestion, items.Count),
+                    Strings.Mail_PermanentDeleteTitle))
                 return;
             var ids = items.SelectMany(i => i.ItemIds).ToList();
             await RemoveFromListAsync(items, () => Client.DeleteItemsAsync(ids, DeleteMode.SoftDelete));

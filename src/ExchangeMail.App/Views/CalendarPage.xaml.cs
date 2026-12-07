@@ -50,7 +50,7 @@ public sealed partial class CalendarPage : Page
         if (e.Parameter is not CalendarViewModel vm || vm == ViewModel) return;
 
         ViewModel = vm;
-        ViewModel.ConfirmAsync = (title, message) => Dialogs.ConfirmAsync(XamlRoot, title, message);
+        ViewModel.ConfirmAsync = (title, message, confirm) => Dialogs.ConfirmAsync(XamlRoot, title, message, confirm);
         ViewModel.AskScopeAsync = (title, message) => Dialogs.AskScopeAsync(XamlRoot, title, message);
         ViewModel.IsBusy = () => WeekGrid.IsInteracting;
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;

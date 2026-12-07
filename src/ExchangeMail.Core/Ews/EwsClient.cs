@@ -324,10 +324,20 @@ public sealed partial class EwsClient : IDisposable
     /// have in <paramref name="targetFolderId"/> (a move gives an item a new id), in request order: null for an item
     /// that was gone, or when the server does not say.
     /// </summary>
-    public async Task<IReadOnlyList<EwsItemId?>> MoveItemsAsync(IEnumerable<EwsItemId> ids, string targetFolderId, CancellationToken ct = default)
+    public Task<IReadOnlyList<EwsItemId?>> MoveItemsAsync(IEnumerable<EwsItemId> ids, string targetFolderId, CancellationToken ct = default) =>
+        MoveItemsAsync(ids, FolderIdElement(targetFolderId), ct);
+
+    /// <summary>
+    /// <see cref="MoveItemsAsync(IEnumerable{EwsItemId}, string, CancellationToken)"/> to a distinguished folder
+    /// ("deleteditems", "contacts", "calendar"): a contact or an event deleted so that it can be put back.
+    /// </summary>
+    public Task<IReadOnlyList<EwsItemId?>> MoveItemsToAsync(IEnumerable<EwsItemId> ids, string distinguishedFolderId, CancellationToken ct = default) =>
+        MoveItemsAsync(ids, DistinguishedFolder(distinguishedFolderId), ct);
+
+    private async Task<IReadOnlyList<EwsItemId?>> MoveItemsAsync(IEnumerable<EwsItemId> ids, XElement target, CancellationToken ct)
     {
         var request = M("MoveItem",
-            M("ToFolderId", FolderIdElement(targetFolderId)),
+            M("ToFolderId", target),
             M("ItemIds", ids.Select(id => ItemIdElement(id with { ChangeKey = null }))));
         var moved = new List<EwsItemId?>();
         foreach (var m in ResponseMessages(await ExecuteAsync(request, ct)))

@@ -293,8 +293,8 @@ public sealed partial class ComposeViewModel : ObservableObject
     /// <summary>Raised when the user chose to add an attachment instead of sending; the view opens the file picker.</summary>
     public event EventHandler? AttachRequested;
 
-    /// <summary>Asks the user a yes/no question; supplied by the view.</summary>
-    public Func<string, string, Task<bool>>? ConfirmAsync { get; set; }
+    /// <summary>Asks the user to confirm (title, question, the action's button); supplied by the view.</summary>
+    public Func<string, string, string, Task<bool>>? ConfirmAsync { get; set; }
 
     /// <summary>Raised after the message was sent; the view closes itself.</summary>
     public event EventHandler? Sent;
@@ -482,7 +482,7 @@ public sealed partial class ComposeViewModel : ObservableObject
             if (message is null) return;
 
             if (string.IsNullOrWhiteSpace(Subject) && ConfirmAsync is not null
-                && !await ConfirmAsync(Strings.Compose_NoSubjectTitle, Strings.Compose_NoSubjectQuestion))
+                && !await ConfirmAsync(Strings.Compose_NoSubjectTitle, Strings.Compose_NoSubjectQuestion, Strings.Compose_SendAnyway))
                 return;
 
             if (_session.Preferences.AttachmentReminder && !HasAnyAttachments && AskAttachmentAsync is not null

@@ -176,7 +176,7 @@ public sealed partial class MailPage : Page
         if (e.Parameter is not MainViewModel vm || vm == ViewModel) return;
 
         ViewModel = vm;
-        ViewModel.ConfirmAsync = (title, message) => Dialogs.ConfirmAsync(XamlRoot, title, message);
+        ViewModel.ConfirmAsync = (title, message, confirm) => Dialogs.ConfirmAsync(XamlRoot, title, message, confirm);
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
         ViewModel.RowsUpdated += (_, rows) =>
         {
