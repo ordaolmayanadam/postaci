@@ -23,6 +23,13 @@ public static class Ui
 
     public static Visibility VisibleIfNot(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 
+    /// <summary>Shown only while it has something to say: the count strips under the lists, so no empty bar is left.</summary>
+    public static Visibility VisibleIfText(string? text) => string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
+
+    /// <summary><see cref="VisibleIfText"/>, and hidden while <paramref name="hidden"/> (mail's count while searching).</summary>
+    public static Visibility VisibleIfTextAndNot(string? text, bool hidden) =>
+        hidden || string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
+
     private static readonly Windows.UI.ViewManagement.UISettings SystemSettings = new();
 
     /// <summary>Windows' "Animation effects" (Settings › Accessibility › Visual effects): off, the app's own animations stay still.</summary>

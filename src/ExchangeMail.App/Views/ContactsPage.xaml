@@ -189,8 +189,8 @@
             <StackPanel Grid.Row="3">
                 <!--  After a delete, for a few seconds: what was deleted, and Undo (also Ctrl+Z), as in the message list.  -->
                 <controls:UndoBar Margin="12,8,12,0" Offer="{x:Bind ViewModel.Undo, Mode=OneWay}" />
-                <!--  The count, set off from the list by a thin line, as on the mail and calendar pages.  -->
-                <Border BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+                <!--  The count, set off from the list by a thin line, as on the mail and calendar pages; none, no strip (the directory before a search).  -->
+                <Border BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0" Visibility="{x:Bind h:Ui.VisibleIfText(ViewModel.StatusText), Mode=OneWay}">
                     <TextBlock
                         Margin="16,8"
                         Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"

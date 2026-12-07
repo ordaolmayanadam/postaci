@@ -177,6 +177,15 @@ public sealed partial class WeekGridView : UserControl
             AddToColumn(_body, DayColumn(day, isToday), d);
         }
 
+        // The all-day row says what it is in the hours' column, in the hour labels' look.
+        _allDay.Children.Add(new TextBlock
+        {
+            Text = ExchangeMail.Core.Localization.Strings.Calendar_AllDay,
+            FontSize = 12 * Ui.TextScale,
+            Opacity = 0.7,
+            Margin = new Thickness(8, 2, 0, 4),
+            TextWrapping = TextWrapping.Wrap,
+        });
         _allDay.Visibility = anyAllDay ? Visibility.Visible : Visibility.Collapsed;
         DispatcherQueue.TryEnqueue(ScrollToMorning);
     }
