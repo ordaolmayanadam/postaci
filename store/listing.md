@@ -109,21 +109,24 @@ Store başlığı ve düğmeleri sol alta bindirdiği için pencereler sağ üst
 **Bu sürümdeki yenilikler** (1500 karakter)
 
 > Yeni:
-> - Yeni posta bildiriminden hızlı işlem: Okundu yap ve Sil düğmeleri. Uygulama kapalıyken de pencere açılmadan
->   çalışır.
-> - Outlook'taki klavye kısayolları: Ctrl+Q okundu, Ctrl+U okunmadı, Ctrl+D sil, Ctrl+Shift+V taşı, Ctrl+Shift+I
->   Gelen Kutusu ve daha fazlası. Tam liste Ayarlar'da.
-> - İleti listesinde gönderenin şirket rehberindeki fotoğrafı ya da baş harfleri. Ayarlar'dan kapatılabilir.
-> - Sıkı liste görünümü: önizleme satırı olmadan daha çok ileti sığar.
+> - Toplantı yanıtları ve iptalleri tanınıyor: kim kabul etti, kim reddetti bir bakışta görünür; iptal edilen
+>   toplantı tek tıkla takvimden kaldırılır.
+> - Silme ve taşımada soru yok, Geri al var (Ctrl+Z da çalışır); posta, kişiler ve takvimde aynı.
+> - Renk setleri: vurgu, önem ve durum renklerini Ayarlar'dan seçin, düzenleyin, içe ve dışa aktarın.
+> - Posta listesinde gün başlıkları (Bugün, Dün, Bu hafta…); yeni iletide emoji kutusu.
+> - Kişi kartında otomatik yanıt, bugünkü müsaitlik ve dağıtım listesi üyeleri.
 >
 > İyileştirmeler:
-> - Liste yüklenirken yer tutucu satırlar görünür; aramayla eşleşen ileti yoksa bu açıkça söylenir.
-> - Yeni ileti penceresi daha derli toplu: alanlar eşit aralıklı, biçim çubuğu metin alanıyla tek parça.
+> - Daha hızlı okuma: son okunan iletiler anında açılır, sonraki ve önceki ileti önceden getirilir.
+> - Arama tüm klasörlerde, aranan sözcükler vurgulu; konuşmada eski iletiler katlanır.
+> - Windows tasarım kılavuzlarına uyum: F6 ile bölmeler arasında geçiş, yüksek karşıtlık renkleri, Windows'un
+>   animasyon ayarı.
+> - Takvimde bugün ve hafta sonu belirgin, biten etkinlikler soluk; ayrıntı bölmesi yalnızca seçimde açılır.
 >
 > Düzeltmeler:
-> - Uygulama uzun süre açık kalınca başka cihazda silinen ya da taşınan iletiler listede kalıyor, bunlarda okundu
->   yapma, silme ve taşıma hata veriyordu. Artık listeden kalkıyorlar.
-> - Bazı sunucularda toplantı anımsatıcıları hiç gösterilmiyordu; artık zamanında geliyor.
+> - Kapanan yeni ileti pencereleri bellekte kalıyordu.
+> - Bazı iletilerde yeni posta bildirimi hiç gösterilmiyordu.
+> - Bazı saat dilimlerinde katılımcı müsaitliği alınamıyordu.
 
 **Ürün özellikleri** (en fazla 20, her biri 200 karakter)
 
@@ -196,21 +199,23 @@ Exchange, e-posta, posta, takvim, EWS, Outlook alternatifi, kişiler
 **What's new in this version** (1500 characters)
 
 > New:
-> - Act right from the new mail notification: Mark as read and Delete buttons. They work without opening the window,
->   even when the app is closed.
-> - Outlook's keyboard shortcuts: Ctrl+Q read, Ctrl+U unread, Ctrl+D delete, Ctrl+Shift+V move, Ctrl+Shift+I Inbox
->   and more. The full list is in Settings.
-> - The sender's company directory photo, or their initials, in the message list. It can be turned off in Settings.
-> - Compact list view: without the preview line, more messages fit.
+> - Meeting responses and cancellations are recognized: see at a glance who accepted or declined, and remove a
+>   cancelled meeting from your calendar in one click.
+> - No question when deleting or moving, but Undo (Ctrl+Z works too), alike in mail, contacts and calendar.
+> - Color sets: pick, edit, import and export the accent, importance and status colors in Settings.
+> - Day headings in the mail list (Today, Yesterday, This week…); an emoji picker in new messages.
+> - The person card shows automatic replies, today's availability and distribution list members.
 >
 > Improvements:
-> - Placeholder rows show while the list loads, and a search that finds nothing says so.
-> - A tidier new message window: evenly spaced fields, with the formatting bar joined to the text area.
+> - Faster reading: recently read messages open instantly, and the next and previous messages are fetched ahead.
+> - Search across all folders with the searched words highlighted; older messages fold away in conversations.
+> - Follows the Windows design guidelines: F6 moves between panes, high contrast colors, Windows' animation setting.
+> - The calendar sets off today and the weekend and dims past events; the detail pane opens only on a selection.
 >
 > Fixes:
-> - When the app stayed open for a long time, messages deleted or moved on another device stayed in the list, and
->   marking, deleting or moving them failed. They now leave the list.
-> - On some servers meeting reminders never appeared; they now arrive on time.
+> - Closed new message windows stayed in memory.
+> - For some messages the new mail notification never appeared.
+> - In some time zones attendee availability could not be fetched.
 
 **Product features** (up to 20, 200 characters each)
 
