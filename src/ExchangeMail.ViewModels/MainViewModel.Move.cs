@@ -8,23 +8,13 @@ namespace ExchangeMail.ViewModels;
 /// <summary>Deleting and moving mail, and undoing the last of these for a few seconds.</summary>
 public sealed partial class MainViewModel
 {
-    /// <summary>How long "Undo" is offered after a move or delete.</summary>
-    public static readonly TimeSpan UndoOffered = TimeSpan.FromSeconds(10);
-
     /// <summary>Items moved out of one folder, by the ids they got in the target folder.</summary>
     private sealed record MovedItems(FolderViewModel From, IReadOnlyList<EwsItemId> Ids, int Unread);
 
     private sealed record LastMove(FolderViewModel Target, IReadOnlyList<MovedItems> Moves);
 
-    private LastMove? _lastMove;
-    private CancellationTokenSource? _undoCts;
-
-    /// <summary>What the last move or delete did ("… moved to Invoices"), while it can be undone; else null.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasUndo))]
-    private string? _undoText;
-
-    public bool HasUndo => UndoText is not null;
+    /// <summary>"… moved to Invoices · Undo" after the last move or delete, as on the contacts and calendar pages.</summary>
+    public UndoOffer Undo { get; } = new();
 
     [RelayCommand(CanExecute = nameof(CanActOnSelection))]
     private async Task DeleteAsync()
@@ -89,48 +79,16 @@ public sealed partial class MainViewModel
         if (moves.Count == 0) return;
 
         var subject = items.Count == 1 ? items[0].Subject : null;
-        OfferUndo(new LastMove(target, moves), isDelete
+        var last = new LastMove(target, moves);
+        Undo.Offer(isDelete
             ? subject is not null ? Loc.Format(Strings.Mail_UndoDeleted, subject) : Loc.Format(Strings.Mail_UndoDeletedMany, ids.Count)
-            : subject is not null ? Loc.Format(Strings.Mail_UndoMoved, subject, target.DisplayName) : Loc.Format(Strings.Mail_UndoMovedMany, ids.Count, target.DisplayName));
-    }
-
-    private void OfferUndo(LastMove move, string text)
-    {
-        _undoCts?.Cancel();
-        var cts = _undoCts = new CancellationTokenSource();
-        _lastMove = move;
-        UndoText = text;
-        _ = HideUndoAsync(cts.Token);
-    }
-
-    private async Task HideUndoAsync(CancellationToken ct)
-    {
-        try
-        {
-            await Task.Delay(UndoOffered, ct);
-        }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
-        DismissUndo();
-    }
-
-    /// <summary>The Undo offer goes (its time is up, or it was closed).</summary>
-    [RelayCommand]
-    private void DismissUndo()
-    {
-        _undoCts?.Cancel();
-        _lastMove = null;
-        UndoText = null;
+            : subject is not null ? Loc.Format(Strings.Mail_UndoMoved, subject, target.DisplayName) : Loc.Format(Strings.Mail_UndoMovedMany, ids.Count, target.DisplayName),
+            () => MoveBackAsync(last));
     }
 
     /// <summary>Moves the last moved or deleted mail back where it was, and shows it there again.</summary>
-    [RelayCommand]
-    private async Task UndoAsync()
+    private async Task MoveBackAsync(LastMove last)
     {
-        if (_lastMove is not { } last) return;
-        DismissUndo();
         var restored = new HashSet<string>();
         try
         {

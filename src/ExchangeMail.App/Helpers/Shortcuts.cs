@@ -26,6 +26,8 @@ public static class Shortcuts
             S(Strings.Shortcuts_GoToCalendar, ["Ctrl", "2"]),
             S(Strings.Shortcuts_GoToContacts, ["Ctrl", "3"]),
             S(Strings.Shortcuts_GoToInbox, ["Ctrl", "Shift", "I"]),
+            S(Strings.Shortcuts_NextPane, ["F6"]),
+            S(Strings.Shortcuts_PreviousPane, ["Shift", "F6"]),
         ]),
         new(Strings.Nav_Mail,
         [
@@ -44,8 +46,6 @@ public static class Shortcuts
             S(Strings.Shortcuts_LeaveSelectMode, ["Esc"]),
             S(Strings.Mail_SendReceive, ["F9"]),
             S(Strings.Common_Refresh, ["F5"]),
-            S(Strings.Shortcuts_NextPane, ["F6"]),
-            S(Strings.Shortcuts_PreviousPane, ["Shift", "F6"]),
         ]),
         new(Strings.Shortcuts_GroupCompose,
         [

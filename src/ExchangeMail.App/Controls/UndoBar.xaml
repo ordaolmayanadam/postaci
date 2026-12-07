@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    "“Kemal Aksoy” deleted · Undo" (see UndoBar.xaml.cs), the same bar as the message list's after a delete: on the
-    contacts and calendar pages, where deleting asks nothing.
+    "“Kemal Aksoy” deleted · Undo" (see UndoBar.xaml.cs) after a delete or a move, on the mail, contacts and
+    calendar pages alike.
 -->
 <UserControl
     x:Class="ExchangeMail.App.Controls.UndoBar"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:h="using:ExchangeMail.App.Helpers"
+    KeyboardAcceleratorPlacementMode="Hidden"
     Visibility="{x:Bind Offer.IsOpen, Mode=OneWay, FallbackValue=Collapsed}">
 
     <!--  On the bar, not its button: a button would also click when the key is left to a text box.  -->

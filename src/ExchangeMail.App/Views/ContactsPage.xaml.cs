@@ -2,6 +2,7 @@ using ExchangeMail.App.Helpers;
 using ExchangeMail.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
 
 namespace ExchangeMail.App.Views;
@@ -111,4 +112,13 @@ public sealed partial class ContactsPage : Page
     }
 
     private void OnErrorClosed(InfoBar sender, object args) => ViewModel.ErrorMessage = null;
+
+    /// <summary>F6 (Shift+F6 back): the list (its selected contact) and the contact's actions and card in turn.</summary>
+    private void OnPaneAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        Ui.FocusNextPane(XamlRoot, sender,
+            (ListPane, () => ContactList.Items.Count > 0 ? ContactList : FocusManager.FindFirstFocusableElement(ListPane)),
+            (DetailPane, () => FocusManager.FindFirstFocusableElement(DetailPane)));
+    }
 }

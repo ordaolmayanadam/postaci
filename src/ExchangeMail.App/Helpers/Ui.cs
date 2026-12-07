@@ -6,6 +6,7 @@ using Microsoft.UI;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.Graphics;
 using Windows.System;
@@ -33,6 +34,24 @@ public static class Ui
         for (var e = element; e is not null; e = VisualTreeHelper.GetParent(e))
             if (e == ancestor) return true;
         return false;
+    }
+
+    /// <summary>
+    /// F6 (Shift+F6 back), Windows' key for moving between panes, on every page with more than one: focus goes to the
+    /// next of <paramref name="panes"/>, at its target (a list takes focus on its selected row), skipping one with
+    /// nothing to focus (a pane that is hidden or empty). From outside them it starts at either end.
+    /// </summary>
+    public static async void FocusNextPane(XamlRoot root, KeyboardAccelerator sender, params (FrameworkElement Pane, Func<DependencyObject?> Target)[] panes)
+    {
+        var focused = FocusManager.GetFocusedElement(root) as DependencyObject;
+        var step = sender.Modifiers.HasFlag(VirtualKeyModifiers.Shift) ? -1 : 1;
+        var index = Array.FindIndex(panes, p => IsWithin(focused, p.Pane));
+        if (index < 0) index = step > 0 ? -1 : panes.Length;
+        for (var tried = 0; tried < panes.Length; tried++)
+        {
+            index = (index + step + panes.Length) % panes.Length;
+            if (panes[index].Target() is { } target && (await FocusManager.TryFocusAsync(target, FocusState.Keyboard)).Succeeded) return;
+        }
     }
 
     /// <summary>

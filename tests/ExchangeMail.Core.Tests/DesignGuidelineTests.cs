@@ -60,18 +60,25 @@ public class DesignGuidelineTests
 
     private static string Source(params string[] path) => File.ReadAllText(Path.Combine([AppFolder, .. path]));
 
-    [Fact]
-    public void F6_and_shift_F6_move_between_the_mail_panes()
+    [Theory]
+    [InlineData("MailPage", "Mail", new[] { "FolderPane", "ListPane", "ReadingPane" })]
+    [InlineData("ContactsPage", "Contacts", new[] { "ListPane", "DetailPane" })]
+    [InlineData("CalendarPage", "Calendar", new[] { "MonthPane", "AgendaPane", "DetailPane" })]
+    public void F6_and_shift_F6_move_between_the_panes_of_every_page(string page, string prefix, string[] panes)
     {
-        var page = Source("Views", "MailPage.xaml");
-        Assert.Contains(@"<KeyboardAccelerator Key=""F6"" Invoked=""OnPaneAccelerator"" />", page);
-        Assert.Contains(@"<KeyboardAccelerator Key=""F6"" Modifiers=""Shift"" Invoked=""OnPaneAccelerator"" />", page);
-        foreach (var pane in new[] { "FolderPane", "ListPane", "ReadingPane" })
-            Assert.Matches($@"x:Name=""{pane}""[^>]*AutomationProperties\.Name=""\{{h:L Key=Mail_{pane}\}}""", page);
-        // Listed in Settings' shortcut list.
+        var xaml = Source("Views", page + ".xaml");
+        Assert.Contains(@"<KeyboardAccelerator Key=""F6"" Invoked=""OnPaneAccelerator"" />", xaml);
+        Assert.Contains(@"<KeyboardAccelerator Key=""F6"" Modifiers=""Shift"" Invoked=""OnPaneAccelerator"" />", xaml);
+        // Named for Narrator, and visited in this order by the one shared F6 helper.
+        foreach (var pane in panes)
+            Assert.Matches($@"x:Name=""{pane}""[^>]*AutomationProperties\.Name=""\{{h:L Key={prefix}_{pane}\}}""", xaml);
+        Assert.Matches(@"Ui\.FocusNextPane\(XamlRoot, sender,\s*" + string.Join(@"[\s\S]*?", panes.Select(p => $@"\({p},")),
+            Source("Views", page + ".xaml.cs"));
+        // Listed in Settings' shortcut list, with the shortcuts for every page.
         var shortcuts = Source("Helpers", "Shortcuts.cs");
-        Assert.Contains(@"S(Strings.Shortcuts_NextPane, [""F6""])", shortcuts);
-        Assert.Contains(@"S(Strings.Shortcuts_PreviousPane, [""Shift"", ""F6""])", shortcuts);
+        var navigation = shortcuts[shortcuts.IndexOf("Shortcuts_GroupNavigation", StringComparison.Ordinal)..shortcuts.IndexOf("Strings.Nav_Mail,", StringComparison.Ordinal)];
+        Assert.Contains(@"S(Strings.Shortcuts_NextPane, [""F6""])", navigation);
+        Assert.Contains(@"S(Strings.Shortcuts_PreviousPane, [""Shift"", ""F6""])", navigation);
     }
 
     [Fact]
@@ -115,10 +122,25 @@ public class DesignGuidelineTests
     }
 
     [Fact]
-    public void Contacts_and_calendar_show_undo_after_a_delete()
+    public void Mail_contacts_and_calendar_show_the_same_undo_bar()
     {
-        foreach (var page in new[] { "ContactsPage.xaml", "CalendarPage.xaml" })
-            Assert.Contains(@"<controls:UndoBar Margin=""12,8,12,4"" Offer=""{x:Bind ViewModel.Undo, Mode=OneWay}"" />", Source("Views", page));
+        // In the same place on each: the bottom row, right over the count.
+        foreach (var page in new[] { "MailPage.xaml", "ContactsPage.xaml", "CalendarPage.xaml" })
+            Assert.Matches(@"<StackPanel Grid\.Row=""3"">\s*<!--[^>]*-->\s*<controls:UndoBar Margin=""12,8,12,0"" Offer=""\{x:Bind ViewModel\.Undo(, Mode=OneWay)?\}"" />\s*<!--\s*The count",
+                Source("Views", page));
+        // One bar: no page draws its own or handles Ctrl+Z for it.
+        Assert.DoesNotContain(Sources("*.xaml"), s => s.Name != "UndoBar.xaml" && s.Text.Contains("Key=Mail_Undo}", StringComparison.Ordinal));
+        Assert.DoesNotContain(Sources("*.cs"), s => s.Name != "UndoBar.xaml.cs" && s.Text.Contains("OnUndoAccelerator", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Every_dialog_with_choices_has_a_cancel_button()
+    {
+        // Dialogs built in code: a primary choice comes with Cancel (or Close), so none is left to Escape alone.
+        foreach (var (name, text) in Sources("*.cs"))
+            foreach (Match m in Regex.Matches(text, @"new ContentDialog\b(?<body>.*?)\}\s*(;|\.ShowAsync)", RegexOptions.Singleline))
+                if (m.Groups["body"].Value.Contains("PrimaryButtonText", StringComparison.Ordinal))
+                    Assert.True(m.Groups["body"].Value.Contains("CloseButtonText", StringComparison.Ordinal), $"{name}: a dialog without Cancel");
     }
 
     public static TheoryData<string, int, int> AppIcons()

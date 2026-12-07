@@ -277,7 +277,7 @@ public sealed partial class ComposeView : UserControl
         return new Controls.PersonCard(card, Root.ActualTheme, compose: null);
     }
 
-    /// <summary>"Did you forget the attachment?" Escape (no button) keeps the message open.</summary>
+    /// <summary>"Did you forget the attachment?" Add attachment (the default), Send anyway, or Cancel (also Escape), which keeps the message open.</summary>
     private async Task<AttachmentChoice> AskAttachmentAsync(string word)
     {
         var dialog = new ContentDialog
@@ -286,6 +286,7 @@ public sealed partial class ComposeView : UserControl
             Content = new TextBlock { Text = Loc.Format(Strings.Compose_AttachmentReminderText, word), TextWrapping = TextWrapping.Wrap },
             PrimaryButtonText = Strings.Compose_AddAttachment,
             SecondaryButtonText = Strings.Compose_SendAnyway,
+            CloseButtonText = Strings.Common_Cancel,
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = Root.XamlRoot,
             RequestedTheme = Root.ActualTheme,

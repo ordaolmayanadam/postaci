@@ -57,7 +57,7 @@ public sealed partial class MainViewModel
             ErrorMessage = Loc.Format(Strings.Mail_EmptyFolderFailed, ex.Message);
             return;
         }
-        DismissUndo();
+        Undo.Dismiss();
         ForgetList(folder.Id);
         folder.UnreadCount = 0;
         folder.TotalCount = 0;

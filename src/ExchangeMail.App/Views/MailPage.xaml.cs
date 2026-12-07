@@ -561,14 +561,6 @@ public sealed partial class MailPage : Page
         flyout.ShowAt(target);
     }
 
-    /// <summary>Ctrl+Z undoes the last move or delete while it is offered; in a text box it is left to the box.</summary>
-    private void OnUndoAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
-    {
-        if (!ViewModel.HasUndo || FocusManager.GetFocusedElement(XamlRoot) is TextBox or RichEditBox or PasswordBox) return;
-        args.Handled = true;
-        ViewModel.UndoCommand.Execute(null);
-    }
-
     /// <summary>Check boxes on the rows (Multiple) or the usual click, Ctrl and Shift selection (Extended).</summary>
     private void OnSelectModeClick(object sender, RoutedEventArgs e) =>
         MessageList.SelectionMode = SelectModeButton.IsChecked == true ? ListViewSelectionMode.Multiple : ListViewSelectionMode.Extended;
@@ -583,26 +575,14 @@ public sealed partial class MailPage : Page
     /// F6 (Shift+F6 back): focus goes to the next of the folders, the message list and the reading pane, skipping one
     /// with nothing to focus (the reading pane with no message open). From outside the three it starts at either end.
     /// </summary>
-    private async void OnPaneAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    private void OnPaneAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
         args.Handled = true;
-        FrameworkElement[] panes = [FolderPane, ListPane, ReadingPane];
-        var focused = FocusManager.GetFocusedElement(XamlRoot) as DependencyObject;
-        var step = sender.Modifiers.HasFlag(VirtualKeyModifiers.Shift) ? -1 : 1;
-        var index = Array.FindIndex(panes, pane => Ui.IsWithin(focused, pane));
-        if (index < 0) index = step > 0 ? -1 : panes.Length;
-        for (var tried = 0; tried < panes.Length; tried++)
-        {
-            index = (index + step + panes.Length) % panes.Length;
-            // The lists take focus themselves (their selected row); in the reading pane, its first control.
-            DependencyObject? target = index switch
-            {
-                0 => FolderList,
-                1 => MessageList,
-                _ => FocusManager.FindFirstFocusableElement(ReadingPane),
-            };
-            if (target is not null && (await FocusManager.TryFocusAsync(target, FocusState.Keyboard)).Succeeded) return;
-        }
+        // The lists take focus themselves (their selected row); in the reading pane, its first control.
+        Ui.FocusNextPane(XamlRoot, sender,
+            (FolderPane, () => FolderList),
+            (ListPane, () => MessageList),
+            (ReadingPane, () => FocusManager.FindFirstFocusableElement(ReadingPane)));
     }
 
     private void OnRefreshAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)

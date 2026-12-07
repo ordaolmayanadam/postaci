@@ -4,12 +4,14 @@ using CommunityToolkit.Mvvm.Input;
 namespace ExchangeMail.ViewModels;
 
 /// <summary>
-/// "“Kemal Aksoy” deleted · Undo" after deleting a contact or an event, as the mail list offers after a delete: the
-/// item went to Deleted Items without a question, and Undo puts it back while the offer lasts
-/// (<see cref="MainViewModel.UndoOffered"/>).
+/// "“Kemal Aksoy” deleted · Undo" after a delete or a move (mail, a contact, an event): it was done without a
+/// question, and Undo puts it back while the offer lasts (<see cref="Lasts"/>).
 /// </summary>
 public sealed partial class UndoOffer : ObservableObject
 {
+    /// <summary>How long Undo is offered.</summary>
+    public static readonly TimeSpan Lasts = TimeSpan.FromSeconds(10);
+
     private Func<Task>? _undo;
     private CancellationTokenSource? _cts;
 
@@ -34,7 +36,7 @@ public sealed partial class UndoOffer : ObservableObject
     {
         try
         {
-            await Task.Delay(MainViewModel.UndoOffered, ct);
+            await Task.Delay(Lasts, ct);
         }
         catch (OperationCanceledException)
         {
