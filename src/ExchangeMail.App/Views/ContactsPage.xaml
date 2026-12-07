@@ -325,7 +325,7 @@
                                                 BorderThickness="0"
                                                 Click="OnCopyAddress"
                                                 ToolTipService.ToolTip="{h:L Key=Person_CopyAddress}">
-                                                <FontIcon x:Name="CopyAddressIcon" FontSize="13" Glyph="&#xE8C8;" />
+                                                <FontIcon x:Name="CopyAddressIcon" FontSize="16" Glyph="&#xE8C8;" />
                                             </Button>
                                         </StackPanel>
                                     </Grid>

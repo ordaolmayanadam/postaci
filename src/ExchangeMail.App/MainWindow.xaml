@@ -12,7 +12,7 @@
         </Grid.RowDefinitions>
 
         <Grid x:Name="AppTitleBar" Padding="16,0,0,0">
-            <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+            <StackPanel x:Name="TitleContent" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
                 <Image Width="16" Height="16" Source="ms-appx:///Assets/Postaci-64.png" />
                 <TextBlock x:Name="TitleText" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
             </StackPanel>

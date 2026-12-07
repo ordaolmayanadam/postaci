@@ -27,8 +27,7 @@ public sealed class ComposeWindow : Window
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Standard;
         WindowHelper.SetAppIcon(this);
         WindowHelper.Resize(this, 920, 760);
-        WindowHelper.ApplyCaptionTheme(this, _view.ActualTheme);
-        _view.ActualThemeChanged += (sender, _) => WindowHelper.ApplyCaptionTheme(this, sender.ActualTheme);
+        WindowHelper.FollowCaptionTheme(this, _view);
 
         viewModel.Sent += (_, _) => CloseNow();
         viewModel.PropertyChanged += (_, e) =>

@@ -202,11 +202,14 @@ public sealed partial class MailPage : Page
         await ViewModel.InitializeAsync();
     }
 
-    /// <summary>The placeholder rows pulse only while they are shown.</summary>
+    /// <summary>
+    /// The placeholder rows pulse only while they are shown, and only with Windows' animation effects on (off, they
+    /// stay still at full opacity: the storyboard is stopped).
+    /// </summary>
     private void UpdateListSkeleton()
     {
         var pulse = (Storyboard)ListSkeleton.Resources["SkeletonPulse"];
-        if (ViewModel.ShowListSkeleton) pulse.Begin();
+        if (ViewModel.ShowListSkeleton && Ui.AnimationsEnabled) pulse.Begin();
         else pulse.Stop();
     }
 
@@ -574,6 +577,32 @@ public sealed partial class MailPage : Page
     {
         args.Handled = true;
         ViewModel.GoToInboxCommand.Execute(null);
+    }
+
+    /// <summary>
+    /// F6 (Shift+F6 back): focus goes to the next of the folders, the message list and the reading pane, skipping one
+    /// with nothing to focus (the reading pane with no message open). From outside the three it starts at either end.
+    /// </summary>
+    private async void OnPaneAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        FrameworkElement[] panes = [FolderPane, ListPane, ReadingPane];
+        var focused = FocusManager.GetFocusedElement(XamlRoot) as DependencyObject;
+        var step = sender.Modifiers.HasFlag(VirtualKeyModifiers.Shift) ? -1 : 1;
+        var index = Array.FindIndex(panes, pane => Ui.IsWithin(focused, pane));
+        if (index < 0) index = step > 0 ? -1 : panes.Length;
+        for (var tried = 0; tried < panes.Length; tried++)
+        {
+            index = (index + step + panes.Length) % panes.Length;
+            // The lists take focus themselves (their selected row); in the reading pane, its first control.
+            DependencyObject? target = index switch
+            {
+                0 => FolderList,
+                1 => MessageList,
+                _ => FocusManager.FindFirstFocusableElement(ReadingPane),
+            };
+            if (target is not null && (await FocusManager.TryFocusAsync(target, FocusState.Keyboard)).Succeeded) return;
+        }
     }
 
     private void OnRefreshAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)

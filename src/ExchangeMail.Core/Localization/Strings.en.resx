@@ -2137,4 +2137,19 @@
   <data name="Contacts_Source" xml:space="preserve">
     <value>Contact list</value>
   </data>
+  <data name="Mail_FolderPane" xml:space="preserve">
+    <value>Folders</value>
+  </data>
+  <data name="Mail_ListPane" xml:space="preserve">
+    <value>Message list</value>
+  </data>
+  <data name="Mail_ReadingPane" xml:space="preserve">
+    <value>Reading pane</value>
+  </data>
+  <data name="Shortcuts_NextPane" xml:space="preserve">
+    <value>Next pane</value>
+  </data>
+  <data name="Shortcuts_PreviousPane" xml:space="preserve">
+    <value>Previous pane</value>
+  </data>
 </root>

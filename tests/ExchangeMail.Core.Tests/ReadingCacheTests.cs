@@ -60,7 +60,7 @@ public class ReadingCacheTests
         var rows = Plain(vm);
         await ShowAsync(vm, rows[0]);
         await ShowAsync(vm, rows[2]);
-        await Task.Delay(200); // reading ahead settles
+        await Task.Delay(200, TestContext.Current.CancellationToken); // reading ahead settles
         var asked = counter.Count("GetItem");
 
         await ShowAsync(vm, rows[0]);
@@ -78,7 +78,7 @@ public class ReadingCacheTests
         var below = vm.Messages[index + 1];
         await ShowAsync(vm, rows[0]);
         await WaitUntil(() => counter.Count("GetItem") >= 2);
-        await Task.Delay(100);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
         var asked = counter.Count("GetItem");
 
         vm.SetSelection([below]);
@@ -97,7 +97,7 @@ public class ReadingCacheTests
         var above = vm.Messages[vm.Messages.IndexOf(shown) - 1];
         await ShowAsync(vm, shown);
         await WaitUntil(() => counter.Count("GetItem") >= 2); // itself, then the ones around it
-        await Task.Delay(300);
+        await Task.Delay(300, TestContext.Current.CancellationToken);
         var asked = counter.Count("GetItem");
 
         vm.SetSelection([above]);
@@ -117,7 +117,7 @@ public class ReadingCacheTests
         var below = vm.Messages[index + 1];
         await ShowAsync(vm, vm.Messages[index]);
         await WaitUntil(() => counter.Count("GetItem") >= 2);
-        await Task.Delay(300);
+        await Task.Delay(300, TestContext.Current.CancellationToken);
 
         Assert.False(below.IsRead);
     }

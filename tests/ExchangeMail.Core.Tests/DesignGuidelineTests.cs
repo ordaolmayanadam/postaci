@@ -1,0 +1,131 @@
+using System.Text.RegularExpressions;
+
+namespace ExchangeMail.Core.Tests;
+
+/// <summary>
+/// Windows' design guidelines in the app: no text below the type ramp's smallest size (Caption, 12), corners from the
+/// Fluent set, a title bar that fades while the window is inactive, F6 between panes, Windows' animation setting and
+/// high contrast colors respected, the full set of app icon sizes.
+/// </summary>
+public class DesignGuidelineTests
+{
+    // Full path: the test's own folder is under bin, which the sources below leave out.
+    private static readonly string AppFolder = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "ExchangeMail.App"));
+
+    private static IEnumerable<(string Name, string Text)> Sources(string pattern)
+    {
+        var sources = Directory.EnumerateFiles(AppFolder, pattern, SearchOption.AllDirectories)
+            .Where(f => Path.GetRelativePath(AppFolder, f).Split(Path.DirectorySeparatorChar)[0] is not ("obj" or "bin"))
+            .Select(f => (Path.GetFileName(f), File.ReadAllText(f)))
+            .ToList();
+        Assert.NotEmpty(sources);
+        return sources;
+    }
+
+    [Fact]
+    public void No_text_is_smaller_than_the_caption_size()
+    {
+        var small = new List<string>();
+        foreach (var (name, text) in Sources("*.xaml"))
+            foreach (Match m in Regex.Matches(text, @"<(TextBlock|Run)\b[^>]*?\bFontSize=""(\d+)"""))
+                if (int.Parse(m.Groups[2].Value) < 12) small.Add($"{name}: {m.Groups[1].Value} {m.Groups[2].Value}");
+        // Built in code: the calendar's hour labels and blocks, the availability rows.
+        foreach (var (name, text) in Sources("*.cs"))
+            foreach (Match m in Regex.Matches(text, @"FontSize = (\d+) \* Ui\.TextScale"))
+                if (int.Parse(m.Groups[1].Value) < 12) small.Add($"{name}: {m.Groups[1].Value}");
+
+        Assert.Empty(small);
+    }
+
+    [Fact]
+    public void Corners_are_four_or_eight()
+    {
+        // 4 for what sits in a page, 8 for cards and overlays; 10 only rounds a short pill off completely.
+        var odd = Sources("*.xaml")
+            .SelectMany(s => Regex.Matches(s.Text, @"CornerRadius=""(\d+)""").Select(m => (s.Name, Value: int.Parse(m.Groups[1].Value))))
+            .Where(c => c.Value is not (0 or 4 or 8 or 10))
+            .Select(c => $"{c.Name}: {c.Value}");
+
+        Assert.Empty(odd);
+    }
+
+    [Fact]
+    public void The_title_bar_fades_while_another_window_is_active()
+    {
+        var code = File.ReadAllText(Path.Combine(AppFolder, "MainWindow.xaml.cs"));
+
+        Assert.Contains("TitleContent.Opacity = e.WindowActivationState == WindowActivationState.Deactivated ? 0.5 : 1", code);
+        Assert.Contains(@"x:Name=""TitleContent"" Orientation=""Horizontal"" Spacing=""16""", File.ReadAllText(Path.Combine(AppFolder, "MainWindow.xaml")));
+    }
+
+    private static string Source(params string[] path) => File.ReadAllText(Path.Combine([AppFolder, .. path]));
+
+    [Fact]
+    public void F6_and_shift_F6_move_between_the_mail_panes()
+    {
+        var page = Source("Views", "MailPage.xaml");
+        Assert.Contains(@"<KeyboardAccelerator Key=""F6"" Invoked=""OnPaneAccelerator"" />", page);
+        Assert.Contains(@"<KeyboardAccelerator Key=""F6"" Modifiers=""Shift"" Invoked=""OnPaneAccelerator"" />", page);
+        foreach (var pane in new[] { "FolderPane", "ListPane", "ReadingPane" })
+            Assert.Matches($@"x:Name=""{pane}""[^>]*AutomationProperties\.Name=""\{{h:L Key=Mail_{pane}\}}""", page);
+        // Listed in Settings' shortcut list.
+        var shortcuts = Source("Helpers", "Shortcuts.cs");
+        Assert.Contains(@"S(Strings.Shortcuts_NextPane, [""F6""])", shortcuts);
+        Assert.Contains(@"S(Strings.Shortcuts_PreviousPane, [""Shift"", ""F6""])", shortcuts);
+    }
+
+    [Fact]
+    public void The_apps_own_animations_follow_windows_animation_effects()
+    {
+        Assert.Contains("if (ViewModel.ShowListSkeleton && Ui.AnimationsEnabled) pulse.Begin();", Source("Views", "MailPage.xaml.cs"));
+        Assert.Contains("_view.OpacityTransition = Ui.AnimationsEnabled ?", Source("Helpers", "HtmlViewer.cs"));
+    }
+
+    [Fact]
+    public void High_contrast_themes_get_system_colors_for_search_marks_and_caption_buttons()
+    {
+        var marks = Source("Helpers", "SearchMarks.cs");
+        Assert.Contains(@"Palette.SystemColor(""SystemColorHighlightColor"")", marks);
+        Assert.Contains(@"Palette.SystemColor(""SystemColorHighlightTextColor"")", marks);
+
+        var ui = Source("Helpers", "Ui.cs");
+        var caption = ui[ui.IndexOf("public static void ApplyCaptionTheme", StringComparison.Ordinal)..];
+        Assert.StartsWith("if (Palette.IsHighContrast)", caption[caption.IndexOf("var bar = window.AppWindow.TitleBar;", StringComparison.Ordinal)..]
+            .Split('\n', 2)[1].TrimStart());
+        Assert.Contains("Palette.HighContrastChanged += OnHighContrastChanged;", ui);
+        // Both windows follow it, not only the theme.
+        Assert.Contains("WindowHelper.FollowCaptionTheme(this, themed);", Source("MainWindow.xaml.cs"));
+        Assert.Contains("WindowHelper.FollowCaptionTheme(this, _view);", Source("Views", "ComposeWindow.cs"));
+    }
+
+    public static TheoryData<string, int, int> AppIcons()
+    {
+        var icons = new TheoryData<string, int, int>();
+        foreach (var size in new[] { 16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256 })
+            foreach (var alt in new[] { "", "_altform-unplated", "_altform-lightunplated" })
+                icons.Add($"Square44x44Logo.targetsize-{size}{alt}.png", size, size);
+        foreach (var (scale, k) in new[] { (100, 1.0), (125, 1.25), (150, 1.5), (200, 2.0), (400, 4.0) })
+        {
+            int R(int n) => (int)Math.Round(n * k, MidpointRounding.AwayFromZero);
+            icons.Add($"Square44x44Logo.scale-{scale}.png", R(44), R(44));
+            icons.Add($"Square150x150Logo.scale-{scale}.png", R(150), R(150));
+            icons.Add($"Wide310x150Logo.scale-{scale}.png", R(310), R(150));
+            icons.Add($"StoreLogo.scale-{scale}.png", R(50), R(50));
+            icons.Add($"SplashScreen.scale-{scale}.png", R(620), R(300));
+        }
+        return icons;
+    }
+
+    [Theory]
+    [MemberData(nameof(AppIcons))]
+    public void Every_app_icon_size_windows_asks_for_is_there(string file, int width, int height)
+    {
+        var path = Path.Combine(AppFolder, "Assets", file);
+        Assert.True(File.Exists(path), $"{file} is missing");
+        // A PNG's size is in its header chunk: width and height as big-endian ints from byte 16.
+        var header = new byte[24];
+        using (var stream = File.OpenRead(path)) stream.ReadExactly(header);
+        Assert.Equal((width, height), (System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(header.AsSpan(16)),
+            System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(header.AsSpan(20))));
+    }
+}

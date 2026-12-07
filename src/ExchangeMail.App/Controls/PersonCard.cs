@@ -290,7 +290,7 @@ public sealed partial class PersonCard : UserControl
     /// <summary>Copies the address; for two seconds the icon turns into a check mark and the tooltip says it was copied.</summary>
     private static Button CopyButton(string email)
     {
-        var icon = new FontIcon { Glyph = CopyFeedback.CopyGlyph, FontSize = 13 * Ui.TextScale };
+        var icon = new FontIcon { Glyph = CopyFeedback.CopyGlyph, FontSize = 16 * Ui.TextScale };
         var button = new Button
         {
             Content = icon,

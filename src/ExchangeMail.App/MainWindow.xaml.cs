@@ -36,8 +36,7 @@ public sealed partial class MainWindow : Window
         AppWindow.SetIcon(IconPath);
         WindowHelper.Resize(this, 1440, 900);
         ApplyTheme(App.Preferences.Theme);
-        // "Use Windows setting" follows Windows while running; keep the caption buttons in step.
-        if (Content is FrameworkElement themed) themed.ActualThemeChanged += (sender, _) => WindowHelper.ApplyCaptionTheme(this, sender.ActualTheme);
+        if (Content is FrameworkElement themed) WindowHelper.FollowCaptionTheme(this, themed);
         // Plain text (no style) inherits the interface font and size from the frame.
         if (App.InterfaceFontFamily is { } font) RootFrame.FontFamily = font;
         if (Ui.TextScale != 1) RootFrame.FontSize = 14 * Ui.TextScale;
@@ -59,6 +58,9 @@ public sealed partial class MainWindow : Window
             System.Diagnostics.Debug.WriteLine("Could not create the tray icon: " + ex);
         }
 
+        // As Windows' own title bars: icon and title fade while another window is active, as the caption buttons do
+        // (their inactive color is half opacity too, see WindowHelper.ApplyCaptionTheme).
+        Activated += (_, e) => TitleContent.Opacity = e.WindowActivationState == WindowActivationState.Deactivated ? 0.5 : 1;
         AppWindow.Closing += OnClosing;
         Closed += (_, _) => _tray?.Dispose();
 

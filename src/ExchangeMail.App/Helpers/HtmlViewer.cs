@@ -148,8 +148,6 @@ public sealed class HtmlViewer
     /// <summary>The longest a new body stays hidden while it is drawn; then it shows however far it got.</summary>
     private static readonly TimeSpan MaxHidden = TimeSpan.FromMilliseconds(400);
 
-    private static readonly Windows.UI.ViewManagement.UISettings SystemSettings = new();
-
     private int _newShown;
 
     /// <summary>
@@ -169,7 +167,7 @@ public sealed class HtmlViewer
         Show(html);
         await Task.WhenAny(_loaded.Task, Task.Delay(MaxHidden));
         if (version != _newShown) return; // another message came meanwhile; it shows itself
-        _view.OpacityTransition = SystemSettings.AnimationsEnabled ? new ScalarTransition { Duration = FadeIn } : null;
+        _view.OpacityTransition = Ui.AnimationsEnabled ? new ScalarTransition { Duration = FadeIn } : null;
         _view.Opacity = 1;
     }
 
