@@ -211,12 +211,6 @@
   <data name="Calendar_Day" xml:space="preserve">
     <value>Day</value>
   </data>
-  <data name="Calendar_DeleteEventQuestion" xml:space="preserve">
-    <value>This event will be deleted from your calendar. Continue?</value>
-  </data>
-  <data name="Calendar_DeleteEventTitle" xml:space="preserve">
-    <value>Delete event</value>
-  </data>
   <data name="Calendar_DeleteOrCancel" xml:space="preserve">
     <value>Delete / cancel</value>
   </data>
@@ -370,9 +364,6 @@
   <data name="Common_LoadMore" xml:space="preserve">
     <value>Load more</value>
   </data>
-  <data name="Common_No" xml:space="preserve">
-    <value>No</value>
-  </data>
   <data name="Common_NoSubject" xml:space="preserve">
     <value>(No subject)</value>
   </data>
@@ -414,9 +405,6 @@
   </data>
   <data name="Common_Time" xml:space="preserve">
     <value>Time</value>
-  </data>
-  <data name="Common_Yes" xml:space="preserve">
-    <value>Yes</value>
   </data>
   <data name="Compose_AddOriginalAttachments" xml:space="preserve">
     <value>Add the original's attachments ({0})</value>
@@ -549,12 +537,6 @@
   </data>
   <data name="Contacts_DeleteFailed" xml:space="preserve">
     <value>Could not delete the contact: {0}</value>
-  </data>
-  <data name="Contacts_DeleteQuestion" xml:space="preserve">
-    <value>{0} will be deleted from your contacts. Continue?</value>
-  </data>
-  <data name="Contacts_DeleteTitle" xml:space="preserve">
-    <value>Delete contact</value>
   </data>
   <data name="Contacts_Department" xml:space="preserve">
     <value>Department</value>
@@ -2145,6 +2127,21 @@
   </data>
   <data name="Mail_ReadingPane" xml:space="preserve">
     <value>Reading pane</value>
+  </data>
+  <data name="Contacts_ListPane" xml:space="preserve">
+    <value>Contacts</value>
+  </data>
+  <data name="Contacts_DetailPane" xml:space="preserve">
+    <value>Contact details</value>
+  </data>
+  <data name="Calendar_MonthPane" xml:space="preserve">
+    <value>Month calendar</value>
+  </data>
+  <data name="Calendar_AgendaPane" xml:space="preserve">
+    <value>Events</value>
+  </data>
+  <data name="Calendar_DetailPane" xml:space="preserve">
+    <value>Event details</value>
   </data>
   <data name="Shortcuts_NextPane" xml:space="preserve">
     <value>Next pane</value>

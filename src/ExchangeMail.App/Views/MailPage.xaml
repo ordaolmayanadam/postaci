@@ -27,9 +27,8 @@
         </Style>
     </Page.Resources>
 
-    <!--  Shortcuts without a button of their own (the others sit on their toolbar buttons).  -->
+    <!--  Shortcuts without a button of their own (the others sit on their toolbar buttons; Ctrl+Z on the Undo bar).  -->
     <Page.KeyboardAccelerators>
-        <KeyboardAccelerator Key="Z" Modifiers="Control" Invoked="OnUndoAccelerator" />
         <KeyboardAccelerator Key="I" Modifiers="Control,Shift" Invoked="OnGoToInboxAccelerator" />
         <KeyboardAccelerator Key="Escape" Invoked="OnEscapeAccelerator" />
         <!--  F5 reloads the folders and the list from scratch; the button for new mail is Send/Receive (F9).  -->
@@ -565,11 +564,8 @@
                                         CenterPoint="5,5,0"
                                         Glyph="&#xE76C;"
                                         FontSize="10"
-                                        Rotation="{x:Bind h:Ui.ChevronAngle(IsExpanded), Mode=OneWay}">
-                                        <FontIcon.RotationTransition>
-                                            <ScalarTransition Duration="0:0:0.12" />
-                                        </FontIcon.RotationTransition>
-                                    </FontIcon>
+                                        Rotation="{x:Bind h:Ui.ChevronAngle(IsExpanded), Mode=OneWay}"
+                                        RotationTransition="{x:Bind h:Ui.ChevronTurn()}" />
                                 </Button>
                             </Grid>
                             <!--  The photo, and whether it shows at all, are set in OnMessageContainerContentChanging.  -->
@@ -725,29 +721,7 @@
 
             <StackPanel Grid.Row="3">
                 <!--  After a move or delete, for a few seconds: what was done, and Undo (also Ctrl+Z).  -->
-                <Grid
-                    Margin="12,8,12,0"
-                    Padding="12,6,6,6"
-                    Background="{ThemeResource LayerOnAcrylicFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    ColumnSpacing="10"
-                    CornerRadius="8"
-                    Visibility="{x:Bind ViewModel.HasUndo, Mode=OneWay}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <FontIcon VerticalAlignment="Center" Glyph="&#xE73E;" FontSize="14" Foreground="{ThemeResource SystemFillColorSuccessBrush}" />
-                    <TextBlock
-                        Grid.Column="1"
-                        VerticalAlignment="Center"
-                        Text="{x:Bind ViewModel.UndoText, Mode=OneWay}"
-                        TextTrimming="CharacterEllipsis"
-                        AutomationProperties.LiveSetting="Polite" />
-                    <Button Grid.Column="2" Content="{h:L Key=Mail_Undo}" Command="{x:Bind ViewModel.UndoCommand}" />
-                </Grid>
+                <controls:UndoBar Margin="12,8,12,0" Offer="{x:Bind ViewModel.Undo}" />
                 <!--
                     The count, set off from the list by a thin line, as on the calendar and contacts pages. Not while
                     searching: the title has the number of results then, and an empty strip would be left.

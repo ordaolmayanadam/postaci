@@ -6,6 +6,7 @@ using Microsoft.UI;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.Graphics;
 using Windows.System;
@@ -36,6 +37,24 @@ public static class Ui
     }
 
     /// <summary>
+    /// F6 (Shift+F6 back), Windows' key for moving between panes, on every page with more than one: focus goes to the
+    /// next of <paramref name="panes"/>, at its target (a list takes focus on its selected row), skipping one with
+    /// nothing to focus (a pane that is hidden or empty). From outside them it starts at either end.
+    /// </summary>
+    public static async void FocusNextPane(XamlRoot root, KeyboardAccelerator sender, params (FrameworkElement Pane, Func<DependencyObject?> Target)[] panes)
+    {
+        var focused = FocusManager.GetFocusedElement(root) as DependencyObject;
+        var step = sender.Modifiers.HasFlag(VirtualKeyModifiers.Shift) ? -1 : 1;
+        var index = Array.FindIndex(panes, p => IsWithin(focused, p.Pane));
+        if (index < 0) index = step > 0 ? -1 : panes.Length;
+        for (var tried = 0; tried < panes.Length; tried++)
+        {
+            index = (index + step + panes.Length) % panes.Length;
+            if (panes[index].Target() is { } target && (await FocusManager.TryFocusAsync(target, FocusState.Keyboard)).Succeeded) return;
+        }
+    }
+
+    /// <summary>
     /// The opacity of a text in its own color inside a control that is disabled (unless <paramref name="enabled"/>): the
     /// control fades its own texts, not these, so they are faded to about as faint.
     /// </summary>
@@ -58,6 +77,9 @@ public static class Ui
 
     /// <summary>A conversation's chevron: pointing right while closed, turned down while open.</summary>
     public static float ChevronAngle(bool open) => open ? 90 : 0;
+
+    /// <summary>The chevron's turn (a new one for each row); none without Windows' animation effects.</summary>
+    public static ScalarTransition? ChevronTurn() => AnimationsEnabled ? new ScalarTransition { Duration = TimeSpan.FromMilliseconds(120) } : null;
 
     /// <summary>
     /// A style from App.xaml. Code-built or code-switched elements get their theme brushes this way: ThemeResource in
@@ -140,17 +162,18 @@ public static class Ui
 public static class Dialogs
 {
     /// <summary>
-    /// Asks a yes/no question; with <paramref name="confirm"/>, its buttons are that action ("Empty") and Cancel.
-    /// The default button (Enter) is the one that changes nothing.
+    /// Asks to confirm an action. As Windows' dialogs do, the buttons say what they do: the action
+    /// (<paramref name="confirm"/>: "Delete permanently", "Empty") and Cancel, never Yes / No. The default button
+    /// (Enter) is the one that changes nothing.
     /// </summary>
-    public static async Task<bool> ConfirmAsync(XamlRoot root, string title, string message, string? confirm = null)
+    public static async Task<bool> ConfirmAsync(XamlRoot root, string title, string message, string confirm)
     {
         var dialog = new ContentDialog
         {
             Title = title,
             Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },
-            PrimaryButtonText = confirm ?? Strings.Common_Yes,
-            CloseButtonText = confirm is null ? Strings.Common_No : Strings.Common_Cancel,
+            PrimaryButtonText = confirm,
+            CloseButtonText = Strings.Common_Cancel,
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = root,
             RequestedTheme = (root.Content as FrameworkElement)?.ActualTheme ?? ElementTheme.Default,

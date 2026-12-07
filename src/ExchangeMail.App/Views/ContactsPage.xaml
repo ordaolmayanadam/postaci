@@ -7,12 +7,19 @@
     xmlns:controls="using:ExchangeMail.App.Controls"
     xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
     xmlns:vm="using:ExchangeMail.ViewModels"
+    KeyboardAcceleratorPlacementMode="Hidden"
     NavigationCacheMode="Required">
 
     <Page.Resources>
         <!--  The list's groups: your contacts under their first letters; search results in one group without a heading.  -->
         <CollectionViewSource x:Name="GroupSource" IsSourceGrouped="True" Source="{x:Bind ViewModel.Groups, Mode=OneWay}" />
     </Page.Resources>
+
+    <!--  F6 and Shift+F6: the list and the contact in turn, as on the mail page.  -->
+    <Page.KeyboardAccelerators>
+        <KeyboardAccelerator Key="F6" Invoked="OnPaneAccelerator" />
+        <KeyboardAccelerator Key="F6" Modifiers="Shift" Invoked="OnPaneAccelerator" />
+    </Page.KeyboardAccelerators>
 
     <Grid>
         <Grid.ColumnDefinitions>
@@ -24,7 +31,7 @@
             List. Like the folder pane and the month view, the first column sits on the navigation view's own content
             layer; a layer of its own drew a second card in the same corner.
         -->
-        <Grid>
+        <Grid x:Name="ListPane" AutomationProperties.Name="{h:L Key=Contacts_ListPane}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -179,23 +186,26 @@
                 </ListView.Footer>
             </ListView>
 
-            <!--  The count, set off from the list by a thin line, as on the mail and calendar pages.  -->
-            <Border
-                Grid.Row="3"
-                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-                BorderThickness="0,1,0,0">
-                <TextBlock
-                    Margin="16,8"
-                    Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
-                    Style="{StaticResource CaptionTextBlockStyle}"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    TextWrapping="Wrap" />
-            </Border>
+            <StackPanel Grid.Row="3">
+                <!--  After a delete, for a few seconds: what was deleted, and Undo (also Ctrl+Z), as in the message list.  -->
+                <controls:UndoBar Margin="12,8,12,0" Offer="{x:Bind ViewModel.Undo, Mode=OneWay}" />
+                <!--  The count, set off from the list by a thin line, as on the mail and calendar pages.  -->
+                <Border BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+                    <TextBlock
+                        Margin="16,8"
+                        Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        TextWrapping="Wrap" />
+                </Border>
+            </StackPanel>
         </Grid>
 
         <!--  Details: actions in a command bar, as in the mail and calendar reading panes.  -->
         <Grid
+            x:Name="DetailPane"
             Grid.Column="1"
+            AutomationProperties.Name="{h:L Key=Contacts_DetailPane}"
             Background="{ThemeResource LayerFillColorDefaultBrush}"
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
             BorderThickness="1,1,0,0"

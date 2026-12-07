@@ -119,9 +119,6 @@ public sealed partial class ContactsViewModel : ObservableObject
         ? Strings.Contacts_DirectoryHint
         : Strings.Contacts_NoneFound;
 
-    /// <summary>Asks the user a yes/no question; supplied by the view.</summary>
-    public Func<string, string, Task<bool>>? ConfirmAsync { get; set; }
-
     public event EventHandler<ComposeViewModel>? ComposeRequested;
 
     /// <summary>"Send file" for the selected person: the view picks the files and opens a new message.</summary>
@@ -311,17 +308,37 @@ public sealed partial class ContactsViewModel : ObservableObject
     private async Task DeleteAsync()
     {
         if (Selected is not { Contact.ItemId: { } id } contact) return;
-        if (ConfirmAsync is not null && !await ConfirmAsync(Strings.Contacts_DeleteTitle, Loc.Format(Strings.Contacts_DeleteQuestion, contact.DisplayName)))
-            return;
+        // No question: to Deleted Items, with Undo offered (a move gives the contact the id Undo moves back).
         try
         {
-            await _session.Client.DeleteItemsAsync([id]);
+            var moved = await _session.Client.MoveItemsToAsync([id], "deleteditems");
             Contacts.Remove(contact);
             Selected = null;
+            if (moved.FirstOrDefault() is { } deleted)
+                Undo.Offer(Loc.Format(Strings.Mail_UndoDeleted, contact.DisplayName), () => RestoreAsync(deleted));
         }
         catch (EwsException ex)
         {
             ErrorMessage = Loc.Format(Strings.Contacts_DeleteFailed, ex.Message);
+        }
+    }
+
+    /// <summary>"Undo" after a delete.</summary>
+    public UndoOffer Undo { get; } = new();
+
+    /// <summary>Moves a deleted contact back to Contacts and shows it selected again.</summary>
+    private async Task RestoreAsync(EwsItemId deleted)
+    {
+        try
+        {
+            var back = (await _session.Client.MoveItemsToAsync([deleted], "contacts")).FirstOrDefault();
+            if (IsDirectory) return;
+            await LoadAsync(reset: true);
+            if (back is not null && Contacts.FirstOrDefault(c => c.Contact.ItemId?.Id == back.Id) is { } restored) Selected = restored;
+        }
+        catch (EwsException ex)
+        {
+            ErrorMessage = ex.Message; // as the mail list's Undo
         }
     }
 

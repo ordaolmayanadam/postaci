@@ -152,15 +152,15 @@ public class SearchAndMoveTests
 
         Assert.Equal(inboxCount - 1, vm.Messages.Count);
         Assert.Equal("invoices", mailbox.Messages.Single(m => m.Subject == "October expense report").FolderId);
-        Assert.Equal("“October expense report”, Invoices klasörüne taşındı", vm.UndoText);
+        Assert.Equal("“October expense report”, Invoices klasörüne taşındı", vm.Undo.Text);
         Assert.Equal(["invoices"], preferences.RecentMoveFolders);
 
-        await vm.UndoCommand.ExecuteAsync(null);
+        await vm.Undo.UndoCommand.ExecuteAsync(null);
 
         Assert.Equal("inbox", mailbox.Messages.Single(m => m.Subject == "October expense report").FolderId);
         Assert.Equal(inboxCount, vm.Messages.Count);
         Assert.Equal("October expense report", vm.SelectedMessage?.Subject);
-        Assert.False(vm.HasUndo);
+        Assert.False(vm.Undo.IsOpen);
     }
 
     [Fact]
@@ -174,10 +174,10 @@ public class SearchAndMoveTests
         await vm.DeleteCommand.ExecuteAsync(null);
 
         Assert.All(ids, id => Assert.Equal("deleteditems", mailbox.Messages.Single(m => m.Id == id).FolderId));
-        Assert.Equal("2 ileti silindi", vm.UndoText);
+        Assert.Equal("2 ileti silindi", vm.Undo.Text);
         Assert.Empty(preferences.RecentMoveFolders); // Deleted Items is not offered by Move
 
-        await vm.UndoCommand.ExecuteAsync(null);
+        await vm.Undo.UndoCommand.ExecuteAsync(null);
         Assert.All(ids, id => Assert.Equal("inbox", mailbox.Messages.Single(m => m.Id == id).FolderId));
     }
 

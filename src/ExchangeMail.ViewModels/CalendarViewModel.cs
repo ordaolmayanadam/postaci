@@ -94,8 +94,8 @@ public sealed partial class CalendarViewModel : ObservableObject
         }
     }
 
-    /// <summary>Asks the user a yes/no question; supplied by the view.</summary>
-    public Func<string, string, Task<bool>>? ConfirmAsync { get; set; }
+    /// <summary>Asks the user to confirm (title, question, the action's button); supplied by the view.</summary>
+    public Func<string, string, string, Task<bool>>? ConfirmAsync { get; set; }
 
     /// <summary>Asks whether a change applies to one occurrence or the whole series (null: cancelled); supplied by the view.</summary>
     public Func<string, string, Task<RecurrenceScope?>>? AskScopeAsync { get; set; }
@@ -452,7 +452,7 @@ public sealed partial class CalendarViewModel : ObservableObject
 
         if (e.IsMeeting && ConfirmAsync is not null
             && !await ConfirmAsync(Strings.Calendar_MoveMeetingTitle,
-                Loc.Format(Strings.Calendar_MoveMeetingQuestion, start.LocalDateTime.ToString("g", CultureInfo.CurrentCulture))))
+                Loc.Format(Strings.Calendar_MoveMeetingQuestion, start.LocalDateTime.ToString("g", CultureInfo.CurrentCulture)), Strings.Appointment_SendUpdate))
         {
             EventsReloaded?.Invoke(this, EventArgs.Empty); // put the dragged block back
             return;
@@ -482,7 +482,7 @@ public sealed partial class CalendarViewModel : ObservableObject
 
         if (e.IsMeeting && ConfirmAsync is not null
             && !await ConfirmAsync(Strings.Calendar_ResizeMeetingTitle,
-                Loc.Format(Strings.Calendar_ResizeMeetingQuestion, end.LocalDateTime.ToString("t", CultureInfo.CurrentCulture))))
+                Loc.Format(Strings.Calendar_ResizeMeetingQuestion, end.LocalDateTime.ToString("t", CultureInfo.CurrentCulture)), Strings.Appointment_SendUpdate))
         {
             EventsReloaded?.Invoke(this, EventArgs.Empty); // put the resized block back
             return;
@@ -529,6 +529,9 @@ public sealed partial class CalendarViewModel : ObservableObject
     {
         if (Detail is not { } detail) return;
         var cancelMeeting = detail.IsOrganizer && detail.Event.IsMeeting && !detail.Event.IsCancelled;
+        // An own event or a meeting you attend goes without a question, with Undo; cancelling a meeting tells the
+        // attendees, and a recurring event is asked about (this occurrence or the series), so neither can be undone.
+        var undoable = !cancelMeeting && !detail.Event.IsRecurring;
         var scope = RecurrenceScope.Occurrence;
         if (detail.Event.IsRecurring && AskScopeAsync is not null)
         {
@@ -539,17 +542,24 @@ public sealed partial class CalendarViewModel : ObservableObject
             if (chosen is not { } s) return;
             scope = s;
         }
-        else
+        else if (cancelMeeting && ConfirmAsync is not null
+            && !await ConfirmAsync(Strings.Calendar_CancelMeetingTitle, Strings.Calendar_CancelMeetingQuestion, Strings.Calendar_CancelMeetingTitle))
         {
-            var question = cancelMeeting
-                ? Strings.Calendar_CancelMeetingQuestion
-                : Strings.Calendar_DeleteEventQuestion;
-            if (ConfirmAsync is not null && !await ConfirmAsync(cancelMeeting ? Strings.Calendar_CancelMeetingTitle : Strings.Calendar_DeleteEventTitle, question))
-                return;
+            return;
         }
 
         try
         {
+            if (undoable)
+            {
+                // To Deleted Items as a move: the move gives the event the id Undo moves back.
+                var moved = await _session.Client.MoveItemsToAsync([detail.Event.ItemId], "deleteditems");
+                SelectedEvent = null;
+                await LoadAsync();
+                if (moved.FirstOrDefault() is { } deleted)
+                    Undo.Offer(Loc.Format(Strings.Mail_UndoDeleted, detail.Event.Subject), () => RestoreAsync(deleted));
+                return;
+            }
             var id = scope == RecurrenceScope.Series
                 ? (await _session.Client.GetRecurringMasterAsync(detail.Event.ItemId)).Event.ItemId
                 : detail.Event.ItemId;
@@ -561,6 +571,23 @@ public sealed partial class CalendarViewModel : ObservableObject
         {
             ErrorMessage = Loc.Format(Strings.Common_DeleteFailed, ex.Message);
         }
+    }
+
+    /// <summary>"Undo" after a delete.</summary>
+    public UndoOffer Undo { get; } = new();
+
+    /// <summary>Moves a deleted event back to the calendar.</summary>
+    private async Task RestoreAsync(EwsItemId deleted)
+    {
+        try
+        {
+            await _session.Client.MoveItemsToAsync([deleted], "calendar");
+        }
+        catch (EwsException ex)
+        {
+            ErrorMessage = ex.Message; // as the mail list's Undo
+        }
+        await LoadAsync();
     }
 
     private bool CanRespond(string? response) => Detail?.CanRespond == true;

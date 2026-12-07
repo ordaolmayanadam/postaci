@@ -4,6 +4,7 @@ using ExchangeMail.App.Helpers;
 using ExchangeMail.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
 
 namespace ExchangeMail.App.Views;
@@ -50,7 +51,7 @@ public sealed partial class CalendarPage : Page
         if (e.Parameter is not CalendarViewModel vm || vm == ViewModel) return;
 
         ViewModel = vm;
-        ViewModel.ConfirmAsync = (title, message) => Dialogs.ConfirmAsync(XamlRoot, title, message);
+        ViewModel.ConfirmAsync = (title, message, confirm) => Dialogs.ConfirmAsync(XamlRoot, title, message, confirm);
         ViewModel.AskScopeAsync = (title, message) => Dialogs.AskScopeAsync(XamlRoot, title, message);
         ViewModel.IsBusy = () => WeekGrid.IsInteracting;
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
@@ -208,4 +209,19 @@ public sealed partial class CalendarPage : Page
     }
 
     private void OnErrorClosed(InfoBar sender, object args) => ViewModel.ErrorMessage = null;
+
+    /// <summary>
+    /// F6 (Shift+F6 back): the month, the events (the agenda's selected one, or the week's first) and the open
+    /// event's details in turn; the details are skipped while none is open.
+    /// </summary>
+    private void OnPaneAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        Ui.FocusNextPane(XamlRoot, sender,
+            (MonthPane, () => MonthView),
+            (AgendaPane, () => (ViewModel.IsListMode && AgendaList.Items.Count > 0 ? AgendaList : null)
+                ?? (ViewModel.IsGridMode ? FocusManager.FindFirstFocusableElement(WeekGrid) : null)
+                ?? FocusManager.FindFirstFocusableElement(AgendaPane)),
+            (DetailPane, () => FocusManager.FindFirstFocusableElement(DetailPane)));
+    }
 }

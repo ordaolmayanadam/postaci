@@ -241,7 +241,7 @@ public sealed partial class ComposeView : UserControl
 
     private void OnErrorClosed(InfoBar sender, object args) => ViewModel.ErrorMessage = null;
 
-    private Task<bool> ConfirmAsync(string title, string message) => Dialogs.ConfirmAsync(Root.XamlRoot, title, message);
+    private Task<bool> ConfirmAsync(string title, string message, string confirm) => Dialogs.ConfirmAsync(Root.XamlRoot, title, message, confirm);
 
     /// <summary>
     /// To, Cc and Bcc as pills over the message's recipient text: filled once from it (a reply's or draft's recipients),
@@ -277,7 +277,7 @@ public sealed partial class ComposeView : UserControl
         return new Controls.PersonCard(card, Root.ActualTheme, compose: null);
     }
 
-    /// <summary>"Did you forget the attachment?" Escape (no button) keeps the message open.</summary>
+    /// <summary>"Did you forget the attachment?" Add attachment (the default), Send anyway, or Cancel (also Escape), which keeps the message open.</summary>
     private async Task<AttachmentChoice> AskAttachmentAsync(string word)
     {
         var dialog = new ContentDialog
@@ -286,6 +286,7 @@ public sealed partial class ComposeView : UserControl
             Content = new TextBlock { Text = Loc.Format(Strings.Compose_AttachmentReminderText, word), TextWrapping = TextWrapping.Wrap },
             PrimaryButtonText = Strings.Compose_AddAttachment,
             SecondaryButtonText = Strings.Compose_SendAnyway,
+            CloseButtonText = Strings.Common_Cancel,
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = Root.XamlRoot,
             RequestedTheme = Root.ActualTheme,
