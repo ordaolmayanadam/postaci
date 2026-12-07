@@ -7,6 +7,8 @@ Sources and generator scripts. Outputs are copied to `src/ExchangeMail.App/Asset
 python3 make_svg.py          # postaci*.svg (büyük ve küçük boyut çizimleri, okunmamış rozetli sürüm)
                              # (large and small size drawings, variant with unread badge)
 node render.js               # Chromium (Playwright) ile 16–256 px PNG'ler / 16–256 px PNGs via Chromium (Playwright)
+node render_msix.js          # MSIX logoları: tüm targetsize-* ve scale-* boyutları (Playwright)
+                             # MSIX logos: every targetsize-* and scale-* size (Playwright)
 python3 make_ico.py          # Postaci.ico, Postaci-unread.ico (≤128 px BMP, 256 px PNG)
 pwsh ./make_tray.ps1         # Tray-dark*.ico, Tray-light*.ico: tek renkli tepsi simgeleri, koyu ve açık görev çubuğu için
                              # (Ayarlar › Uygulama'da açılır; varsayılan tepside Postaci.ico)

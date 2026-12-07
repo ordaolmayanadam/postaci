@@ -67,7 +67,7 @@ public sealed partial class AvailabilityView : UserControl
 
         // The proposed time's start and end, over the band.
         _grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        _bandLabel.FontSize = 11 * Ui.TextScale;
+        _bandLabel.FontSize = 12 * Ui.TextScale;
         Place(_bandLabelRow, 0, 1);
 
         // Hour labels.
@@ -76,7 +76,7 @@ public sealed partial class AvailabilityView : UserControl
         var labelItems = new List<(TextBlock Label, double Fraction)>();
         for (var h = FirstHour; h <= LastHour; h += 2)
         {
-            var label = new TextBlock { Text = $"{h:00}", FontSize = 11 * Ui.TextScale, Opacity = 0.7 };
+            var label = new TextBlock { Text = $"{h:00}", FontSize = 12 * Ui.TextScale, Opacity = 0.7 };
             labels.Children.Add(label);
             labelItems.Add((label, (double)(h - FirstHour) / (LastHour - FirstHour)));
         }
@@ -109,7 +109,7 @@ public sealed partial class AvailabilityView : UserControl
             swatch.Children.Add(new Rectangle { Fill = Palette.StatusBrush(StatusKinds.Of(status), this, TintAlpha) });
             swatch.Children.Add(new Rectangle { Width = 2, HorizontalAlignment = HorizontalAlignment.Left, Fill = Palette.StatusBrush(StatusKinds.Of(status), this) });
             item.Children.Add(swatch);
-            item.Children.Add(new TextBlock { Text = StatusText(status), FontSize = 11 * Ui.TextScale });
+            item.Children.Add(new TextBlock { Text = StatusText(status), FontSize = 12 * Ui.TextScale });
             legend.Children.Add(item);
         }
         Place(legend, row, 1);
@@ -186,7 +186,7 @@ public sealed partial class AvailabilityView : UserControl
             placed.Add((line, f, f, false));
         }
         if (person.Error is not null)
-            track.Children.Add(new TextBlock { Text = Strings.Availability_NoInfo, FontSize = 11 * Ui.TextScale, Opacity = 0.7, Margin = new Thickness(6, 3, 0, 0) });
+            track.Children.Add(new TextBlock { Text = Strings.Availability_NoInfo, FontSize = 12 * Ui.TextScale, Opacity = 0.7, Margin = new Thickness(6, 3, 0, 0) });
 
         foreach (var busy in person.Busy)
         {

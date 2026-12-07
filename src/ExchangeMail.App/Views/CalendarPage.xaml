@@ -444,12 +444,12 @@
                             Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                             BorderThickness="1"
-                            CornerRadius="6">
+                            CornerRadius="8">
                             <StackPanel>
-                                <Border Padding="0,2" Background="{ThemeResource AccentFillColorDefaultBrush}" CornerRadius="5,5,0,0">
+                                <Border Padding="0,2" Background="{ThemeResource AccentFillColorDefaultBrush}" CornerRadius="7,7,0,0">
                                     <TextBlock
                                         HorizontalAlignment="Center"
-                                        FontSize="10"
+                                        FontSize="12"
                                         FontWeight="SemiBold"
                                         Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
                                         Text="{x:Bind ViewModel.Detail.MonthText, Mode=OneWay, FallbackValue=''}" />
@@ -457,7 +457,7 @@
                                 <TextBlock
                                     Margin="0,0,0,3"
                                     HorizontalAlignment="Center"
-                                    FontSize="19"
+                                    FontSize="20"
                                     FontWeight="SemiBold"
                                     Text="{x:Bind ViewModel.Detail.DayText, Mode=OneWay, FallbackValue=''}" />
                             </StackPanel>

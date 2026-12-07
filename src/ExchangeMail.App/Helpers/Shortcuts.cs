@@ -44,6 +44,8 @@ public static class Shortcuts
             S(Strings.Shortcuts_LeaveSelectMode, ["Esc"]),
             S(Strings.Mail_SendReceive, ["F9"]),
             S(Strings.Common_Refresh, ["F5"]),
+            S(Strings.Shortcuts_NextPane, ["F6"]),
+            S(Strings.Shortcuts_PreviousPane, ["Shift", "F6"]),
         ]),
         new(Strings.Shortcuts_GroupCompose,
         [

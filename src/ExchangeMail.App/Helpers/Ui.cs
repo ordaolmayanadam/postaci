@@ -22,6 +22,19 @@ public static class Ui
 
     public static Visibility VisibleIfNot(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 
+    private static readonly Windows.UI.ViewManagement.UISettings SystemSettings = new();
+
+    /// <summary>Windows' "Animation effects" (Settings › Accessibility › Visual effects): off, the app's own animations stay still.</summary>
+    public static bool AnimationsEnabled => SystemSettings.AnimationsEnabled;
+
+    /// <summary>Whether <paramref name="element"/> is <paramref name="ancestor"/> or inside it in the visual tree.</summary>
+    public static bool IsWithin(DependencyObject? element, DependencyObject ancestor)
+    {
+        for (var e = element; e is not null; e = VisualTreeHelper.GetParent(e))
+            if (e == ancestor) return true;
+        return false;
+    }
+
     /// <summary>
     /// The opacity of a text in its own color inside a control that is disabled (unless <paramref name="enabled"/>): the
     /// control fades its own texts, not these, so they are faded to about as faint.
@@ -197,13 +210,20 @@ public static class WindowHelper
 
     /// <summary>
     /// Colors of the minimize/maximize/close buttons for <paramref name="theme"/>. With the content extended into the
-    /// title bar they otherwise follow the Windows theme, so they turn invisible when Postacı uses the other theme.
+    /// title bar they otherwise follow the Windows theme, so they turn invisible when Postacı uses the other theme. A
+    /// high contrast theme gets none of the app's colors: Windows draws the buttons in the theme's own.
     /// </summary>
     public static void ApplyCaptionTheme(Window window, ElementTheme theme)
     {
         try
         {
             var bar = window.AppWindow.TitleBar;
+            if (Palette.IsHighContrast)
+            {
+                bar.ButtonBackgroundColor = bar.ButtonInactiveBackgroundColor = bar.ButtonHoverBackgroundColor = bar.ButtonPressedBackgroundColor = null;
+                bar.ButtonForegroundColor = bar.ButtonInactiveForegroundColor = bar.ButtonHoverForegroundColor = bar.ButtonPressedForegroundColor = null;
+                return;
+            }
             var dark = theme == ElementTheme.Dark;
             byte fg = dark ? (byte)0xFF : (byte)0x00;
             bar.ButtonBackgroundColor = Microsoft.UI.Colors.Transparent;
@@ -219,6 +239,20 @@ public static class WindowHelper
         {
             ViewModels.Diagnostics.Log("Caption button colors", ex);
         }
+    }
+
+    /// <summary>
+    /// Keeps the caption buttons in step with <paramref name="themed"/>'s theme ("Use Windows setting" follows Windows
+    /// while running) and with high contrast turned on or off, until the window closes.
+    /// </summary>
+    public static void FollowCaptionTheme(Window window, FrameworkElement themed)
+    {
+        void Apply() => ApplyCaptionTheme(window, themed.ActualTheme);
+        void OnHighContrastChanged(object? sender, EventArgs e) => Apply();
+        Apply();
+        themed.ActualThemeChanged += (_, _) => Apply();
+        Palette.HighContrastChanged += OnHighContrastChanged;
+        window.Closed += (_, _) => Palette.HighContrastChanged -= OnHighContrastChanged;
     }
 
     /// <summary>Resizes a window using effective (DPI-independent) pixels.</summary>

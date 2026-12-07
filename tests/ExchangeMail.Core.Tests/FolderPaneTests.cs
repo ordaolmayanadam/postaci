@@ -37,8 +37,8 @@ public class FolderPaneTests
         var server = new FakeEwsServer().On("MarkAllItemsAsRead", Ok("MarkAllItemsAsRead")).On("EmptyFolder", Ok("EmptyFolder"));
         using var client = server.CreateClient();
 
-        await client.MarkAllReadAsync("F1");
-        await client.EmptyFolderAsync("F2");
+        await client.MarkAllReadAsync("F1", TestContext.Current.CancellationToken);
+        await client.EmptyFolderAsync("F2", TestContext.Current.CancellationToken);
 
         var mark = server.Request("MarkAllItemsAsRead");
         Assert.Equal("true", (string?)mark.Element(M + "ReadFlag"));

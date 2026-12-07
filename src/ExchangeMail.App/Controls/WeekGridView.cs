@@ -192,7 +192,7 @@ public sealed partial class WeekGridView : UserControl
         var canvas = new Canvas();
         for (var h = 1; h < 24; h++)
         {
-            var label = new TextBlock { Text = $"{h:00}:00", FontSize = 11 * Ui.TextScale, Opacity = 0.7 };
+            var label = new TextBlock { Text = $"{h:00}:00", FontSize = 12 * Ui.TextScale, Opacity = 0.7 };
             Canvas.SetLeft(label, 8);
             Canvas.SetTop(label, h * HourHeight - 8);
             canvas.Children.Add(label);
@@ -338,7 +338,7 @@ public sealed partial class WeekGridView : UserControl
             {
                 // The start only: the block's height shows the end, and a range was cut off in narrow columns.
                 Text = entry.HasLocation ? $"{entry.StartText} · {entry.Location}" : entry.StartText,
-                FontSize = 11 * Ui.TextScale,
+                FontSize = 12 * Ui.TextScale,
                 Opacity = 0.8,
                 TextTrimming = TextTrimming.CharacterEllipsis,
             });

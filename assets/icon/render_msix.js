@@ -13,14 +13,16 @@ const small = fs.readFileSync(path.join(__dirname, 'postaci-small.svg'), 'utf8')
 const jobs = [];
 for (const [q, s] of [['scale-100', 44], ['scale-125', 55], ['scale-150', 66], ['scale-200', 88], ['scale-400', 176]])
   jobs.push([`Square44x44Logo.${q}.png`, s, s, s]);
-for (const s of [16, 24, 32, 48, 256])
+// The target sizes Windows asks for (taskbar, Start, Explorer, Alt+Tab at each display scale).
+for (const s of [16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256])
   for (const alt of ['', '_altform-unplated', '_altform-lightunplated'])
     jobs.push([`Square44x44Logo.targetsize-${s}${alt}.png`, s, s, s]);
-for (const [q, k] of [['scale-100', 1], ['scale-200', 2]]) {
-  jobs.push([`Square150x150Logo.${q}.png`, 150 * k, 150 * k, 100 * k]);
-  jobs.push([`Wide310x150Logo.${q}.png`, 310 * k, 150 * k, 100 * k]);
-  jobs.push([`StoreLogo.${q}.png`, 50 * k, 50 * k, 50 * k]);
-  jobs.push([`SplashScreen.${q}.png`, 620 * k, 300 * k, 160 * k]);
+for (const [q, k] of [['scale-100', 1], ['scale-125', 1.25], ['scale-150', 1.5], ['scale-200', 2], ['scale-400', 4]]) {
+  const r = (n) => Math.round(n * k); // 62.5 → 63, as in Windows' own size table
+  jobs.push([`Square150x150Logo.${q}.png`, r(150), r(150), r(100)]);
+  jobs.push([`Wide310x150Logo.${q}.png`, r(310), r(150), r(100)]);
+  jobs.push([`StoreLogo.${q}.png`, r(50), r(50), r(50)]);
+  jobs.push([`SplashScreen.${q}.png`, r(620), r(300), r(160)]);
 }
 
 (async () => {

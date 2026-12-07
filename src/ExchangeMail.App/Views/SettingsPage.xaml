@@ -944,7 +944,7 @@
                             BorderThickness="0"
                             Click="OnCopyServer"
                             ToolTipService.ToolTip="{h:L Key=Person_CopyAddress}">
-                            <FontIcon x:Name="CopyServerIcon" FontSize="13" Glyph="&#xE8C8;" />
+                            <FontIcon x:Name="CopyServerIcon" FontSize="16" Glyph="&#xE8C8;" />
                         </Button>
                     </StackPanel>
                 </toolkit:SettingsCard>

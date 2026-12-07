@@ -2137,4 +2137,19 @@
   <data name="Contacts_Source" xml:space="preserve">
     <value>Kişi listesi</value>
   </data>
+  <data name="Mail_FolderPane" xml:space="preserve">
+    <value>Klasörler</value>
+  </data>
+  <data name="Mail_ListPane" xml:space="preserve">
+    <value>İleti listesi</value>
+  </data>
+  <data name="Mail_ReadingPane" xml:space="preserve">
+    <value>Okuma bölmesi</value>
+  </data>
+  <data name="Shortcuts_NextPane" xml:space="preserve">
+    <value>Sonraki bölme</value>
+  </data>
+  <data name="Shortcuts_PreviousPane" xml:space="preserve">
+    <value>Önceki bölme</value>
+  </data>
 </root>

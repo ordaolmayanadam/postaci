@@ -37,6 +37,9 @@
         <!--  Read and unread on their own: the toolbar's one button does whichever the selection needs.  -->
         <KeyboardAccelerator Key="Q" Modifiers="Control" Invoked="OnMarkReadAccelerator" />
         <KeyboardAccelerator Key="U" Modifiers="Control" Invoked="OnMarkUnreadAccelerator" />
+        <!--  F6 and Shift+F6: the folders, the list and the reading pane in turn (Windows' key for moving between panes).  -->
+        <KeyboardAccelerator Key="F6" Invoked="OnPaneAccelerator" />
+        <KeyboardAccelerator Key="F6" Modifiers="Shift" Invoked="OnPaneAccelerator" />
     </Page.KeyboardAccelerators>
 
     <Grid>
@@ -47,7 +50,7 @@
         </Grid.ColumnDefinitions>
 
         <!--  Folders. The top padding puts New mail level with the search box of the list next to it.  -->
-        <Grid Padding="8,8,8,8" RowSpacing="4">
+        <Grid x:Name="FolderPane" Padding="8,8,8,8" AutomationProperties.Name="{h:L Key=Mail_FolderPane}" RowSpacing="4">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -143,7 +146,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <FontIcon Glyph="{x:Bind Glyph}" FontSize="15" />
+                            <FontIcon Glyph="{x:Bind Glyph}" FontSize="16" />
                             <TextBlock
                                 Grid.Column="1"
                                 VerticalAlignment="Center"
@@ -196,7 +199,7 @@
                 AutomationProperties.Name="{h:L Key=Mail_Offline}"
                 Background="{ThemeResource SubtleFillColorSecondaryBrush}"
                 ColumnSpacing="10"
-                CornerRadius="6"
+                CornerRadius="8"
                 Visibility="{x:Bind ViewModel.IsOffline, Mode=OneWay}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -242,7 +245,9 @@
 
         <!--  Message list  -->
         <Grid
+            x:Name="ListPane"
             Grid.Column="1"
+            AutomationProperties.Name="{h:L Key=Mail_ListPane}"
             Background="{ThemeResource LayerFillColorDefaultBrush}"
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
             BorderThickness="1,1,0,0"
@@ -282,7 +287,7 @@
                     <TextBlock VerticalAlignment="Center" Style="{StaticResource SubtitleTextBlockStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap">
                         <Run Text="{x:Bind ViewModel.ListTitle, Mode=OneWay}" />
                         <Run
-                            FontSize="15"
+                            FontSize="14"
                             FontWeight="Normal"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             Text="{x:Bind ViewModel.ListTitleDetail, Mode=OneWay}" />
@@ -727,7 +732,7 @@
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                     BorderThickness="1"
                     ColumnSpacing="10"
-                    CornerRadius="6"
+                    CornerRadius="8"
                     Visibility="{x:Bind ViewModel.HasUndo, Mode=OneWay}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -759,7 +764,9 @@
 
         <!--  Reading pane  -->
         <Grid
+            x:Name="ReadingPane"
             Grid.Column="2"
+            AutomationProperties.Name="{h:L Key=Mail_ReadingPane}"
             Background="{ThemeResource LayerFillColorDefaultBrush}"
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
             BorderThickness="1,1,0,0">
@@ -1189,22 +1196,22 @@
                                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                                     BorderThickness="1"
-                                    CornerRadius="6">
+                                    CornerRadius="8">
                                     <StackPanel>
                                         <!--  A cancelled meeting's page is gray: the month on a neutral band, the day faded.  -->
                                         <Grid>
                                             <Border
                                                 Background="{ThemeResource AccentFillColorDefaultBrush}"
-                                                CornerRadius="5,5,0,0"
+                                                CornerRadius="7,7,0,0"
                                                 Visibility="{x:Bind h:Ui.VisibleIfNot(ViewModel.Invitation.IsCancellation), Mode=OneWay, FallbackValue=Visible}" />
                                             <Border
                                                 Background="{ThemeResource ControlStrongFillColorDefaultBrush}"
-                                                CornerRadius="5,5,0,0"
+                                                CornerRadius="7,7,0,0"
                                                 Visibility="{x:Bind ViewModel.Invitation.IsCancellation, Mode=OneWay, FallbackValue=Collapsed}" />
                                             <TextBlock
                                                 Margin="0,2"
                                                 HorizontalAlignment="Center"
-                                                FontSize="10"
+                                                FontSize="12"
                                                 FontWeight="SemiBold"
                                                 Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
                                                 Text="{x:Bind ViewModel.Invitation.MonthText, Mode=OneWay, FallbackValue=''}" />
@@ -1212,7 +1219,7 @@
                                         <TextBlock
                                             Margin="0,0,0,3"
                                             HorizontalAlignment="Center"
-                                            FontSize="19"
+                                            FontSize="20"
                                             FontWeight="SemiBold"
                                             Opacity="{x:Bind ViewModel.Invitation.DayOpacity, Mode=OneWay, FallbackValue=1}"
                                             Text="{x:Bind ViewModel.Invitation.DayText, Mode=OneWay, FallbackValue=''}" />
