@@ -671,6 +671,9 @@ public sealed class CalendarEntryViewModel(CalendarEvent e, DateTime day)
     /// </summary>
     public double ChipOpacity(DateTimeOffset now) => Event.IsCancelled ? 0.55 : Event.End <= now ? 0.65 : 1;
 
+    /// <summary><see cref="ChipOpacity"/> now: the week view's chips and the month view's agenda rows.</summary>
+    public double RestingOpacity => ChipOpacity(DateTimeOffset.Now);
+
     public string Location => Event.Location;
     public bool HasLocation => !string.IsNullOrWhiteSpace(Event.Location);
     public string ResponseText => CalendarFormat.Response(Event);

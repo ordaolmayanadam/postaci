@@ -165,6 +165,22 @@ public class DesignGuidelineTests
                     Assert.True(m.Groups["body"].Value.Contains("CloseButtonText", StringComparison.Ordinal), $"{name}: a dialog without Cancel");
     }
 
+    [Fact]
+    public void A_closed_undo_bar_leaves_no_gap_under_the_count_strips()
+    {
+        // Its visibility binding applies before the first layout, so the closed bar never reserves room under the strip.
+        Assert.Matches(@"InitializeComponent\(\);[\s\S]*?Bindings\.Initialize\(\);", Source("Controls", "UndoBar.xaml.cs"));
+        Assert.Contains(@"Visibility=""{x:Bind Offer.IsOpen, Mode=OneWay, FallbackValue=Collapsed}""", Source("Controls", "UndoBar.xaml"));
+    }
+
+    [Fact]
+    public void Ended_and_cancelled_events_fade_in_the_month_agenda_as_in_the_week_view()
+    {
+        Assert.Contains(@"<StackPanel Padding=""0,4"" Opacity=""{x:Bind h:Ui.FullInHighContrast(RestingOpacity)}"">", Source("Views", "CalendarPage.xaml"));
+        Assert.Contains("RestingOpacity(CalendarEntryViewModel entry) => Ui.FullInHighContrast(entry.RestingOpacity);", Source("Controls", "WeekGridView.cs"));
+        Assert.Contains("FullInHighContrast(double opacity) => Palette.IsHighContrast ? 1 : opacity;", Source("Helpers", "Ui.cs"));
+    }
+
     public static TheoryData<string, int, int> AppIcons()
     {
         var icons = new TheoryData<string, int, int>();

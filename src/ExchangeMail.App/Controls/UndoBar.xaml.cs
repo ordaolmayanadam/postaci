@@ -14,7 +14,13 @@ public sealed partial class UndoBar : UserControl
     public static readonly DependencyProperty OfferProperty =
         DependencyProperty.Register(nameof(Offer), typeof(UndoOffer), typeof(UndoBar), new PropertyMetadata(null));
 
-    public UndoBar() => InitializeComponent();
+    public UndoBar()
+    {
+        InitializeComponent();
+        // Its own bindings would otherwise first apply in Loading, during layout: until then the closed bar counted as
+        // visible and left a gap under the count strip it shares a panel with.
+        Bindings.Initialize();
+    }
 
     public UndoOffer? Offer
     {

@@ -263,7 +263,7 @@
                     </ListView.GroupStyle>
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="vm:CalendarEntryViewModel">
-                            <StackPanel Padding="0,4">
+                            <StackPanel Padding="0,4" Opacity="{x:Bind h:Ui.FullInHighContrast(RestingOpacity)}">
                                 <Grid ColumnSpacing="12">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="4" />
