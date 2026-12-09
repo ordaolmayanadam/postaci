@@ -181,6 +181,20 @@ public class DesignGuidelineTests
         Assert.Contains("FullInHighContrast(double opacity) => Palette.IsHighContrast ? 1 : opacity;", Source("Helpers", "Ui.cs"));
     }
 
+    [Fact]
+    public void The_month_view_names_weekdays_as_the_week_view_does_on_the_cards_own_background()
+    {
+        Assert.Contains(@"DayOfWeekFormat=""{}{dayofweek.abbreviated}""", Source("Views", "CalendarPage.xaml"));
+        // The translucent dark background laid over itself made the weekday row a darker band.
+        Assert.Contains(@"<Grid x:Name=""WeekDayNames"" Background=""Transparent""", Source("Views", "MonthViewStyle.xaml"));
+    }
+
+    [Fact]
+    public void The_all_day_label_fits_on_one_line_in_the_time_column()
+    {
+        Assert.Contains("private const double TimeColumnWidth = 60;", Source("Controls", "WeekGridView.cs"));
+    }
+
     public static TheoryData<string, int, int> AppIcons()
     {
         var icons = new TheoryData<string, int, int>();

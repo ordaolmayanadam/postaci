@@ -88,12 +88,14 @@
             <!--
                 The month fills the column (the sidebar's minimum width keeps seven day cells). Lightweight styling:
                 weekday names drop the template's 12 px side padding, which made "Pzt"/"Mon" wrap in narrow columns,
-                and day cells may be smaller than the default 40 px. Thin month arrows (MonthViewStyle) a little larger
+                and day cells may be smaller than the default 40 px. The names are abbreviated as in the week view's
+                header ("Pzt", not the template's two-letter "Pt"). Thin month arrows (MonthViewStyle) a little larger
                 than the template's carets; the days of the months before and after are fainter than the month's own.
             -->
             <CalendarView
                 x:Name="MonthView"
                 HorizontalAlignment="Stretch"
+                DayOfWeekFormat="{}{dayofweek.abbreviated}"
                 IsTodayHighlighted="True"
                 OutOfScopeForeground="{ThemeResource TextFillColorTertiaryBrush}"
                 SelectedDatesChanged="OnSelectedDatesChanged"

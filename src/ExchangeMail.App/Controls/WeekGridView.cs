@@ -22,7 +22,8 @@ namespace ExchangeMail.App.Controls;
 public sealed partial class WeekGridView : UserControl
 {
     private const double HourHeight = 48;
-    private const double TimeColumnWidth = 56;
+    // Wide enough for "Tüm gün" on one line at the default text size; larger text still wraps it.
+    private const double TimeColumnWidth = 60;
     private const double NowDotSize = 10;
     private const int SnapMinutes = 15;
     private const double DragThreshold = 4;
