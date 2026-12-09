@@ -165,6 +165,36 @@ public class DesignGuidelineTests
                     Assert.True(m.Groups["body"].Value.Contains("CloseButtonText", StringComparison.Ordinal), $"{name}: a dialog without Cancel");
     }
 
+    [Fact]
+    public void A_closed_undo_bar_leaves_no_gap_under_the_count_strips()
+    {
+        // Its visibility binding applies before the first layout, so the closed bar never reserves room under the strip.
+        Assert.Matches(@"InitializeComponent\(\);[\s\S]*?Bindings\.Initialize\(\);", Source("Controls", "UndoBar.xaml.cs"));
+        Assert.Contains(@"Visibility=""{x:Bind Offer.IsOpen, Mode=OneWay, FallbackValue=Collapsed}""", Source("Controls", "UndoBar.xaml"));
+    }
+
+    [Fact]
+    public void Ended_and_cancelled_events_fade_in_the_month_agenda_as_in_the_week_view()
+    {
+        Assert.Contains(@"<StackPanel Padding=""0,4"" Opacity=""{x:Bind h:Ui.FullInHighContrast(RestingOpacity)}"">", Source("Views", "CalendarPage.xaml"));
+        Assert.Contains("RestingOpacity(CalendarEntryViewModel entry) => Ui.FullInHighContrast(entry.RestingOpacity);", Source("Controls", "WeekGridView.cs"));
+        Assert.Contains("FullInHighContrast(double opacity) => Palette.IsHighContrast ? 1 : opacity;", Source("Helpers", "Ui.cs"));
+    }
+
+    [Fact]
+    public void The_month_view_names_weekdays_as_the_week_view_does_on_the_cards_own_background()
+    {
+        Assert.Contains(@"DayOfWeekFormat=""{}{dayofweek.abbreviated}""", Source("Views", "CalendarPage.xaml"));
+        // The translucent dark background laid over itself made the weekday row a darker band.
+        Assert.Contains(@"<Grid x:Name=""WeekDayNames"" Background=""Transparent""", Source("Views", "MonthViewStyle.xaml"));
+    }
+
+    [Fact]
+    public void The_all_day_label_fits_on_one_line_in_the_time_column()
+    {
+        Assert.Contains("private const double TimeColumnWidth = 60;", Source("Controls", "WeekGridView.cs"));
+    }
+
     public static TheoryData<string, int, int> AppIcons()
     {
         var icons = new TheoryData<string, int, int>();

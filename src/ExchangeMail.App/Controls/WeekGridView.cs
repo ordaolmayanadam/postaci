@@ -22,7 +22,8 @@ namespace ExchangeMail.App.Controls;
 public sealed partial class WeekGridView : UserControl
 {
     private const double HourHeight = 48;
-    private const double TimeColumnWidth = 56;
+    // Wide enough for "Tüm gün" on one line at the default text size; larger text still wraps it.
+    private const double TimeColumnWidth = 60;
     private const double NowDotSize = 10;
     private const int SnapMinutes = 15;
     private const double DragThreshold = 4;
@@ -513,8 +514,7 @@ public sealed partial class WeekGridView : UserControl
 
     // Cancelled and ended events are faded (see CalendarEntryViewModel.ChipOpacity), except in high contrast themes
     // (a cancelled one is struck through there).
-    private static double RestingOpacity(CalendarEntryViewModel entry) =>
-        Palette.IsHighContrast ? 1 : entry.ChipOpacity(DateTimeOffset.Now);
+    private static double RestingOpacity(CalendarEntryViewModel entry) => Ui.FullInHighContrast(entry.RestingOpacity);
 
     /// <summary>
     /// How many minutes the end moves for a vertical drag of <paramref name="dy"/>: in 15-minute steps, leaving the

@@ -3,8 +3,9 @@
     The calendar page's month view. A copy of WinUI's own CalendarView template (DefaultCalendarViewStyle in
     Microsoft.WindowsAppSDK.WinUI 2.7.0's generic.xaml) that changes one thing: the month arrows are thin chevrons instead
     of the filled carets. The view scrolls up and down, so they point up and down. Their size is the
-    CalendarViewNavigationButtonFontSize resource, set where the view is used. Compare with generic.xaml when updating
-    the Windows App SDK.
+    CalendarViewNavigationButtonFontSize resource, set where the view is used. And the weekday names' row is transparent
+    rather than repeating the view's background: a translucent background, as in the dark theme, laid over itself made
+    that row a darker band. Compare with generic.xaml when updating the Windows App SDK.
 -->
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -422,7 +423,7 @@
                                     <Grid.RenderTransform>
                                         <ScaleTransform x:Name="MonthViewTransform" CenterX="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=TemplateSettings.CenterX}" CenterY="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=TemplateSettings.CenterY}" />
                                     </Grid.RenderTransform>
-                                    <Grid x:Name="WeekDayNames" Background="{TemplateBinding Background}" Margin="2,2,2,0">
+                                    <Grid x:Name="WeekDayNames" Background="Transparent" Margin="2,2,2,0">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="*" />

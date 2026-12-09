@@ -23,6 +23,9 @@ public static class Ui
 
     public static Visibility VisibleIfNot(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 
+    /// <summary>A fade, except in high contrast themes, which keep everything at full strength.</summary>
+    public static double FullInHighContrast(double opacity) => Palette.IsHighContrast ? 1 : opacity;
+
     /// <summary>Shown only while it has something to say: the count strips under the lists, so no empty bar is left.</summary>
     public static Visibility VisibleIfText(string? text) => string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
 
