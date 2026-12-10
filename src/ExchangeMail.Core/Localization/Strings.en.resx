@@ -1099,6 +1099,9 @@
   <data name="Mail_OpenFirstUnread" xml:space="preserve">
     <value>Open the first unread</value>
   </data>
+  <data name="Mail_PasswordRefused" xml:space="preserve">
+    <value>The server didn't accept your password. So that your account isn't locked, Postacı won't try it again. If your password changed, sign out in Settings and sign in with the new one.</value>
+  </data>
   <data name="Mail_PermanentDeleteManyQuestion" xml:space="preserve">
     <value>{0} items will be deleted permanently. Continue?</value>
   </data>

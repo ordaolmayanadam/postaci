@@ -47,6 +47,13 @@ public sealed partial class EwsClient : IDisposable
     /// <summary>False from a request that could not reach the server (after its retries) until one that does.</summary>
     public bool IsReachable { get; private set; } = true;
 
+    /// <summary>
+    /// The server refused the credentials. From then on nothing is sent: every request would be another wrong password
+    /// for the domain controller to count, and enough of them lock the account (after a password change, say). Signing
+    /// in again makes a new client.
+    /// </summary>
+    public bool PasswordRefused { get; private set; }
+
     /// <summary>When the server last answered; null before the first answer.</summary>
     public DateTimeOffset? LastContact { get; private set; }
 
@@ -686,8 +693,22 @@ public sealed partial class EwsClient : IDisposable
         return request;
     }
 
+    /// <summary>Stops here, before anything is sent, once the password was refused (<see cref="PasswordRefused"/>).</summary>
+    private void ThrowIfPasswordRefused()
+    {
+        if (PasswordRefused) throw new EwsAuthenticationException(Strings.Ews_AuthFailed);
+    }
+
+    /// <summary>A 401: the password is not sent again (<see cref="PasswordRefused"/>).</summary>
+    private EwsAuthenticationException RefusePassword()
+    {
+        PasswordRefused = true;
+        return new EwsAuthenticationException(Strings.Ews_AuthFailed);
+    }
+
     private async Task<XElement> SendSoapAsync(XElement operation, TimeSpan timeout, CancellationToken ct, bool withTimeZone)
     {
+        ThrowIfPasswordRefused();
         using var request = BuildRequest(operation, withTimeZone);
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
         limit.CancelAfter(timeout);
@@ -699,8 +720,7 @@ public sealed partial class EwsClient : IDisposable
                 throw new EwsConnectionException($"HTTP {(int)response.StatusCode} {response.ReasonPhrase}");
             SetReachable(true);
 
-            if (response.StatusCode == HttpStatusCode.Unauthorized)
-                throw new EwsAuthenticationException(Strings.Ews_AuthFailed);
+            if (response.StatusCode == HttpStatusCode.Unauthorized) throw RefusePassword();
 
             XDocument doc;
             try
@@ -738,9 +758,20 @@ public sealed partial class EwsClient : IDisposable
         }
     }
 
-    private static bool IsConnectionLoss(HttpRequestException ex) => ex.HttpRequestError is not
-        (HttpRequestError.SecureConnectionError or HttpRequestError.UserAuthenticationError or HttpRequestError.InvalidResponse
-         or HttpRequestError.VersionNegotiationError or HttpRequestError.ConfigurationLimitExceeded);
+    private static bool IsConnectionLoss(HttpRequestException ex) => ex.HttpRequestError switch
+    {
+        // A secure connection that failed for a certificate or protocol reason has an AuthenticationException under it;
+        // one cut off by the network (a VPN or Wi-Fi switching, waking up) has only an IOException.
+        HttpRequestError.SecureConnectionError => !Inner(ex).Any(e => e is System.Security.Authentication.AuthenticationException),
+        HttpRequestError.UserAuthenticationError or HttpRequestError.InvalidResponse
+            or HttpRequestError.VersionNegotiationError or HttpRequestError.ConfigurationLimitExceeded => false,
+        _ => true,
+    };
+
+    private static IEnumerable<Exception> Inner(Exception ex)
+    {
+        for (var e = ex.InnerException; e is not null; e = e.InnerException) yield return e;
+    }
 
     private static void ThrowIfFault(XDocument doc)
     {

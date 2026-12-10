@@ -49,6 +49,7 @@ public sealed partial class EwsClient
             M("SubscriptionIds", T("SubscriptionId", subscriptionId)),
             M("ConnectionTimeout", Math.Clamp(connectionTimeoutMinutes, 1, 30)));
 
+        ThrowIfPasswordRefused();
         using var request = BuildRequest(operation, withTimeZone: false);
         HttpResponseMessage response;
         try
@@ -62,8 +63,7 @@ public sealed partial class EwsClient
 
         using (response)
         {
-            if (response.StatusCode == HttpStatusCode.Unauthorized)
-                throw new EwsAuthenticationException(Strings.Ews_AuthFailed);
+            if (response.StatusCode == HttpStatusCode.Unauthorized) throw RefusePassword();
 
             // The server keeps the response open and writes one complete SOAP envelope per batch (and per heartbeat).
             await using var stream = await response.Content.ReadAsStreamAsync(ct);

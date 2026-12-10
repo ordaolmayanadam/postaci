@@ -1299,6 +1299,8 @@ public sealed partial class MainViewModel : ObservableObject
         {
             Diagnostics.Log("Background refresh", ex);
             if (ex is EwsConnectionException) IsOffline = true;
+            // Not transient: nothing more is sent until the user signs in again, so they have to know.
+            if (ex is EwsAuthenticationException) ShowLoadError(ex);
             return 0; // transient; the next tick will try again
         }
     }
@@ -1321,7 +1323,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (EwsException ex)
         {
-            ShowLoadError(ex, Loc.Format(Strings.Mail_SendReceiveFailed, ex.Message));
+            ShowCheckError(ex);
         }
     }
 
@@ -1385,6 +1387,7 @@ public sealed partial class MainViewModel : ObservableObject
                 DetectNewInboxMail(inboxPage);
             }
             IsOffline = false;
+            ClearCheckError();
             return added;
         }
         finally

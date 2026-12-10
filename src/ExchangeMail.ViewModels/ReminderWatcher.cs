@@ -45,6 +45,12 @@ public sealed class ReminderWatcher(EwsClient client, Func<IEnumerable<string>> 
             {
                 break;
             }
+            catch (EwsAuthenticationException ex)
+            {
+                // The password was refused: trying again could lock the account. Signing in again starts a new watcher.
+                Diagnostics.Log("Reminders stopped", ex);
+                break;
+            }
             catch (Exception ex) when (ex is EwsException or HttpRequestException or IOException)
             {
                 Diagnostics.Log("Reminders", ex); // the next check tries again
