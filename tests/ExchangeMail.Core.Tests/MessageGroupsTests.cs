@@ -56,6 +56,27 @@ public class MessageGroupsTests
     private static ConversationSummary Conversation(string id, DateTimeOffset last) =>
         new(id, id, [], [], last, 2, 2, 0, false, Importance.Normal, [new EwsItemId(id, null)]);
 
+    [Theory]
+    [InlineData(2026, 12, 3, 9, "09:00")]
+    [InlineData(2026, 12, 2, 16, "16:00")] // under "Dün" the heading names the day
+    [InlineData(2026, 12, 1, 16, "Sal 16:00")]
+    [InlineData(2026, 11, 20, 16, "20.11.2026")]
+    public void A_row_names_its_day_only_where_the_heading_does_not(int year, int month, int day, int hour, string expected) =>
+        Assert.Equal(expected, InTurkey(() => MailFormat.ListDate(Day(year, month, day, hour), Now)));
+
+    [Fact]
+    public void A_message_opened_under_a_newer_conversation_keeps_its_day()
+    {
+        var conversation = MessageItemViewModel.ForConversation(Conversation("k", Day(2026, 12, 3, 11)), false);
+        var yesterday = Day(2026, 12, 2, 16);
+        var child = MessageItemViewModel.ForThreadMessage(new ThreadMessage(new EwsItemId("k1", null), "k", null, [], yesterday, "", false, "", "IPM.Note"), conversation);
+
+        // It sits under "Bugün" with its conversation, so "16:00" alone would read as today.
+        Assert.Equal("Çar 16:00", InTurkey(() => MailFormat.ListDate(yesterday, Now, underOwnDay: false)));
+        Assert.Equal(InTurkey(() => MailFormat.ListDate(yesterday, underOwnDay: false)), InTurkey(() => child.DateText));
+        Assert.Equal(InTurkey(() => MailFormat.ListDate(yesterday)), InTurkey(() => Row("y", yesterday).DateText));
+    }
+
     private static string[] Shape(MessageGroups groups) =>
         groups.Groups.Select(g => g.Key + ": " + string.Join(",", g.Select(r => r.Id.Id))).ToArray();
 

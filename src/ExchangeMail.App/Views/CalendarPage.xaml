@@ -242,6 +242,10 @@
                         <!--  The day's name alone, without the template's divider line and 40 px height.  -->
                         <SolidColorBrush x:Key="ListViewHeaderItemDividerStroke" Color="Transparent" />
                         <x:Double x:Key="ListViewHeaderItemMinHeight">0</x:Double>
+                        <!--  The selected event is marked by its background: a selection bar would stand beside its color bar.  -->
+                        <SolidColorBrush x:Key="ListViewItemSelectionIndicatorBrush" Color="Transparent" />
+                        <SolidColorBrush x:Key="ListViewItemSelectionIndicatorPointerOverBrush" Color="Transparent" />
+                        <SolidColorBrush x:Key="ListViewItemSelectionIndicatorPressedBrush" Color="Transparent" />
                     </ListView.Resources>
                     <!--  Not sticky: the pane's fill is translucent, so events would show through a header kept on top.  -->
                     <ListView.ItemsPanel>

@@ -7,11 +7,17 @@ namespace ExchangeMail.ViewModels;
 
 public static partial class MailFormat
 {
-    public static string ListDate(DateTimeOffset value, DateTimeOffset? now = null)
+    /// <summary>
+    /// The date at the end of a row: the time alone today, and yesterday under its own "Dün" heading
+    /// (<paramref name="underOwnDay"/>); a weekday and time within the week; the date before that. A message opened
+    /// under a newer conversation sits under the conversation's heading, so it names its day.
+    /// </summary>
+    public static string ListDate(DateTimeOffset value, DateTimeOffset? now = null, bool underOwnDay = true)
     {
         var local = value.ToLocalTime();
         var today = (now ?? DateTimeOffset.Now).ToLocalTime().Date;
-        if (local.Date == today) return local.ToString("HH:mm", CultureInfo.CurrentCulture);
+        if (local.Date == today || (underOwnDay && local.Date == today.AddDays(-1)))
+            return local.ToString("HH:mm", CultureInfo.CurrentCulture);
         if (local.Date > today.AddDays(-7)) return local.ToString("ddd HH:mm", CultureInfo.CurrentCulture);
         return local.ToString("d", CultureInfo.CurrentCulture);
     }

@@ -34,6 +34,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             OnPropertyChanged(nameof(IsListEmpty));
             OnPropertyChanged(nameof(ShowListSkeleton));
+            OnPropertyChanged(nameof(ShowPlaceholder));
             OnPlaceholderDetailChanged();
         };
         // A row that went under another heading may have lost its selection in the list; it takes it back from here.
@@ -234,7 +235,8 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     public bool HasCurrent => Current is not null;
-    public bool ShowPlaceholder => Current is null && !IsLoadingMessage;
+    /// <summary>"Okumak için bir ileti seçin": nothing open, and something in the list to open (an empty list says so itself).</summary>
+    public bool ShowPlaceholder => Current is null && !IsLoadingMessage && !IsListEmpty;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(LoadMoreCommand))]
@@ -242,7 +244,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(LoadMoreCommand))]
-    [NotifyPropertyChangedFor(nameof(IsListEmpty), nameof(ShowListSkeleton))]
+    [NotifyPropertyChangedFor(nameof(IsListEmpty), nameof(ShowListSkeleton), nameof(ShowPlaceholder))]
     private bool _isLoadingList;
 
     public bool IsListEmpty => Messages.Count == 0 && !IsLoadingList;
