@@ -26,6 +26,8 @@ public class SpeedAndConnectionTests
         public List<(string Operation, long Start, long End)> Log { get; } = [];
         public TimeSpan Delay { get; set; }
         public bool Down { get; set; }
+        /// <summary>When set, answers (or throws) in place of the mailbox.</summary>
+        public Func<HttpResponseMessage>? Fault { get; set; }
 
         public IEnumerable<string> Operations { get { lock (Log) return Log.Select(l => l.Operation).ToList(); } }
 
@@ -42,6 +44,7 @@ public class SpeedAndConnectionTests
             try
             {
                 if (Down) throw new HttpRequestException("No such host is known.", null, null);
+                if (Fault is { } fault) return fault();
                 if (op != "GetStreamingEvents" && Delay > TimeSpan.Zero) await Task.Delay(Delay, ct);
                 return await base.SendAsync(request, ct);
             }
@@ -358,6 +361,195 @@ public class SpeedAndConnectionTests
         await WaitUntil(() => vm.Messages.Count > 0 && !vm.IsLoadingList);
         Assert.False(vm.IsOffline);
         Assert.NotEmpty(vm.Folders);
+    }
+
+    #endregion
+
+    #region A secure connection that could not be made
+
+    private const string EmptyFindItem = """<m:FindItemResponse><m:ResponseMessages><m:FindItemResponseMessage ResponseClass="Success"><m:ResponseCode>NoError</m:ResponseCode><m:RootFolder TotalItemsInView="0" IncludesLastItemInRange="true"><t:Items /></m:RootFolder></m:FindItemResponseMessage></m:ResponseMessages></m:FindItemResponse>""";
+
+    /// <summary>The network went away in the middle of the TLS handshake (a VPN or Wi-Fi switching, waking up).</summary>
+    private static HttpResponseMessage HandshakeCutOff() => throw new HttpRequestException(HttpRequestError.SecureConnectionError,
+        "The SSL connection could not be established, see inner exception.",
+        new IOException("Received an unexpected EOF or 0 bytes from the transport stream."));
+
+    /// <summary>The server's certificate is not trusted: trying again would not help.</summary>
+    private static HttpResponseMessage UntrustedCertificate() => throw new HttpRequestException(HttpRequestError.SecureConnectionError,
+        "The SSL connection could not be established, see inner exception.",
+        new System.Security.Authentication.AuthenticationException("The remote certificate is invalid because of errors in the certificate chain: UntrustedRoot"));
+
+    [Fact]
+    public async Task A_connection_cut_off_during_the_secure_handshake_is_a_lost_connection_and_tried_again()
+    {
+        var server = new FakeEwsServer().OnRaw("FindItem", HandshakeCutOff).On("FindItem", EmptyFindItem);
+        using var client = new EwsClient(Url, server, disposeHandler: false) { ConnectionRetryDelays = [TimeSpan.Zero] };
+
+        var page = await client.FindItemsAsync("F1", ct: TestContext.Current.CancellationToken);
+
+        Assert.Empty(page.Items);
+        Assert.Equal(2, server.Operations.Count());
+    }
+
+    [Fact]
+    public async Task An_untrusted_certificate_is_not_a_lost_connection()
+    {
+        var server = new FakeEwsServer().OnRaw("FindItem", UntrustedCertificate);
+        using var client = new EwsClient(Url, server, disposeHandler: false) { ConnectionRetryDelays = [TimeSpan.Zero] };
+
+        var ex = await Assert.ThrowsAsync<EwsException>(() => client.FindItemsAsync("F1", ct: TestContext.Current.CancellationToken));
+
+        Assert.IsNotType<EwsConnectionException>(ex);
+        Assert.Single(server.Operations);
+    }
+
+    [Fact]
+    public async Task A_check_cut_off_during_the_secure_handshake_goes_quietly_offline()
+    {
+        var (client, network, mailbox) = Demo();
+        var vm = await LoadAsync(client, mailbox);
+
+        network.Fault = HandshakeCutOff;
+        await vm.SendReceiveCommand.ExecuteAsync(null);
+
+        Assert.True(vm.IsOffline);
+        Assert.Null(vm.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task A_failed_check_stops_being_reported_once_a_check_gets_through()
+    {
+        var (client, network, mailbox) = Demo();
+        var vm = await LoadAsync(client, mailbox);
+
+        network.Fault = UntrustedCertificate;
+        await vm.SendReceiveCommand.ExecuteAsync(null);
+        Assert.NotNull(vm.ErrorMessage);
+
+        network.Fault = null;
+        await vm.BackgroundRefreshAsync();
+        Assert.Null(vm.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task An_action_that_failed_is_still_reported_after_a_check_gets_through()
+    {
+        var (client, network, mailbox) = Demo();
+        var vm = await LoadAsync(client, mailbox);
+
+        network.Down = true;
+        await vm.MarkFolderReadAsync(vm.SelectedFolder!);
+        var error = vm.ErrorMessage;
+        Assert.NotNull(error);
+
+        network.Down = false;
+        await vm.BackgroundRefreshAsync();
+        Assert.Equal(error, vm.ErrorMessage); // it still did not happen
+    }
+
+    [Fact]
+    public void The_log_keeps_the_inner_error_that_tells_a_certificate_from_a_cut_off_connection()
+    {
+        var marker = Guid.NewGuid().ToString("N");
+        try
+        {
+            HandshakeCutOff();
+        }
+        catch (HttpRequestException ex)
+        {
+            Diagnostics.Log(marker, new EwsException("Could not reach the server: " + ex.Message, null, ex));
+        }
+
+        var log = File.ReadAllText(Diagnostics.LogPath);
+        Assert.Contains("IOException: Received an unexpected EOF or 0 bytes from the transport stream.", log[log.IndexOf(marker, StringComparison.Ordinal)..]);
+    }
+
+    #endregion
+
+    #region A refused password
+
+    private static HttpResponseMessage Refused() => new(System.Net.HttpStatusCode.Unauthorized);
+
+    [Fact]
+    public async Task Once_the_password_is_refused_nothing_more_is_sent_so_the_account_is_not_locked()
+    {
+        var server = new FakeEwsServer().OnRaw("GetFolder", Refused);
+        using var client = new EwsClient(Url, server, disposeHandler: false) { ConnectionRetryDelays = [TimeSpan.Zero] };
+        var ct = TestContext.Current.CancellationToken;
+
+        await Assert.ThrowsAsync<EwsAuthenticationException>(() => client.GetWellKnownFolderIdsAsync(ct));
+        // Each of these would be one more wrong password for the domain controller to count.
+        await Assert.ThrowsAsync<EwsAuthenticationException>(() => client.GetWellKnownFolderIdsAsync(ct));
+        await Assert.ThrowsAsync<EwsAuthenticationException>(() => client.FindItemsAsync("F1", ct: ct));
+        await Assert.ThrowsAsync<EwsAuthenticationException>(() => client.ReceiveStreamingEventsAsync("S1", 1, _ => { }, ct));
+
+        Assert.Single(server.Operations);
+        Assert.True(client.PasswordRefused);
+    }
+
+    [Fact]
+    public async Task A_password_refused_on_the_streaming_connection_stops_the_other_requests_too()
+    {
+        var server = new FakeEwsServer().OnRaw("GetStreamingEvents", Refused);
+        using var client = new EwsClient(Url, server, disposeHandler: false) { ConnectionRetryDelays = [TimeSpan.Zero] };
+        var ct = TestContext.Current.CancellationToken;
+
+        await Assert.ThrowsAsync<EwsAuthenticationException>(() => client.ReceiveStreamingEventsAsync("S1", 1, _ => { }, ct));
+        await Assert.ThrowsAsync<EwsAuthenticationException>(() => client.FindItemsAsync("F1", ct: ct));
+
+        Assert.Single(server.Operations);
+    }
+
+    [Fact]
+    public async Task The_streaming_connection_stops_trying_once_the_password_is_refused()
+    {
+        var server = new FakeEwsServer().OnRaw("Subscribe", Refused);
+        using var client = new EwsClient(Url, server, disposeHandler: false) { ConnectionRetryDelays = [TimeSpan.Zero] };
+        var watcher = new MailboxWatcher(client) { FirstRetryDelay = TimeSpan.FromMilliseconds(1), MaxRetryDelay = TimeSpan.FromMilliseconds(1) };
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        cts.CancelAfter(TimeSpan.FromSeconds(5));
+
+        await watcher.RunAsync(cts.Token);
+
+        Assert.False(cts.IsCancellationRequested); // it ended on its own
+        Assert.Single(server.Operations);
+    }
+
+    [Fact]
+    public async Task Reminders_stop_checking_once_the_password_is_refused()
+    {
+        var server = new FakeEwsServer().OnRaw("GetReminders", Refused);
+        using var client = new EwsClient(Url, server, disposeHandler: false) { ConnectionRetryDelays = [TimeSpan.Zero] };
+        var watcher = new ReminderWatcher(client, () => []) { Interval = TimeSpan.FromMilliseconds(1) };
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        cts.CancelAfter(TimeSpan.FromSeconds(5));
+
+        await watcher.RunAsync(cts.Token);
+
+        Assert.False(cts.IsCancellationRequested);
+        Assert.Single(server.Operations);
+    }
+
+    [Fact]
+    public async Task A_refused_password_says_so_and_nothing_asks_the_server_again()
+    {
+        var (client, network, mailbox) = Demo();
+        var vm = await LoadAsync(client, mailbox);
+
+        network.Fault = Refused;
+        await vm.BackgroundRefreshAsync();
+        Assert.Equal(Strings.Mail_PasswordRefused, vm.ErrorMessage);
+        Assert.False(vm.IsOffline);
+
+        var sent = network.Operations.Count();
+        await vm.BackgroundRefreshAsync();
+        await vm.SendReceiveCommand.ExecuteAsync(null);
+        await vm.ReconnectAsync();
+        vm.SelectedFolder = vm.Folders.First(f => f.Id == "invoices");
+        await WaitUntil(() => !vm.IsLoadingList);
+
+        Assert.Equal(sent, network.Operations.Count());
+        Assert.Equal(Strings.Mail_PasswordRefused, vm.ErrorMessage);
     }
 
     #endregion

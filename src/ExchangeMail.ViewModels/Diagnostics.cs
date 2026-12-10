@@ -15,7 +15,16 @@ public static class Diagnostics
 
     public static string LogPath => Path.Combine(LogDirectory, "postaci.log");
 
-    public static void Log(string context, Exception ex) => Write($"{context}: {ex.GetType().Name}: {ex.Message}{Environment.NewLine}{ex.StackTrace}");
+    public static void Log(string context, Exception ex) => Write($"{context}: {ex.GetType().Name}: {ex.Message}{InnerErrors(ex)}{Environment.NewLine}{ex.StackTrace}");
+
+    /// <summary>The errors under it, which often tell what happened ("see inner exception"): a certificate or a cut-off connection.</summary>
+    private static string InnerErrors(Exception ex)
+    {
+        var text = new System.Text.StringBuilder();
+        for (var inner = ex.InnerException; inner is not null; inner = inner.InnerException)
+            text.Append(" <- ").Append(inner.GetType().Name).Append(": ").Append(inner.Message);
+        return text.ToString();
+    }
 
     public static void Log(string message) => Write(message);
 

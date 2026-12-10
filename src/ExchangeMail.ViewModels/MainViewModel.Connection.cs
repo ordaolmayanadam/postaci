@@ -38,7 +38,10 @@ public sealed partial class MainViewModel
         IsOffline = !reachable;
     }
 
-    /// <summary>A load failed: a lost connection shows as <see cref="IsOffline"/>, anything else as an error.</summary>
+    /// <summary>
+    /// A load failed: a lost connection shows as <see cref="IsOffline"/>, a refused password as what to do about it,
+    /// anything else as an error.
+    /// </summary>
     private void ShowLoadError(EwsException ex, string? text = null)
     {
         if (ex is EwsConnectionException)
@@ -46,7 +49,23 @@ public sealed partial class MainViewModel
             IsOffline = true;
             return;
         }
-        ErrorMessage = text ?? ex.Message;
+        ErrorMessage = ex is EwsAuthenticationException ? Strings.Mail_PasswordRefused : text ?? ex.Message;
+    }
+
+    // The error a failed check for new mail left on screen; a check that gets through takes it away again. An action's
+    // error stays: that action still did not happen.
+    private string? _checkError;
+
+    private void ShowCheckError(EwsException ex)
+    {
+        ShowLoadError(ex, Loc.Format(Strings.Mail_SendReceiveFailed, ex.Message));
+        _checkError = ex is EwsConnectionException or EwsAuthenticationException ? null : ErrorMessage;
+    }
+
+    private void ClearCheckError()
+    {
+        if (_checkError is not null && ErrorMessage == _checkError) ErrorMessage = null;
+        _checkError = null;
     }
 
     /// <summary>
@@ -73,7 +92,7 @@ public sealed partial class MainViewModel
         }
         catch (EwsException ex)
         {
-            ShowLoadError(ex, Loc.Format(Strings.Mail_SendReceiveFailed, ex.Message));
+            ShowCheckError(ex);
         }
     }
 

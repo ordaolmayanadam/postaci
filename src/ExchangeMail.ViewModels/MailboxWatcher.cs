@@ -65,6 +65,12 @@ public sealed class MailboxWatcher(EwsClient client)
             {
                 woken = true;
             }
+            catch (EwsAuthenticationException ex)
+            {
+                // The password was refused: trying again could lock the account. Signing in again starts a new watcher.
+                Diagnostics.Log("Streaming notifications stopped", ex);
+                break;
+            }
             catch (Exception ex) when (ex is EwsException or HttpRequestException or IOException)
             {
                 // Lost subscription, server restart, network or a proxy that cuts long requests: try again later.

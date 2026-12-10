@@ -1099,6 +1099,9 @@
   <data name="Mail_OpenFirstUnread" xml:space="preserve">
     <value>İlk okunmamışı aç</value>
   </data>
+  <data name="Mail_PasswordRefused" xml:space="preserve">
+    <value>Sunucu parolanızı kabul etmedi. Hesabınız kilitlenmesin diye Postacı yeniden denemiyor. Parolanız değiştiyse Ayarlar'da oturumu kapatıp yeni parolanızla girin.</value>
+  </data>
   <data name="Mail_PermanentDeleteManyQuestion" xml:space="preserve">
     <value>{0} öğe kalıcı olarak silinecek. Devam edilsin mi?</value>
   </data>
