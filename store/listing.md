@@ -122,8 +122,11 @@ Store başlığı ve düğmeleri sol alta bindirdiği için pencereler sağ üst
 > - Windows tasarım kılavuzlarına uyum: F6 ile bölmeler arasında geçiş, yüksek karşıtlık renkleri, Windows'un
 >   animasyon ayarı.
 > - Takvimde bugün ve hafta sonu belirgin, biten etkinlikler soluk; ayrıntı bölmesi yalnızca seçimde açılır.
+> - Ağ değişince (VPN, Wi-Fi, uyku) kopan bağlantı hata göstermeden yeniden kurulur.
 >
 > Düzeltmeler:
+> - Parola değişince eski parolayla yapılan yeniden denemeler hesabı kilitleyebiliyordu; artık reddedilen parola bir
+>   daha denenmez.
 > - Kapanan yeni ileti pencereleri bellekte kalıyordu.
 > - Bazı iletilerde yeni posta bildirimi hiç gösterilmiyordu.
 > - Bazı saat dilimlerinde katılımcı müsaitliği alınamıyordu.
@@ -211,8 +214,11 @@ Exchange, e-posta, posta, takvim, EWS, Outlook alternatifi, kişiler
 > - Search across all folders with the searched words highlighted; older messages fold away in conversations.
 > - Follows the Windows design guidelines: F6 moves between panes, high contrast colors, Windows' animation setting.
 > - The calendar sets off today and the weekend and dims past events; the detail pane opens only on a selection.
+> - A connection dropped by a network change (VPN, Wi-Fi, sleep) is made again without an error.
 >
 > Fixes:
+> - After a password change, retries with the old password could lock the account; a refused password is no longer
+>   tried again.
 > - Closed new message windows stayed in memory.
 > - For some messages the new mail notification never appeared.
 > - In some time zones attendee availability could not be fetched.
