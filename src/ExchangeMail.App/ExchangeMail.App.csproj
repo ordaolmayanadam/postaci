@@ -48,7 +48,7 @@
     <PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" Version="8.3.261203" />
     <PackageReference Include="CommunityToolkit.WinUI.Controls.Sizers" Version="8.3.261203" />
     <PackageReference Include="CommunityToolkit.WinUI.Controls.TokenizingTextBox" Version="8.3.261203" />
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
     <!--
       Referenced explicitly rather than taken from Windows App SDK: 1.7.251221100, the one Windows App SDK 2.5.1 brought,
