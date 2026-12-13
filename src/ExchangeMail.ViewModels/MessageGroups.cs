@@ -33,12 +33,18 @@ public sealed class MessageGroups
 {
     private readonly ObservableCollection<MessageItemViewModel> _rows;
     private readonly Func<DateTimeOffset> _now;
+    private readonly Action<string> _log;
     private bool _paused;
 
-    public MessageGroups(ObservableCollection<MessageItemViewModel> rows, Func<DateTimeOffset>? now = null)
+    /// <param name="log">
+    /// Where a change of headings is noted before it is applied (the app's log by default): counts only, no subject or
+    /// heading. A list control that fails on such an edit ends the app without an error of its own.
+    /// </param>
+    public MessageGroups(ObservableCollection<MessageItemViewModel> rows, Func<DateTimeOffset>? now = null, Action<string>? log = null)
     {
         _rows = rows;
         _now = now ?? (() => DateTimeOffset.Now);
+        _log = log ?? Diagnostics.Log;
         _rows.CollectionChanged += (_, _) =>
         {
             if (!_paused) Sync();
@@ -61,11 +67,13 @@ public sealed class MessageGroups
     public bool Resume()
     {
         _paused = false;
-        return Sync();
+        return Sync(batched: true);
     }
 
     /// <summary>Brings the groups in line with the list (and the clock); true when a row went to another heading.</summary>
-    public bool Sync()
+    public bool Sync() => Sync(batched: false);
+
+    private bool Sync(bool batched)
     {
         var now = _now();
         var runs = new List<(string Key, List<MessageItemViewModel> Rows)>();
@@ -91,9 +99,11 @@ public sealed class MessageGroups
             chosen.Add(group);
         }
 
-        var moved = false;
-        for (var i = 0; i < runs.Count && !moved; i++)
-            moved = runs[i].Rows.Any(r => was.TryGetValue(r, out var g) && g != chosen[i]);
+        var crossing = 0;
+        for (var i = 0; i < runs.Count; i++)
+            crossing += runs[i].Rows.Count(r => was.TryGetValue(r, out var g) && g != chosen[i]);
+        var moved = crossing > 0;
+        NoteHeadingChange(chosen, was, crossing, batched);
 
         IsMovingRows = moved;
         try
@@ -118,6 +128,29 @@ public sealed class MessageGroups
         }
         if (moved) RowsMoved?.Invoke(this, EventArgs.Empty);
         return moved;
+    }
+
+    /// <summary>
+    /// Notes a change of headings before it is applied: headings go or change places, rows go under another heading, or
+    /// a merge of several edits (the check for new mail) adds headings. A row joining a heading already there is left
+    /// out, so the log stays short.
+    /// </summary>
+    private void NoteHeadingChange(List<MessageGroup> chosen, Dictionary<MessageItemViewModel, MessageGroup> was, int crossing, bool batched)
+    {
+        var before = Groups.Select((g, i) => (g, i)).ToDictionary(p => p.g, p => p.i, ReferenceEqualityComparer.Instance);
+        var kept = chosen.Where(before.ContainsKey).Select(g => before[g]).ToList();
+        var added = chosen.Count - kept.Count;
+        var gone = Groups.Count - kept.Count;
+        var reordered = kept.Zip(kept.Skip(1)).Any(p => p.First > p.Second);
+        // A list filled or emptied, or a page of older mail under headings of its own, is left out too.
+        if (chosen.Count == 0 || Groups.Count == 0) return;
+        if (gone == 0 && !reordered && crossing == 0 && (added == 0 || !batched)) return;
+
+        var now = _rows.ToHashSet(ReferenceEqualityComparer.Instance);
+        var newRows = _rows.Count(r => !was.ContainsKey(r));
+        var goneRows = was.Keys.Count(r => !now.Contains(r));
+        _log(FormattableString.Invariant(
+            $"Message list headings: {Groups.Count} -> {chosen.Count} ({added} new, {gone} gone, order {(reordered ? "changed" : "kept")}), rows {was.Count} -> {_rows.Count} (+{newRows}, -{goneRows}, {crossing} to another heading){(batched ? ", batched" : "")}"));
     }
 
     /// <summary>Rows went under another heading (see <see cref="IsMovingRows"/>).</summary>

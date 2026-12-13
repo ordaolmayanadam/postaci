@@ -58,6 +58,8 @@ public sealed partial class MainViewModel
 
     private void ShowCheckError(EwsException ex)
     {
+        // The bar goes with the next check that gets through (after waking, often seconds later): the log keeps it.
+        Diagnostics.Log("Check for new mail", ex);
         ShowLoadError(ex, Loc.Format(Strings.Mail_SendReceiveFailed, ex.Message));
         _checkError = ex is EwsConnectionException or EwsAuthenticationException ? null : ErrorMessage;
     }

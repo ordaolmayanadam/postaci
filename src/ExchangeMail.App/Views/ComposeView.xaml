@@ -110,7 +110,7 @@
             <InfoBar
                 x:Name="ErrorInfo"
                 Severity="Error"
-                IsOpen="{x:Bind h:Ui.HasText(ViewModel.ErrorMessage), Mode=OneWay}"
+                IsOpen="{x:Bind h:Ui.HasText(ViewModel.ErrorMessage), Mode=OneWay, FallbackValue=False}"
                 Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
                 CloseButtonClick="OnErrorClosed"
                 Visibility="{x:Bind ErrorInfo.IsOpen, Mode=OneWay}" />

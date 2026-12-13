@@ -432,6 +432,22 @@ public class SpeedAndConnectionTests
     }
 
     [Fact]
+    public async Task A_check_that_fails_after_waking_is_written_to_the_log()
+    {
+        // The bar goes again with the next check that gets through, so the log is where it can still be read.
+        var (client, network, mailbox) = Demo();
+        var vm = await LoadAsync(client, mailbox);
+        var before = File.Exists(Diagnostics.LogPath) ? new FileInfo(Diagnostics.LogPath).Length : 0;
+
+        network.Fault = UntrustedCertificate;
+        await vm.ReconnectAsync();
+
+        using var log = new FileStream(Diagnostics.LogPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        log.Seek(before, SeekOrigin.Begin);
+        Assert.Contains("Check for new mail: EwsException", new StreamReader(log).ReadToEnd());
+    }
+
+    [Fact]
     public async Task An_action_that_failed_is_still_reported_after_a_check_gets_through()
     {
         var (client, network, mailbox) = Demo();
