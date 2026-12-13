@@ -140,7 +140,7 @@ public class DesignGuidelineTests
     public void The_count_strip_is_gone_while_there_is_no_count(string page, string visibility)
     {
         // An empty folder, the directory before a search, an empty week: no bar with a line and nothing in it.
-        Assert.Contains($@"<Border BorderBrush=""{{ThemeResource DividerStrokeColorDefaultBrush}}"" BorderThickness=""0,1,0,0"" Visibility=""{{x:Bind {visibility}, Mode=OneWay}}"">",
+        Assert.Contains($@"<Border BorderBrush=""{{ThemeResource DividerStrokeColorDefaultBrush}}"" BorderThickness=""0,1,0,0"" Visibility=""{{x:Bind {visibility}, Mode=OneWay, FallbackValue=Collapsed}}"">",
             Source("Views", page));
     }
 
@@ -242,5 +242,18 @@ public class DesignGuidelineTests
         using (var stream = File.OpenRead(path)) stream.ReadExactly(header);
         Assert.Equal((width, height), (System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(header.AsSpan(16)),
             System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(header.AsSpan(20))));
+    }
+
+    [Fact]
+    public void A_bar_or_line_shown_for_a_text_goes_away_when_the_text_is_cleared()
+    {
+        // x:Bind does not call a function again when its argument becomes null: the error bar stayed open and empty
+        // once the error was cleared. Its fallback value is what such a binding gives then.
+        var missing = Sources("*.xaml")
+            .SelectMany(s => Regex.Matches(s.Text, @"\{x:Bind h:Ui\.(HasText|VisibleIfText|VisibleIfTextAndNot)\([^}]*\}")
+                .Where(m => !m.Value.Contains("FallbackValue=", StringComparison.Ordinal))
+                .Select(m => $"{s.Name}: {m.Value}"));
+
+        Assert.Empty(missing);
     }
 }

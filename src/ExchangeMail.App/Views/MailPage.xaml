@@ -328,7 +328,7 @@
                 Grid.Row="1"
                 Margin="12,4"
                 Severity="Error"
-                IsOpen="{x:Bind h:Ui.HasText(ViewModel.ErrorMessage), Mode=OneWay}"
+                IsOpen="{x:Bind h:Ui.HasText(ViewModel.ErrorMessage), Mode=OneWay, FallbackValue=False}"
                 Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
                 CloseButtonClick="OnErrorClosed"
                 Visibility="{x:Bind ErrorInfo.IsOpen, Mode=OneWay}" />
@@ -727,7 +727,7 @@
                     there is one (an empty folder has none), and not while searching: the title has the number of
                     results then. Either way an empty strip would be left.
                 -->
-                <Border BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0" Visibility="{x:Bind h:Ui.VisibleIfTextAndNot(ViewModel.StatusText, ViewModel.IsSearchActive), Mode=OneWay}">
+                <Border BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0" Visibility="{x:Bind h:Ui.VisibleIfTextAndNot(ViewModel.StatusText, ViewModel.IsSearchActive), Mode=OneWay, FallbackValue=Collapsed}">
                     <TextBlock
                         Margin="16,8"
                         Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"

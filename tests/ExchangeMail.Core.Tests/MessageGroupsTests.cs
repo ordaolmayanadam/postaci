@@ -159,6 +159,48 @@ public class MessageGroupsTests
     }
 
     [Fact]
+    public void A_change_of_headings_is_noted_in_the_log_before_it_is_applied_without_any_subject()
+    {
+        // An edit the list control fails on ends the app without an error of its own: the line before it tells which.
+        var list = new ObservableCollection<MessageItemViewModel>();
+        var lines = new List<string>();
+        var groups = InTurkey(() => new MessageGroups(list, () => Now, lines.Add));
+        InTurkey(() =>
+        {
+            list.Add(Row("gizli-konu-a", Day(2026, 12, 3, 12)));
+            list.Add(Row("gizli-konu-b", Day(2026, 12, 2)));
+            lines.Clear();
+            groups.Pause();
+            list.Insert(0, Row("gizli-konu-c", Day(2026, 12, 1)));
+            list.Move(0, 2);
+            list.Add(Row("gizli-konu-d", Day(2026, 10, 5)));
+            return groups.Resume();
+        });
+
+        Assert.Equal(["Message list headings: 2 -> 4 (2 new, 0 gone, order kept), rows 2 -> 4 (+2, -0, 0 to another heading), batched"], lines);
+        Assert.DoesNotContain(lines, l => l.Contains("gizli", StringComparison.Ordinal) || l.Contains("Bugün", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Filling_the_list_page_by_page_is_not_logged()
+    {
+        var list = new ObservableCollection<MessageItemViewModel>();
+        var lines = new List<string>();
+        InTurkey(() =>
+        {
+            var groups = new MessageGroups(list, () => Now, lines.Add);
+            list.Add(Row("a", Day(2026, 12, 3, 12)));
+            list.Insert(0, Row("b", Day(2026, 12, 3, 13)));
+            list.Add(Row("c", Day(2026, 12, 3, 9)));
+            list.Add(Row("d", Day(2026, 10, 5))); // an older page, under a heading of its own
+            list.Clear(); // another folder
+            return groups;
+        });
+
+        Assert.Empty(lines);
+    }
+
+    [Fact]
     public void Clearing_the_list_clears_the_headings()
     {
         var list = new ObservableCollection<MessageItemViewModel>();

@@ -230,7 +230,7 @@
                     Margin="0,12,0,0"
                     Severity="Error"
                     IsClosable="False"
-                    IsOpen="{x:Bind h:Ui.HasText(ViewModel.ErrorMessage), Mode=OneWay}"
+                    IsOpen="{x:Bind h:Ui.HasText(ViewModel.ErrorMessage), Mode=OneWay, FallbackValue=False}"
                     Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
                     Visibility="{x:Bind ErrorInfo.IsOpen, Mode=OneWay}" />
                 <InfoBar
@@ -238,7 +238,7 @@
                     Margin="0,12,0,0"
                     Severity="Success"
                     IsClosable="False"
-                    IsOpen="{x:Bind h:Ui.HasText(ViewModel.InfoMessage), Mode=OneWay}"
+                    IsOpen="{x:Bind h:Ui.HasText(ViewModel.InfoMessage), Mode=OneWay, FallbackValue=False}"
                     Message="{x:Bind ViewModel.InfoMessage, Mode=OneWay}"
                     Visibility="{x:Bind SavedInfo.IsOpen, Mode=OneWay}" />
 
@@ -560,14 +560,14 @@
                     x:Name="AutoReplyErrorInfo"
                     Severity="Error"
                     IsClosable="False"
-                    IsOpen="{x:Bind h:Ui.HasText(ViewModel.AutoReply.ErrorMessage), Mode=OneWay}"
+                    IsOpen="{x:Bind h:Ui.HasText(ViewModel.AutoReply.ErrorMessage), Mode=OneWay, FallbackValue=False}"
                     Message="{x:Bind ViewModel.AutoReply.ErrorMessage, Mode=OneWay}"
                     Visibility="{x:Bind AutoReplyErrorInfo.IsOpen, Mode=OneWay}" />
                 <InfoBar
                     x:Name="AutoReplySavedInfo"
                     Severity="Success"
                     IsClosable="False"
-                    IsOpen="{x:Bind h:Ui.HasText(ViewModel.AutoReply.InfoMessage), Mode=OneWay}"
+                    IsOpen="{x:Bind h:Ui.HasText(ViewModel.AutoReply.InfoMessage), Mode=OneWay, FallbackValue=False}"
                     Message="{x:Bind ViewModel.AutoReply.InfoMessage, Mode=OneWay}"
                     Visibility="{x:Bind AutoReplySavedInfo.IsOpen, Mode=OneWay}" />
 
