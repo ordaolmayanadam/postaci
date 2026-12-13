@@ -137,7 +137,8 @@ public sealed class MessageGroups
     /// </summary>
     private void NoteHeadingChange(List<MessageGroup> chosen, Dictionary<MessageItemViewModel, MessageGroup> was, int crossing, bool batched)
     {
-        var before = Groups.Select((g, i) => (g, i)).ToDictionary(p => p.g, p => p.i, ReferenceEqualityComparer.Instance);
+        var before = new Dictionary<MessageGroup, int>(ReferenceEqualityComparer.Instance);
+        for (var i = 0; i < Groups.Count; i++) before[Groups[i]] = i;
         var kept = chosen.Where(before.ContainsKey).Select(g => before[g]).ToList();
         var added = chosen.Count - kept.Count;
         var gone = Groups.Count - kept.Count;
