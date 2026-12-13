@@ -57,12 +57,15 @@ public class MessageGroupsTests
         new(id, id, [], [], last, 2, 2, 0, false, Importance.Normal, [new EwsItemId(id, null)]);
 
     [Theory]
-    [InlineData(2026, 12, 3, 9, "09:00")]
-    [InlineData(2026, 12, 2, 16, "16:00")] // under "Dün" the heading names the day
-    [InlineData(2026, 12, 1, 16, "Sal 16:00")]
+    [InlineData(2026, 12, 3, 9, "{time}")]
+    [InlineData(2026, 12, 2, 16, "{time}")] // under "Dün" the heading names the day
+    [InlineData(2026, 12, 1, 16, "Sal {time}")]
     [InlineData(2026, 11, 20, 16, "20.11.2026")]
     public void A_row_names_its_day_only_where_the_heading_does_not(int year, int month, int day, int hour, string expected) =>
-        Assert.Equal(expected, InTurkey(() => MailFormat.ListDate(Day(year, month, day, hour), Now)));
+        Assert.Equal(expected.Replace("{time}", Clock(Day(year, month, day, hour))), InTurkey(() => MailFormat.ListDate(Day(year, month, day, hour), Now)));
+
+    /// <summary>The time as the list shows it: in this computer's zone (UTC on the build server), not Turkey's.</summary>
+    private static string Clock(DateTimeOffset value) => value.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture);
 
     [Fact]
     public void A_message_opened_under_a_newer_conversation_keeps_its_day()
@@ -72,7 +75,7 @@ public class MessageGroupsTests
         var child = MessageItemViewModel.ForThreadMessage(new ThreadMessage(new EwsItemId("k1", null), "k", null, [], yesterday, "", false, "", "IPM.Note"), conversation);
 
         // It sits under "Bugün" with its conversation, so "16:00" alone would read as today.
-        Assert.Equal("Çar 16:00", InTurkey(() => MailFormat.ListDate(yesterday, Now, underOwnDay: false)));
+        Assert.Equal($"Çar {Clock(yesterday)}", InTurkey(() => MailFormat.ListDate(yesterday, Now, underOwnDay: false)));
         Assert.Equal(InTurkey(() => MailFormat.ListDate(yesterday, underOwnDay: false)), InTurkey(() => child.DateText));
         Assert.Equal(InTurkey(() => MailFormat.ListDate(yesterday)), InTurkey(() => Row("y", yesterday).DateText));
     }
