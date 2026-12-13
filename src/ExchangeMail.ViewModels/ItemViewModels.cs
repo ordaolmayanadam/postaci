@@ -290,7 +290,7 @@ public sealed partial class MessageItemViewModel(MailSummary summary, bool showR
 
     public string Subject => string.IsNullOrWhiteSpace(Summary.Subject) ? Strings.Common_NoSubject : Summary.Subject;
     public string Preview => Summary.Preview.ReplaceLineEndings(" ");
-    public string DateText => MailFormat.ListDate(Summary.Received);
+    public string DateText => MailFormat.ListDate(Summary.Received, underOwnDay: !IsChild);
     public bool HasAttachments => Summary.HasAttachments;
     public bool IsHighImportance => Summary.Importance == Importance.High;
     public bool IsMeeting => Summary.ItemClass.StartsWith("IPM.Schedule.Meeting", StringComparison.OrdinalIgnoreCase);

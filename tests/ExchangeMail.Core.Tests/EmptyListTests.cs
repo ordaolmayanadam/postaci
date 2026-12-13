@@ -41,6 +41,26 @@ public class EmptyListTests
     }
 
     [Fact]
+    public async Task An_empty_folder_leaves_the_reading_pane_blank()
+    {
+        var (vm, _) = await OpenAsync();
+        Assert.True(vm.ShowPlaceholder); // "Okumak için bir ileti seçin" while the list has messages
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        vm.SelectedFolder = vm.Folders.First(f => f.WellKnown == WellKnownFolder.DeletedItems);
+        await WaitUntil(() => !vm.IsLoadingList && vm.IsListEmpty);
+
+        // Nothing to choose: the list's own empty state says so, and the reading pane shows nothing.
+        Assert.False(vm.ShowPlaceholder);
+        Assert.Contains(nameof(MainViewModel.ShowPlaceholder), changed);
+
+        vm.SelectedFolder = vm.Folders.First(f => f.WellKnown == WellKnownFolder.Inbox);
+        await WaitUntil(() => !vm.IsLoadingList && vm.Messages.Count > 0);
+        Assert.True(vm.ShowPlaceholder);
+    }
+
+    [Fact]
     public async Task A_filter_that_leaves_nothing_says_so_and_can_be_taken_off()
     {
         var (vm, _) = await OpenAsync();

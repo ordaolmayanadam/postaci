@@ -195,6 +195,24 @@ public class DesignGuidelineTests
         Assert.Contains("private const double TimeColumnWidth = 60;", Source("Controls", "WeekGridView.cs"));
     }
 
+    [Fact]
+    public void The_reading_pane_placeholder_has_the_empty_lists_round_icon_tile()
+    {
+        var page = Source("Views", "MailPage.xaml");
+        var placeholder = Regex.Match(page, @"Visibility=""\{x:Bind ViewModel\.ShowPlaceholder, Mode=OneWay\}"">(.*?)<TextBlock", RegexOptions.Singleline);
+        Assert.True(placeholder.Success);
+        Assert.Contains(@"<Ellipse Fill=""{ThemeResource ControlAltFillColorTertiaryBrush}"" />", placeholder.Groups[1].Value);
+        Assert.Matches(@"<FontIcon\s+FontSize=""26""\s+Foreground=""\{ThemeResource TextFillColorSecondaryBrush\}""\s+Glyph=""&#xE715;"" />", placeholder.Groups[1].Value);
+    }
+
+    [Fact]
+    public void The_agenda_marks_the_selected_event_without_a_bar_beside_its_color_bar()
+    {
+        var agenda = Regex.Match(Source("Views", "CalendarPage.xaml"), @"x:Name=""AgendaList"".*?</ListView.Resources>", RegexOptions.Singleline).Value;
+        foreach (var state in new[] { "", "PointerOver", "Pressed" })
+            Assert.Contains($@"<SolidColorBrush x:Key=""ListViewItemSelectionIndicator{state}Brush"" Color=""Transparent"" />", agenda);
+    }
+
     public static TheoryData<string, int, int> AppIcons()
     {
         var icons = new TheoryData<string, int, int>();
