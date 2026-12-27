@@ -157,7 +157,8 @@ for new mail. To quit completely, right-click the tray icon and choose **Exit**.
 - **Meeting invitations** can be accepted, tentatively accepted or declined from the reading pane.
 - **Person card:** click the sender or a name in To/Cc in the reading pane to see the company directory details (photo,
   job title, department, office, phones), the manager chain from the top down, and direct reports. Clicking a name in
-  the chain opens that person's card.
+  the chain opens that person's card. The card also shows today's busy hours and the last three messages from that person;
+  for someone outside the company it shows the details from your contacts, or an **Add to my contacts** button.
 - **Attachments** can be saved; attached emails are downloaded as `.eml`. Inline images in the body are displayed.
 
 ### Compose
