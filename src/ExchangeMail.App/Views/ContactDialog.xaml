@@ -6,6 +6,7 @@
     xmlns:h="using:ExchangeMail.App.Helpers"
     Title="{h:L Key=Contacts_New}"
     CloseButtonText="{h:L Key=Common_Cancel}"
+    Style="{StaticResource DefaultContentDialogStyle}"
     DefaultButton="Primary"
     IsPrimaryButtonEnabled="False"
     PrimaryButtonClick="OnPrimaryButtonClick"

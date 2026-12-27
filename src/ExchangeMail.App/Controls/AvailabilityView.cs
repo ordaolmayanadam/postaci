@@ -25,8 +25,8 @@ public sealed partial class AvailabilityView : UserControl
     private const int LastHour = 20;
     private const double RowHeight = 24;
     private const double NameWidth = 170;
-    private const double StripWidth = 3;
-    private const byte TintAlpha = 0x44;
+    internal const double StripWidth = 3;
+    internal const byte TintAlpha = 0x44;
 
     private readonly Grid _grid = new() { ColumnSpacing = 8, RowSpacing = 4 };
     private DateTime _windowStart;
@@ -220,7 +220,7 @@ public sealed partial class AvailabilityView : UserControl
         _grid.Children.Add(element);
     }
 
-    private static string StatusText(FreeBusyStatus status) => status switch
+    internal static string StatusText(FreeBusyStatus status) => status switch
     {
         FreeBusyStatus.Tentative => Strings.Response_Tentative,
         FreeBusyStatus.OOF => Strings.FreeBusy_Away,

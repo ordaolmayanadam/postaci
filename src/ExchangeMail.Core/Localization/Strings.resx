@@ -2023,6 +2023,15 @@
   <data name="Common_Close" xml:space="preserve">
     <value>Kapat</value>
   </data>
+  <data name="Person_RecentMail" xml:space="preserve">
+    <value>Son yazışmalar</value>
+  </data>
+  <data name="Person_ShowAllMail" xml:space="preserve">
+    <value>Tümünü göster</value>
+  </data>
+  <data name="Person_InContacts" xml:space="preserve">
+    <value>Kişilerinizde kayıtlı.</value>
+  </data>
   <data name="Person_SendFile" xml:space="preserve">
     <value>Dosya gönder</value>
   </data>

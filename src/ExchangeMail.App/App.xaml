@@ -207,6 +207,13 @@
             <Style x:Key="PlaceholderBarStyle" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource ControlAltFillColorTertiaryBrush}" />
             </Style>
+            <!--  A message's subject on the person card (in a link, but read as in the message list), and now on its day strip.  -->
+            <Style x:Key="PersonCardMailStyle" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+            </Style>
+            <Style x:Key="DayStripNowStyle" TargetType="Rectangle">
+                <Setter Property="Fill" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+            </Style>
             <Style x:Key="PersonCardSelfStyle" TargetType="StackPanel">
                 <Setter Property="BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}" />
                 <Setter Property="BorderThickness" Value="2,0,0,0" />

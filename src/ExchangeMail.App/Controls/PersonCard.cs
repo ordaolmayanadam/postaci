@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using CommunityToolkit.WinUI.Controls;
 using ExchangeMail.App.Helpers;
 using ExchangeMail.Core.Models;
@@ -33,15 +34,22 @@ public sealed partial class PersonCard : UserControl
     private readonly Action<MailboxAddress>? _open;
     private readonly Action<MailboxAddress>? _sendFile;
     private readonly Action<MailboxAddress>? _schedule;
+    private readonly Action<MailboxAddress>? _addContact;
+    private readonly Action<MailboxAddress, MailSummary?>? _openMail;
 
     /// <param name="theme">The theme of the page it opens from (a flyout is outside the page and doesn't inherit it).</param>
     /// <param name="embedded">Part of a page (Contacts): no header or contact lines, no own scrolling.</param>
     /// <param name="open">Where a name in the chain or the members opens; null opens it in this card.</param>
     /// <param name="sendFile">"Send file" (files picked, then a new message); null shows no button.</param>
     /// <param name="schedule">"Schedule meeting" (the new event dialog with the person invited); null shows no button.</param>
+    /// <param name="addContact">"Add to my contacts", for someone neither in the directory nor in the contacts; null shows no button.</param>
+    /// <param name="openMail">Opens one of the person's latest messages, or all of them (null); without it none are listed.</param>
     public PersonCard(PersonCardViewModel vm, ElementTheme theme, Action<MailboxAddress>? compose, bool embedded = false, Action<MailboxAddress>? open = null,
-        Action<MailboxAddress>? sendFile = null, Action<MailboxAddress>? schedule = null)
+        Action<MailboxAddress>? sendFile = null, Action<MailboxAddress>? schedule = null, Action<MailboxAddress>? addContact = null,
+        Action<MailboxAddress, MailSummary?>? openMail = null)
     {
+        _addContact = addContact;
+        _openMail = openMail;
         _sendFile = sendFile;
         _schedule = schedule;
         _vm = vm;
@@ -64,14 +72,14 @@ public sealed partial class PersonCard : UserControl
         // The card's parts, each in its own place, drawn again only when what it shows changed: arriving details fill
         // their part (fading in) instead of redrawing the whole card. No reposition animation: a part shown for the
         // first time has no earlier place, and it would slide in from the top of the card.
-        foreach (var part in (Panel[])[_headerPart, _statusPart, _detailsPart, _replyPart, _orgPart, _reportsPart, _membersPart])
+        foreach (var part in (Panel[])[_headerPart, _statusPart, _detailsPart, _replyPart, _mailPart, _orgPart, _reportsPart, _membersPart])
             _root.Children.Add(part);
         _vm.PropertyChanged += OnChanged;
         Unloaded += (_, _) => _vm.PropertyChanged -= OnChanged;
         Render();
     }
 
-    private readonly StackPanel _headerPart = Part(), _statusPart = Part(), _detailsPart = Part(12), _replyPart = Part(),
+    private readonly StackPanel _headerPart = Part(), _statusPart = Part(6), _detailsPart = Part(12), _replyPart = Part(), _mailPart = Part(6),
         _orgPart = Part(12), _reportsPart = Part(12), _membersPart = Part(12);
 
     /// <summary>What each part shows now; a part is drawn again only when this changes.</summary>
@@ -101,6 +109,7 @@ public sealed partial class PersonCard : UserControl
     private void Render()
     {
         var person = _vm.Person;
+        var contact = _vm.Contact;
         var address = _vm.Address;
         var loading = _vm.IsLoading;
         var failed = _vm.ErrorMessage is not null;
@@ -108,20 +117,29 @@ public sealed partial class PersonCard : UserControl
 
         // The Contacts page shows the photo, name and contact details itself.
         if (!_embedded)
-            Show(_headerPart, $"{person?.DisplayName}|{address}|{_vm.Title}|{_vm.Organization}|{person?.Photo?.Length}", p => AddHeader(p, person, address));
+            Show(_headerPart, $"{person?.DisplayName}|{contact?.DisplayName}|{address}|{_vm.Title}|{_vm.Organization}|{person?.Photo?.Length}", p => AddHeader(p, person, address));
 
         // Today's status: its place is kept with a faint bar while it loads, so nothing below moves when it comes.
         var expectsStatus = (loading || _vm.IsLoadingToday) && !failed && (person?.Email ?? address?.Address)?.Contains('@') == true;
-        Show(_statusPart, expectsStatus ? "loading" : listed && _vm.TodayPill is { } pill ? $"{pill.Kind}|{pill.Text}" : "",
+        Show(_statusPart, expectsStatus ? "loading" : listed && _vm.TodayPill is { } pill ? $"{pill.Kind}|{pill.Text}|{StripText(_vm.TodayStrip)}|{_vm.TodayStrip?.Now}" : "",
             p =>
             {
-                if (expectsStatus) p.Children.Add(Placeholder(150, 18, indent: 28));
-                else if (listed) AddPillLine(p, "\uE787", _vm.TodayPill);
+                if (expectsStatus)
+                {
+                    p.Children.Add(Placeholder(150, 18, indent: 28));
+                    // The strip and its hours, on a day that is not over yet.
+                    if (DayStrip.Of([], _vm.Now()) is not null) p.Children.Add(Placeholder(260, 28, indent: 28));
+                }
+                else if (listed && _vm.TodayPill is { } today)
+                {
+                    AddPillLine(p, "\uE787", today);
+                    if (_vm.TodayStrip is { } strip) p.Children.Add(Strip(strip));
+                }
             });
 
         if (!_embedded)
         {
-            Show(_detailsPart, loading ? "loading" : $"{_vm.ErrorMessage}|{person?.Email}|{address}|{person is null}", p =>
+            Show(_detailsPart, loading ? "loading" : $"{_vm.ErrorMessage}|{person?.Email}|{address}|{person is null}|{contact?.ItemId?.Id}", p =>
             {
                 if (loading)
                 {
@@ -134,8 +152,8 @@ public sealed partial class PersonCard : UserControl
                 else
                 {
                     AddContactLines(p, person, address);
-                    // Outside the company there is nothing to add to what the card shows.
-                    if (person is null) p.Children.Add(Secondary(Strings.Person_NotInDirectory));
+                    // Outside the company the details are your own contact's, if there is one.
+                    if (person is null) p.Children.Add(Secondary(contact is null ? Strings.Person_NotInDirectory : Strings.Person_InContacts));
                 }
             });
         }
@@ -151,6 +169,26 @@ public sealed partial class PersonCard : UserControl
                 Title = _vm.AutomaticReplyTitle,
                 Message = _vm.AutomaticReplyText,
             });
+        });
+
+        // The latest messages; their place is held while they load.
+        var mail = failed || _openMail is null ? [] : _vm.RecentMail;
+        var mailLoading = _openMail is not null && !failed && _vm.IsLoadingRecentMail;
+        Show(_mailPart, mailLoading ? "loading" : string.Join("|", mail.Select(m => m.ItemId.Id)), p =>
+        {
+            if (!mailLoading && mail.Count == 0) return;
+            p.Children.Add(Section(Strings.Person_RecentMail));
+            if (mailLoading)
+            {
+                for (var i = 0; i < 3; i++) p.Children.Add(Placeholder(260 - i * 40, 16));
+                return;
+            }
+            var rows = new StackPanel();
+            foreach (var message in mail) rows.Children.Add(MailRow(message, address!));
+            var all = new HyperlinkButton { Content = Strings.Person_ShowAllMail, Padding = new Thickness(LinkPadding, 2, LinkPadding, 2), Margin = new Thickness(-LinkPadding, 2, 0, 0) };
+            all.Click += (_, _) => _openMail!(address!, null);
+            rows.Children.Add(all);
+            p.Children.Add(rows);
         });
 
         // Organization: managers from the top down, then the person, each one level further in. While the chain loads
@@ -195,6 +233,90 @@ public sealed partial class PersonCard : UserControl
         });
     }
 
+    /// <summary>One of the latest messages: its subject and, at the row's end, when it came.</summary>
+    private HyperlinkButton MailRow(MailSummary message, MailboxAddress from)
+    {
+        var subject = string.IsNullOrWhiteSpace(message.Subject) ? Strings.Common_NoSubject : message.Subject;
+        var date = MailFormat.ListDate(message.Received, underOwnDay: false);
+        var content = new Grid { ColumnSpacing = 12, ColumnDefinitions = { new ColumnDefinition(), new ColumnDefinition { Width = GridLength.Auto } } };
+        content.Children.Add(new TextBlock { Text = subject, TextTrimming = TextTrimming.CharacterEllipsis, Style = Ui.AppStyle("PersonCardMailStyle") });
+        var when = Secondary(date);
+        when.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(when, 1);
+        content.Children.Add(when);
+        var row = new HyperlinkButton
+        {
+            Content = content,
+            Padding = new Thickness(LinkPadding, 3, LinkPadding, 3),
+            Margin = new Thickness(-LinkPadding, 0, -LinkPadding, 0),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(row, $"{subject}, {date}");
+        row.Click += (_, _) => _openMail!(from, message);
+        return row;
+    }
+
+    /// <summary>"09:00 – 10:00 Meşgul, …": the strip's blocks for screen readers.</summary>
+    private static string StripText(DayStrip? strip) =>
+        strip is null ? "" : string.Join(", ", strip.Blocks.Select(b => BlockText(b.Interval)));
+
+    private static string BlockText(BusyInterval b) =>
+        $"{b.Start.LocalDateTime.ToString("t", CultureInfo.CurrentCulture)} – {b.End.LocalDateTime.ToString("t", CultureInfo.CurrentCulture)} {AvailabilityView.StatusText(b.Status)}";
+
+    /// <summary>
+    /// Today from 8 to 18 under its status: the blocks drawn as the availability timeline draws them, a line at now, and
+    /// the hours at the start, middle and end.
+    /// </summary>
+    private FrameworkElement Strip(DayStrip strip)
+    {
+        const double Height = 14;
+        var track = new Canvas { Height = Height, Style = Ui.AppStyle("AvailabilityTrackStyle") };
+        var hours = new Canvas { Height = 16 * Ui.TextScale };
+        var placed = new List<(FrameworkElement Element, double From, double? To)>();
+        foreach (var block in strip.Blocks)
+        {
+            var kind = StatusKinds.Of(block.Status);
+            var fill = new Microsoft.UI.Xaml.Shapes.Rectangle { Height = Height, Fill = Palette.StatusBrush(kind, this, AvailabilityView.TintAlpha) };
+            var edge = new Microsoft.UI.Xaml.Shapes.Rectangle { Height = Height, Width = AvailabilityView.StripWidth, Fill = Palette.StatusBrush(kind, this) };
+            ToolTipService.SetToolTip(fill, BlockText(block.Interval));
+            placed.Add((fill, block.From, block.To));
+            placed.Add((edge, block.From, null));
+        }
+        if (strip.Now is { } now)
+            placed.Add((new Microsoft.UI.Xaml.Shapes.Rectangle { Width = 2, Height = Height, Style = Ui.AppStyle("DayStripNowStyle") }, now, null));
+        foreach (var (element, _, _) in placed) track.Children.Add(element);
+        track.SizeChanged += (_, _) =>
+        {
+            foreach (var (element, from, to) in placed)
+            {
+                if (to is { } end) element.Width = Math.Max(AvailabilityView.StripWidth, (end - from) * track.ActualWidth);
+                Canvas.SetLeft(element, Math.Min(from * track.ActualWidth, track.ActualWidth - element.Width));
+            }
+        };
+
+        var labels = new[] { (DayStrip.FirstHour, 0.0), ((DayStrip.FirstHour + DayStrip.LastHour) / 2, 0.5), (DayStrip.LastHour, 1.0) }
+            .Select(h => (Label: Secondary($"{h.Item1:00}"), At: h.Item2)).ToList();
+        void PlaceHours()
+        {
+            foreach (var (label, at) in labels) Canvas.SetLeft(label, at * (hours.ActualWidth - label.ActualWidth));
+        }
+        foreach (var (label, _) in labels)
+        {
+            label.TextWrapping = TextWrapping.NoWrap;
+            label.SizeChanged += (_, _) => PlaceHours();
+            hours.Children.Add(label);
+        }
+        hours.SizeChanged += (_, _) => PlaceHours();
+
+        // Under the pill's text, past the icon column.
+        var panel = new StackPanel { Spacing = 2, Margin = new Thickness(16 * Ui.TextScale + 12, 0, 0, 0) };
+        panel.Children.Add(track);
+        panel.Children.Add(hours);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(track, StripText(strip));
+        return panel;
+    }
+
     /// <summary>A faint rounded bar standing for a line still loading, in the message list skeleton's fill.</summary>
     private static FrameworkElement Placeholder(double width, double height, double indent = 0) => new Border
     {
@@ -208,16 +330,17 @@ public sealed partial class PersonCard : UserControl
 
     private void AddHeader(Panel part, DirectoryPerson? person, MailboxAddress? address)
     {
+        var name = person?.DisplayName ?? (string.IsNullOrWhiteSpace(_vm.Contact?.DisplayName) ? address?.Display : _vm.Contact.DisplayName) ?? "";
         var picture = new PersonPicture
         {
             Width = 56,
             Height = 56,
-            DisplayName = person?.DisplayName ?? address?.Display ?? "",
+            DisplayName = name,
             Style = Ui.AvatarStyle(person?.Email ?? address?.Address ?? address?.Display),
         };
         if (person?.Photo is { } photo) _ = SetPhotoAsync(picture, photo);
         var names = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
-        names.Children.Add(Text(person?.DisplayName ?? address?.Display ?? "", 16 * Ui.TextScale, FontWeights.SemiBold, selectable: true));
+        names.Children.Add(Text(name, 16 * Ui.TextScale, FontWeights.SemiBold, selectable: true));
         // As the Contacts card: the title, then department and company together on one line.
         if (_vm.Title.Length > 0) names.Children.Add(Text(_vm.Title, 14 * Ui.TextScale, FontWeights.Normal, wrap: true));
         if (_vm.Organization.Length > 0) names.Children.Add(Secondary(_vm.Organization));
@@ -240,8 +363,8 @@ public sealed partial class PersonCard : UserControl
         if (canWrite) AddEmailLine(lines, email!);
         else AddLine(lines, "\uE715", email);
         AddLine(lines, "\uE821", person?.Office);
-        AddPhoneLine(lines, "\uE717", person?.BusinessPhone, Strings.Contacts_BusinessPhone);
-        AddPhoneLine(lines, "\uE8EA", person?.MobilePhone, Strings.Contacts_MobilePhone);
+        AddPhoneLine(lines, "\uE717", person?.BusinessPhone ?? _vm.Contact?.BusinessPhone, Strings.Contacts_BusinessPhone);
+        AddPhoneLine(lines, "\uE8EA", person?.MobilePhone ?? _vm.Contact?.MobilePhone, Strings.Contacts_MobilePhone);
         if (lines.Children.Count > 0) part.Children.Add(lines);
 
         if (!canWrite) return;
@@ -251,6 +374,8 @@ public sealed partial class PersonCard : UserControl
         if (_compose is not null) actions.Children.Add(ActionButton("\uE715", Strings.Contacts_SendEmail, () => _compose(target), accent: true));
         if (_sendFile is not null) actions.Children.Add(ActionButton("\uE723", Strings.Person_SendFile, () => _sendFile(target)));
         if (_schedule is not null) actions.Children.Add(ActionButton("\uE787", Strings.Person_ScheduleMeeting, () => _schedule(target)));
+        if (_addContact is not null && person is null && _vm.Contact is null)
+            actions.Children.Add(ActionButton("\uE8FA", Strings.Contacts_AddToMine, () => _addContact(target)));
         if (actions.Children.Count == 0) return;
         part.Children.Add(actions);
     }

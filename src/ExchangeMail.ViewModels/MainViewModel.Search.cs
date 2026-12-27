@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ExchangeMail.Core.Ews;
 using ExchangeMail.Core.Models;
 
 namespace ExchangeMail.ViewModels;
@@ -51,10 +52,10 @@ public sealed partial class MainViewModel
 
     partial void OnSearchAllFoldersChanged(bool value)
     {
-        _session.Preferences.SearchAllFolders = value;
+        if (!_resettingSearch) _session.Preferences.SearchAllFolders = value;
         OnPropertyChanged(nameof(SearchScopeIndex));
         OnPropertyChanged(nameof(ListTitle));
-        if (IsSearchActive) _ = LoadMessagesAsync(reset: true);
+        if (IsSearchActive && !_resettingSearch) _ = LoadMessagesAsync(reset: true);
     }
 
     /// <summary><see cref="SearchAllFolders"/> for the scope buttons: 0 the open folder, 1 all folders.</summary>
@@ -104,7 +105,45 @@ public sealed partial class MainViewModel
     {
         if (_resettingSearch || !string.IsNullOrEmpty(value) || string.IsNullOrEmpty(ActiveQuery)) return;
         ActiveQuery = null;
+        RestoreScope();
         _ = LoadMessagesAsync(reset: true);
+    }
+
+    /// <summary>Back to where you chose to search, after <see cref="ShowMessagesFromAsync"/> looked in all folders.</summary>
+    private void RestoreScope()
+    {
+        var resetting = _resettingSearch;
+        _resettingSearch = true;
+        SearchAllFolders = _session.Preferences.SearchAllFolders;
+        _resettingSearch = resetting;
+    }
+
+    /// <summary>The folders a person card looks in for the person's latest messages: the inbox, and the open folder.</summary>
+    public IReadOnlyList<string> PersonMailFolders =>
+        SelectedFolder is { ShowsRecipients: false } folder && folder.WellKnown != WellKnownFolder.Inbox
+            ? [EwsClient.InboxFolder, folder.Id]
+            : [EwsClient.InboxFolder];
+
+    /// <summary>
+    /// The messages from <paramref name="person"/> in all folders (this once: where you search stays your choice), with
+    /// <paramref name="itemId"/> selected. A message already in the list is selected there instead.
+    /// </summary>
+    public async Task ShowMessagesFromAsync(MailboxAddress person, string? itemId = null)
+    {
+        MessageItemViewModel? Find() => itemId is null ? null : Messages.FirstOrDefault(m => m.ItemIds.Any(i => i.Id == itemId));
+        if (Find() is { } listed)
+        {
+            SelectedMessage = listed;
+            return;
+        }
+        if (SearchQuery.From(person.Address) is not { } query) return;
+        ResetSearch();
+        _resettingSearch = true;
+        SearchAllFolders = true;
+        SearchText = query;
+        _resettingSearch = false;
+        await SearchAsync();
+        if (Find() is { } found) SelectedMessage = found;
     }
 
     private void OnSearchChanged()
@@ -140,6 +179,7 @@ public sealed partial class MainViewModel
             SearchText = "";
             ActiveQuery = null;
             Filters = MailFilter.None;
+            RestoreScope();
         }
         finally
         {

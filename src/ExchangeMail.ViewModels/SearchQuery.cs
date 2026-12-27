@@ -35,6 +35,10 @@ public static class SearchQuery
         return parts.Count == 0 ? null : string.Join(' ', parts);
     }
 
+    /// <summary>The search for messages from <paramref name="address"/>; null when it is not an e-mail address.</summary>
+    public static string? From(string? address) =>
+        address?.Trim() is { } a && a.Contains('@') && !a.Any(c => char.IsWhiteSpace(c) || c == '"') ? "from:" + a : null;
+
     /// <summary>The names of the filters that are on, in the order of the buttons.</summary>
     public static IEnumerable<string> FilterNames(MailFilter filters) => FilterTerms
         .Where(f => filters.HasFlag(f.Filter))

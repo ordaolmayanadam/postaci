@@ -15,6 +15,11 @@ public sealed partial class ContactDialog : ContentDialog
         UpdatePreview();
     }
 
+    /// <summary>A new contact for someone who wrote to you: their name and address filled in.</summary>
+    public ContactDialog(MailboxAddress person)
+        : this(new ContactInfo(null, person.Name == person.Address ? "" : person.Name ?? "", person.Address, null, null, null, null, null)) =>
+        Title = Strings.Contacts_New;
+
     /// <summary>Edits an existing personal contact.</summary>
     public ContactDialog(ContactInfo existing) : this()
     {
@@ -35,6 +40,8 @@ public sealed partial class ContactDialog : ContentDialog
         DepartmentBox.Text = existing.Department ?? "";
         BusinessPhoneBox.Text = existing.BusinessPhone ?? "";
         MobilePhoneBox.Text = existing.MobilePhone ?? "";
+        // Text set before the dialog is on screen raises no TextChanged.
+        UpdatePreview();
     }
 
     /// <summary>

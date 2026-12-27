@@ -7,8 +7,9 @@ namespace ExchangeMail.ViewModels;
 
 /// <summary>
 /// The small card shown for a sender or recipient: the directory entry, the chain of managers above it (top first)
-/// and its direct reports; for a person also today's free/busy and their automatic reply, for a distribution list its
-/// members. Everything comes from the user's own Exchange server.
+/// and its direct reports; for a person also today's free/busy, their automatic reply and their latest messages, for a
+/// distribution list its members; for someone outside the company what your contacts have. Everything comes from the
+/// user's own Exchange server.
 /// </summary>
 /// <param name="selfAddress">The signed-in user, whom Exchange's MailTips (the automatic reply) are asked for.</param>
 public sealed partial class PersonCardViewModel(EwsClient client, string? selfAddress = null) : ObservableObject
@@ -20,6 +21,30 @@ public sealed partial class PersonCardViewModel(EwsClient client, string? selfAd
 
     /// <summary>The clock; tests set it.</summary>
     public Func<DateTimeOffset> Now { get; init; } = () => DateTimeOffset.Now;
+
+    /// <summary>The folders the person's latest messages are looked for in; none (the default) shows no messages.</summary>
+    public IReadOnlyList<string> MailFolders { get; init; } = [];
+
+    /// <summary>The message the card was opened from, left out of the latest ones.</summary>
+    public string? ExceptMessageId { get; init; }
+
+    /// <summary>Someone not in the directory is looked for in your contacts (not where those are shown already).</summary>
+    public bool LooksInContacts { get; init; } = true;
+
+    private const int RecentMailCount = 3;
+
+    /// <summary>The person's latest messages, newest first.</summary>
+    [ObservableProperty] private IReadOnlyList<MailSummary> _recentMail = [];
+
+    [ObservableProperty] private bool _isLoadingRecentMail;
+
+    /// <summary>Your personal contact for someone who is not in the directory, or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(Organization))]
+    private ContactInfo? _contact;
+
+    /// <summary>Today's free/busy as a strip; null when unknown or the day is over.</summary>
+    [ObservableProperty] private DayStrip? _todayStrip;
 
     /// <summary>"Busy now · free after 15:00" and the like, from today's free/busy; null when unknown.</summary>
     [ObservableProperty]
@@ -71,10 +96,11 @@ public sealed partial class PersonCardViewModel(EwsClient client, string? selfAd
     public bool IsInDirectory => Person is not null;
 
     /// <summary>The job title, the card's second line.</summary>
-    public string Title => Person?.JobTitle ?? "";
+    public string Title => Person?.JobTitle ?? Contact?.JobTitle ?? "";
 
     /// <summary>"Department · Company", whichever are known: the line under the title.</summary>
-    public string Organization => Person is null ? "" : ContactText.Organization(Person.Department, Person.Company);
+    public string Organization => Person is not null ? ContactText.Organization(Person.Department, Person.Company)
+        : Contact is not null ? ContactText.Organization(Contact.Department, Contact.Company) : "";
 
     /// <summary>Shows <paramref name="address"/>: its directory entry first, then walks up the manager chain.</summary>
     public async Task LoadAsync(MailboxAddress address)
@@ -85,14 +111,25 @@ public sealed partial class PersonCardViewModel(EwsClient client, string? selfAd
         Address = address;
         Person = null;
         Managers = [];
+        Contact = null;
         TodayStatus = null;
+        TodayStrip = null;
         AutomaticReply = null;
         Members = null;
+        RecentMail = [];
         ErrorMessage = null;
         IsLoading = true;
+        await Task.WhenAll(LoadPersonAsync(address, cts), LoadRecentMailAsync(address.Address, ct));
+    }
+
+    private async Task LoadPersonAsync(MailboxAddress address, CancellationTokenSource cts)
+    {
+        var ct = cts.Token;
         try
         {
             var person = await client.GetDirectoryPersonAsync(address.Address.Length > 0 ? address.Address : address.Display, ct);
+            if (ct.IsCancellationRequested) return;
+            if (person is null) await LoadContactAsync(address.Address, ct);
             if (ct.IsCancellationRequested) return;
             Person = person;
             IsLoading = false;
@@ -121,6 +158,48 @@ public sealed partial class PersonCardViewModel(EwsClient client, string? selfAd
                 IsLoadingMembers = false;
                 IsLoadingToday = false;
             }
+        }
+    }
+
+    private async Task LoadContactAsync(string address, CancellationToken ct)
+    {
+        if (!LooksInContacts || !address.Contains('@')) return;
+        try
+        {
+            var contact = await client.FindContactByAddressAsync(address, ct);
+            if (!ct.IsCancellationRequested) Contact = contact;
+        }
+        catch (EwsException ex)
+        {
+            Diagnostics.Log("Person card contact", ex); // the card still shows the address
+        }
+    }
+
+    /// <summary>The latest messages from the person in <see cref="MailFolders"/>; your own card shows none.</summary>
+    private async Task LoadRecentMailAsync(string address, CancellationToken ct)
+    {
+        IsLoadingRecentMail = false;
+        if (MailFolders.Count == 0 || SearchQuery.From(address) is not { } query
+            || string.Equals(address, selfAddress, StringComparison.OrdinalIgnoreCase)) return;
+        IsLoadingRecentMail = true;
+        try
+        {
+            // One more than shown, for the open message left out.
+            var pages = await Task.WhenAll(MailFolders.Select(f => client.FindItemsAsync(f, 0, RecentMailCount + 1, query, ct)));
+            if (ct.IsCancellationRequested) return;
+            RecentMail = pages.SelectMany(p => p.Items).Where(m => m.ItemId.Id != ExceptMessageId)
+                .OrderByDescending(m => m.Received).Take(RecentMailCount).ToList();
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (EwsException ex)
+        {
+            Diagnostics.Log("Person card messages", ex);
+        }
+        finally
+        {
+            if (!ct.IsCancellationRequested) IsLoadingRecentMail = false;
         }
     }
 
@@ -156,6 +235,7 @@ public sealed partial class PersonCardViewModel(EwsClient client, string? selfAd
                 Diagnostics.Log($"Person card free/busy: {availability.Error}");
                 return;
             }
+            TodayStrip = DayStrip.Of(availability.Busy, now);
             TodayKind = TodayStatusKind(availability.Busy, now);
             TodayStatus = TodayStatusText(availability.Busy, now, dayEnd);
         }

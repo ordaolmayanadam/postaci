@@ -278,4 +278,32 @@ public class DesignGuidelineTests
 
         Assert.Empty(missing);
     }
+
+    [Fact]
+    public void The_search_scope_is_created_with_the_scope_of_its_search()
+    {
+        // The toolkit's Segmented goes back to its very first index when it is first shown: created with the page, it
+        // turned a person's "show all" from all folders back to the open one.
+        Assert.Matches(@"x:Name=""SearchScope""\s+x:Load=""\{x:Bind ViewModel\.IsSearchActive, Mode=OneWay\}""", Source("Views", "MailPage.xaml"));
+    }
+
+    [Fact]
+    public void Save_is_ready_when_a_contact_dialog_opens_filled_in()
+    {
+        // Text set before the dialog is on screen raises no TextChanged, which left Save disabled until a name was typed.
+        var code = Source("Views", "ContactDialog.xaml.cs");
+        var filled = code.IndexOf("MobilePhoneBox.Text = existing.MobilePhone", StringComparison.Ordinal);
+        Assert.Contains("UpdatePreview();", code[filled..code.IndexOf("/// <summary>", filled, StringComparison.Ordinal)]);
+    }
+
+    [Fact]
+    public void Every_dialog_of_our_own_has_the_look_of_the_other_dialogs()
+    {
+        // A class derived from ContentDialog does not get WinUI's style by itself: it had square corners, and the page
+        // behind it turned pale instead of dark.
+        var dialogs = Sources("*.xaml").Where(s => Regex.IsMatch(s.Text, @"<ContentDialog\s+x:Class=")).ToList();
+
+        Assert.NotEmpty(dialogs);
+        Assert.Empty(dialogs.Where(s => !s.Text.Contains(@"Style=""{StaticResource DefaultContentDialogStyle}""", StringComparison.Ordinal)).Select(s => s.Name));
+    }
 }

@@ -52,9 +52,14 @@ public sealed partial class ContactsPage : Page
         DirectoryInfo.Content = null;
         _ = ShowPhotoAsync(HeaderPicture, ViewModel.Selected);
         if (ViewModel.Selected is not { HasEmail: true } selected) return;
-        var card = new PersonCardViewModel(ViewModel.Client, ViewModel.AccountEmail);
+        var card = new PersonCardViewModel(ViewModel.Client, ViewModel.AccountEmail)
+        {
+            MailFolders = [ExchangeMail.Core.Ews.EwsClient.InboxFolder],
+            LooksInContacts = false, // the page shows the contact itself
+        };
         DirectoryInfo.Content = new Controls.PersonCard(card, ElementTheme.Default, compose: null, embedded: true,
-            open: person => _ = ViewModel.ShowPersonAsync(person));
+            open: person => _ = ViewModel.ShowPersonAsync(person),
+            openMail: (person, message) => _ = ShellPage.Current?.ShowMessagesFromAsync(person, message?.ItemId.Id));
         _ = card.LoadAsync(new ExchangeMail.Core.Models.MailboxAddress(selected.DisplayName, selected.Email!));
     }
 
