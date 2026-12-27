@@ -19,7 +19,7 @@ namespace ExchangeMail.App.Views;
 public sealed partial class CalendarPage
 {
     private readonly HashSet<DateTime> _busyDays = [];
-    private readonly HashSet<DateTime> _busyMonthsRead = [];
+    private readonly BusyMonths _busyMonths = new();
     // The day cells WinUI has realized, by date (cells are recycled for other dates as the month scrolls).
     private readonly Dictionary<DateTime, CalendarViewDayItem> _dayItems = [];
     private readonly Dictionary<CalendarViewDayItem, DateTime> _itemDays = [];
@@ -48,6 +48,7 @@ public sealed partial class CalendarPage
         var (start, end) = ViewModel.GetRange();
         _busyDays.RemoveWhere(d => d >= start.Date && d < end.Date);
         _busyDays.UnionWith(CalendarFormat.BusyDays(ViewModel.Events.Select(e => e.Event), start, end));
+        _busyMonths.Reloaded();
         foreach (var day in _dayItems.Keys.ToList()) ReadMonth(day);
         MarkAllBusyDays();
     }
@@ -55,8 +56,7 @@ public sealed partial class CalendarPage
     private async void ReadMonth(DateTime day)
     {
         if (ViewModel is null) return;
-        var month = new DateTime(day.Year, day.Month, 1);
-        if (!_busyMonthsRead.Add(month)) return;
+        if (!_busyMonths.TryStart(day, out var month)) return;
         var from = month.AddDays(-7);
         var to = month.AddMonths(1).AddDays(14);
         try
@@ -69,7 +69,7 @@ public sealed partial class CalendarPage
         catch (Exception ex) when (ex is EwsException or HttpRequestException or TaskCanceledException)
         {
             // The marks are a convenience: without them the small month still works. Tried again on the next reload.
-            _busyMonthsRead.Remove(month);
+            _busyMonths.Failed(month);
             Diagnostics.Log("Reading the small month's busy days", ex);
         }
     }
