@@ -159,6 +159,60 @@ public class SpeedAndConnectionTests
         Assert.Single(network.Operations);
     }
 
+    [Fact]
+    public async Task A_read_sent_again_is_traced_without_the_error_text()
+    {
+        // The error text can carry the server's name; the trace says only what happened.
+        var server = new FakeEwsServer()
+            .OnRaw("FindItem", () => throw new HttpRequestException("Connection reset (mail.secret.local:443)", null, null))
+            .On("FindItem", EmptyFindItem);
+        using var client = new EwsClient(Url, server, disposeHandler: false) { ConnectionRetryDelays = [TimeSpan.Zero] };
+        var trace = new List<string>();
+        client.Trace += trace.Add;
+
+        await client.FindItemsAsync("F1", ct: TestContext.Current.CancellationToken);
+
+        Assert.Equal(["FindItem: no answer (HttpRequestException), sending again in 0.0 s"], trace);
+    }
+
+    [Fact]
+    public async Task A_busy_server_is_traced_with_its_wait()
+    {
+        var fault = $"""
+            <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><s:Fault>
+              <faultcode xmlns:a="{FakeEwsServer.T}">a:ErrorServerBusy</faultcode><faultstring>The server cannot service this request right now.</faultstring>
+              <detail><e:ResponseCode xmlns:e="http://schemas.microsoft.com/exchange/services/2006/errors">ErrorServerBusy</e:ResponseCode>
+                <t:MessageXml xmlns:t="{FakeEwsServer.T}"><t:Value Name="BackOffMilliseconds">10</t:Value></t:MessageXml></detail>
+            </s:Fault></s:Body></s:Envelope>
+            """;
+        var server = new FakeEwsServer()
+            .OnRaw("FindItem", () => FakeEwsServer.Xml(System.Net.HttpStatusCode.InternalServerError, fault))
+            .On("FindItem", EmptyFindItem);
+        using var client = new EwsClient(Url, server, disposeHandler: false);
+        var trace = new List<string>();
+        client.Trace += trace.Add;
+
+        await client.FindItemsAsync("F1", ct: TestContext.Current.CancellationToken);
+
+        Assert.Equal(["FindItem: server busy, sending again in 0.5 s"], trace); // the shortest wait taken
+    }
+
+    [Fact]
+    public async Task Only_a_slow_answer_is_traced()
+    {
+        var (_, network, _) = Demo(TimeSpan.FromMilliseconds(150));
+        using var client = new EwsClient(DemoEwsHandler.EwsUrl, network) { SlowAnswerTraced = TimeSpan.FromMilliseconds(100) };
+        var trace = new List<string>();
+        client.Trace += trace.Add;
+
+        await client.FindItemsAsync("inbox", ct: TestContext.Current.CancellationToken);
+        network.Delay = TimeSpan.Zero;
+        await client.FindItemsAsync("inbox", ct: TestContext.Current.CancellationToken);
+
+        Assert.Single(trace);
+        Assert.StartsWith("FindItem answered after 0.", trace[0]);
+    }
+
     #endregion
 
     #region Start-up and opening a message
@@ -213,6 +267,47 @@ public class SpeedAndConnectionTests
         var read = network.First("GetItem");
         Assert.True(read.Start < mark.End, string.Join("\n", network.Log));
         Assert.True(mailbox.Messages.Single(m => m.Id == unread.Id.Id).IsRead);
+    }
+
+    [Fact]
+    public async Task A_conversation_slow_to_open_is_written_to_the_log_step_by_step_without_its_subject()
+    {
+        var (client, network, mailbox) = Demo();
+        var vm = await LoadAsync(client, mailbox, conversations: true);
+        vm.SlowOpenLogged = TimeSpan.FromMilliseconds(100);
+        network.Delay = TimeSpan.FromMilliseconds(60);
+        var row = vm.Messages.First(m => m.MessageCount > 1);
+        var before = LogLength();
+
+        vm.SelectedMessage = row;
+        await WaitUntil(() => vm.Current is not null);
+
+        var log = LogSince(before);
+        Assert.Matches(@"Opening a conversation took \d+\.\d s: reading ahead \d+\.\d s, conversation \d+\.\d s, message \d+\.\d s, images \d+\.\d s, meeting \d+\.\d s", log);
+        Assert.DoesNotContain(row.Subject, log);
+    }
+
+    [Fact]
+    public async Task A_message_quick_to_open_is_not_logged()
+    {
+        var (client, _, mailbox) = Demo();
+        var vm = await LoadAsync(client, mailbox, conversations: true);
+        var before = LogLength();
+
+        vm.SelectedMessage = vm.Messages.First(m => m.MessageCount > 1);
+        await WaitUntil(() => vm.Current is not null);
+
+        Assert.DoesNotContain("Opening a", LogSince(before));
+    }
+
+    private static long LogLength() => File.Exists(Diagnostics.LogPath) ? new FileInfo(Diagnostics.LogPath).Length : 0;
+
+    private static string LogSince(long before)
+    {
+        if (!File.Exists(Diagnostics.LogPath)) return "";
+        using var log = new FileStream(Diagnostics.LogPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        log.Seek(before, SeekOrigin.Begin);
+        return new StreamReader(log).ReadToEnd();
     }
 
     #endregion
