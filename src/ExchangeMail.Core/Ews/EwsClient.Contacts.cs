@@ -22,6 +22,8 @@ public sealed partial class EwsClient
                     Field("contacts:Department"),
                     IndexedField("contacts:EmailAddress", "EmailAddress1"),
                     Email1SmtpField(),
+                    IndexedField("contacts:EmailAddress", "EmailAddress2"),
+                    IndexedField("contacts:EmailAddress", "EmailAddress3"),
                     IndexedField("contacts:PhoneNumber", "BusinessPhone"),
                     IndexedField("contacts:PhoneNumber", "MobilePhone"))),
             M("IndexedPageItemView",
@@ -42,6 +44,15 @@ public sealed partial class EwsClient
             (int?)root.Attribute("TotalItemsInView") ?? items.Count,
             (int?)root.Attribute("IndexedPagingOffset") ?? offset + items.Count,
             (bool?)root.Attribute("IncludesLastItemInRange") ?? true);
+    }
+
+    /// <summary>Your personal contact with this address (any of its three), or null.</summary>
+    public async Task<ContactInfo?> FindContactByAddressAsync(string address, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(address)) return null;
+        // The search also finds similar addresses and names: only the same address counts.
+        var page = await FindContactsAsync(0, 25, address, ct);
+        return page.Items.FirstOrDefault(c => new[] { c.Email, c.Email2, c.Email3 }.Contains(address.Trim(), StringComparer.OrdinalIgnoreCase));
     }
 
     /// <summary>Searches the global address list (company directory). Exchange returns at most 100 matches.</summary>
@@ -378,5 +389,7 @@ public sealed partial class EwsClient
         Entry(item.Element(TNs + "PhoneNumbers"), "MobilePhone"),
         item.Name.LocalName == "DistributionList",
         (string?)item.Element(TNs + "GivenName"),
-        (string?)item.Element(TNs + "Surname"));
+        (string?)item.Element(TNs + "Surname"),
+        Entry(item.Element(TNs + "EmailAddresses"), "EmailAddress2"),
+        Entry(item.Element(TNs + "EmailAddresses"), "EmailAddress3"));
 }

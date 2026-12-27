@@ -312,12 +312,17 @@
                         </ToggleButton>
                     </StackPanel>
                 </Grid>
-                <!--  While searching: the open folder or all of them (the choice is kept).  -->
+                <!--
+                    While searching: the open folder or all of them (the choice is kept). Loaded with each search: the
+                    toolkit's control goes back to its very first index when it is first shown, so it must be created
+                    with the scope of the search it is for.
+                -->
                 <toolkit:Segmented
+                    x:Name="SearchScope"
+                    x:Load="{x:Bind ViewModel.IsSearchActive, Mode=OneWay}"
                     HorizontalAlignment="Left"
                     AutomationProperties.Name="{h:L Key=Mail_SearchScope}"
-                    SelectedIndex="{x:Bind ViewModel.SearchScopeIndex, Mode=TwoWay}"
-                    Visibility="{x:Bind ViewModel.IsSearchActive, Mode=OneWay}">
+                    SelectedIndex="{x:Bind ViewModel.SearchScopeIndex, Mode=TwoWay}">
                     <controls:AccessibleSegmentedItem Content="{x:Bind ViewModel.SelectedFolder.DisplayName, Mode=OneWay}" />
                     <controls:AccessibleSegmentedItem Content="{h:L Key=Mail_AllFolders}" />
                 </toolkit:Segmented>

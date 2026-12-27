@@ -148,7 +148,9 @@ denetlemeye devam eder. Tamamen kapatmak için tepsi simgesine sağ tıklayıp *
 - **Toplantı davetleri** okuma bölmesinden kabul edilir, "belki" yanıtı verilir veya reddedilir.
 - **Kişi kartı:** okuma bölmesinde gönderenin veya Kime/Bilgi'deki bir adın üzerine tıklayınca şirket rehberindeki
   bilgileri (fotoğraf, unvan, departman, ofis, telefonlar), yönetici zinciri en üstten aşağıya ve doğrudan bağlı
-  çalışanlar görünür. Zincirdeki bir ada tıklamak o kişinin kartını açar.
+  çalışanlar görünür. Zincirdeki bir ada tıklamak o kişinin kartını açar. Kartta bugünün dolu saatleri ve o kişiden
+  gelen son üç ileti de vardır; şirket dışındaki biri için kişilerinizdeki bilgiler ya da **Kişilerime ekle** düğmesi
+  görünür.
 - **Ekler** kaydedilir; ekli e-postalar `.eml` olarak indirilir. Gövdedeki gömülü resimler gösterilir.
 
 ### Yazma

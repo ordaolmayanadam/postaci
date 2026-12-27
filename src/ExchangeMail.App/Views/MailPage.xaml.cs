@@ -344,7 +344,11 @@ public sealed partial class MailPage : Page
 
     private void ShowPersonCard(MailboxAddress person, FrameworkElement anchor)
     {
-        var card = new PersonCardViewModel(ViewModel.Client, ViewModel.AccountEmail);
+        var card = new PersonCardViewModel(ViewModel.Client, ViewModel.AccountEmail)
+        {
+            MailFolders = ViewModel.PersonMailFolders,
+            ExceptMessageId = ViewModel.Current?.Detail.ItemId.Id,
+        };
         // Popups don't inherit the window's theme; give the flyout the page's own.
         var theme = Ui.ThemeOf(this);
         var presenterStyle = new Style(typeof(FlyoutPresenter));
@@ -369,6 +373,16 @@ public sealed partial class MailPage : Page
                 {
                     flyout?.Hide();
                     _ = ShellPage.Current?.ScheduleWithAsync(address);
+                },
+                addContact: address =>
+                {
+                    flyout?.Hide();
+                    _ = ShellPage.Current?.AddContactAsync(address);
+                },
+                openMail: (address, message) =>
+                {
+                    flyout?.Hide();
+                    _ = ViewModel.ShowMessagesFromAsync(address, message?.ItemId.Id);
                 }),
             FlyoutPresenterStyle = presenterStyle,
             Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft,

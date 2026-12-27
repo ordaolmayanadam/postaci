@@ -108,6 +108,8 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
             ? Respond(op, answer)
             : op.Element(MNs + "Items")?.Element(TNs + "CalendarItem") is { } calendarItem
                 ? Success(op, M("Items", T("CalendarItem", ItemId(CreateEvents(calendarItem)))))
+            : op.Element(MNs + "Items")?.Element(TNs + "Contact") is { } contactItem
+                ? Success(op, M("Items", T("Contact", ItemId(CreateContact(contactItem)))))
                 : CreateDraft(op)]),
         "MarkAllItemsAsRead" => Response(op, op.Element(MNs + "FolderIds")!.Elements().Select(id => MarkAllRead(op, Id(id)))),
         "EmptyFolder" => Response(op, op.Element(MNs + "FolderIds")!.Elements().Select(id => EmptyFolder(op, Id(id)))),
@@ -316,8 +318,7 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
             switch (deleted)
             {
                 case DemoContact c when folderId == "contacts":
-                    var at = Mailbox.Contacts.FindIndex(o => string.Compare(o.Person.Name, c.Person.Name, StringComparison.CurrentCulture) > 0);
-                    Mailbox.Contacts.Insert(at < 0 ? Mailbox.Contacts.Count : at, c);
+                    InsertContact(c);
                     return Success(op, M("Items", T("Contact", ItemId(id))));
                 case DemoEvent ev when folderId == "calendar":
                     Mailbox.Events.Add(ev);
@@ -328,6 +329,25 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
             }
         }
         return Success(op, M("Items", T("Message", ItemId(id))));
+    }
+
+    private string CreateContact(XElement item)
+    {
+        string Value(string name) => (string?)item.Element(TNs + name) ?? "";
+        string Entry(string list, string key) =>
+            (string?)item.Element(TNs + list)?.Elements().FirstOrDefault(e => (string?)e.Attribute("Key") == key) ?? "";
+        var contact = new DemoContact(Mailbox.NewId("contact"),
+            new DemoPerson(Value("DisplayName"), Entry("EmailAddresses", "EmailAddress1"), Value("JobTitle"), Value("Department"),
+                Entry("PhoneNumbers", "BusinessPhone"), Entry("PhoneNumbers", "MobilePhone"), ""), Value("CompanyName"));
+        InsertContact(contact);
+        return contact.Id;
+    }
+
+    /// <summary>Contacts are listed by name.</summary>
+    private void InsertContact(DemoContact contact)
+    {
+        var at = Mailbox.Contacts.FindIndex(o => string.Compare(o.Person.Name, contact.Person.Name, StringComparison.CurrentCulture) > 0);
+        Mailbox.Contacts.Insert(at < 0 ? Mailbox.Contacts.Count : at, contact);
     }
 
     private XElement GetAttachment(XElement op, string id)
@@ -825,6 +845,7 @@ public sealed class DemoEwsHandler(DemoMailbox mailbox) : HttpMessageHandler
                 "isread:true" => m.IsRead,
                 "hasattachment:true" or "hasattachment:yes" => m.Attachments.Count > 0,
                 "importance:high" => m.Importance == "High",
+                var from when from.StartsWith("from:", StringComparison.Ordinal) => Matches(from[5..], m.From.Name, m.From.Address),
                 _ => Matches(term.Trim('"'), m.Subject, m.From.Name, m.Preview),
             };
             if (!ok) return false;

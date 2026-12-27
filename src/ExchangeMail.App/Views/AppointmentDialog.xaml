@@ -8,6 +8,7 @@
     xmlns:local="using:ExchangeMail.App.Views"
     Title="{h:L Key=Calendar_NewEvent}"
     CloseButtonText="{h:L Key=Common_Cancel}"
+    Style="{StaticResource DefaultContentDialogStyle}"
     DefaultButton="Primary"
     PrimaryButtonClick="OnPrimaryButtonClick"
     PrimaryButtonText="{h:L Key=Common_Save}">

@@ -99,6 +99,8 @@ public sealed class DemoMailbox
             new("newsletters", "root", T("Bültenler", "Newsletters")),
         ];
 
+        Customer = new DemoPerson(T("Kemal Aksoy", "Ethan Reed"), T("kemal.aksoy@denizyolu.example", "ethan.reed@bluewave.example"),
+            T("Satın Alma Müdürü", "Purchasing Manager"), "", Phone("0142"), Mobile("0142"), "");
         Messages = BuildMessages(elif, mert, zeynep, can, ayse, burak, selin, emre);
         Events = BuildEvents(elif, mert, can, ayse, burak, selin, zeynep);
         // The invitation is for the client prep meeting, which waits in the calendar for an answer.
@@ -112,8 +114,7 @@ public sealed class DemoMailbox
         Contacts = People.Where(p => p != Me)
             .Select(p => new DemoContact(NewId("contact"), p, Company))
             .Append(new DemoContact(NewId("contact"),
-                new DemoPerson(T("Kemal Aksoy", "Ethan Reed"), T("kemal.aksoy@denizyolu.example", "ethan.reed@bluewave.example"),
-                    T("Satın Alma Müdürü", "Purchasing Manager"), "", Phone("0142"), Mobile("0142"), ""),
+                Customer,
                 T("Denizyolu Taşımacılık", "Bluewave Shipping")))
             .Append(new DemoContact(NewId("contact"),
                 new DemoPerson(T("Nazlı Erdem", "Grace Collins"), T("nazli.erdem@atlasgumruk.example", "grace.collins@atlascustoms.example"),
@@ -129,6 +130,8 @@ public sealed class DemoMailbox
     public IReadOnlyList<DemoPerson> People { get; }
     public IReadOnlyDictionary<DemoPerson, DemoPerson> Managers { get; }
     public DemoPerson OpsTeam { get; }
+    /// <summary>Someone outside the company who writes now and then.</summary>
+    public DemoPerson Customer { get; }
     /// <summary>Distribution lists (as addresses) and their members.</summary>
     public IReadOnlyDictionary<DemoPerson, IReadOnlyList<DemoPerson>> Groups { get; }
     /// <summary>People with an automatic reply on, and when it ends.</summary>
@@ -328,6 +331,17 @@ public sealed class DemoMailbox
             "Yılbaşı etkinliği anketi", "End-of-year party survey",
             "Yılbaşı etkinliği için tarih ve mekân tercihlerinizi soruyoruz. Anket cuma gününe kadar açık.",
             "We would like your preferences for the end-of-year party date and venue. The survey is open until Friday.");
+
+        // From outside the company; the sender is in the contacts.
+        var kemal = Customer;
+        Add("inbox", kemal, [Me], Ago(9, 10, 15),
+            "Aralık sevkiyat adetleri", "December shipment volumes",
+            "Merhaba Deniz Bey,\n\nAralık ayı için kesinleşen sevkiyat adetlerini hafta sonuna kadar paylaşacağız.",
+            "Hi Alex,\n\nWe will share the confirmed shipment volumes for December by the end of the week.");
+        Add("inbox", kemal, [Me], Ago(12, 14, 30),
+            "Yükleme rampası saatleri", "Loading dock hours",
+            "Merhaba, yükleme rampası için yeni çalışma saatlerimizi bilginize sunarız.",
+            "Hello, please note our new opening hours for the loading dock.");
 
         Add("sentitems", Me, [selin], Ago(2, 17, 15),
             "Bülten için başarı hikâyesi", "Success story for the newsletter",

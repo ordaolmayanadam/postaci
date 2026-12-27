@@ -12,7 +12,9 @@ public sealed record ContactInfo(
     string? MobilePhone,
     bool IsDistributionList = false,
     string? GivenName = null,
-    string? Surname = null)
+    string? Surname = null,
+    string? Email2 = null,
+    string? Email3 = null)
 {
     public bool IsDirectoryEntry => ItemId is null;
 }

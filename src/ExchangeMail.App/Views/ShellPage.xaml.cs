@@ -376,6 +376,23 @@ public sealed partial class ShellPage : Page
         if (read.Count > 0) Mail.NewMailTo(person, read);
     }
 
+    /// <summary>Goes to the mail page, to a person's messages or one of them (the Contacts page's card).</summary>
+    public async Task ShowMessagesFromAsync(ExchangeMail.Core.Models.MailboxAddress person, string? itemId)
+    {
+        Nav.SelectedItem = MailItem;
+        await Mail.ShowMessagesFromAsync(person, itemId);
+    }
+
+    /// <summary>"Add to my contacts" (a person card): the new contact dialog with the name and address filled in.</summary>
+    public async Task AddContactAsync(ExchangeMail.Core.Models.MailboxAddress person)
+    {
+        var dialog = new ContactDialog(person) { XamlRoot = XamlRoot, RequestedTheme = ActualTheme };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary || dialog.Result is not { } contact) return;
+        // The contacts may not be on screen: a failure is told here.
+        if (!await Contacts.CreateAsync(contact) && Contacts.ErrorMessage is { } error)
+            await new ContentDialog { Title = Strings.Contacts_AddToMine, Content = error, CloseButtonText = Strings.Common_Close, XamlRoot = XamlRoot, RequestedTheme = ActualTheme }.ShowAsync();
+    }
+
     /// <summary>"Schedule meeting" (a person card, Contacts): the new event dialog with the person invited.</summary>
     public async Task ScheduleWithAsync(ExchangeMail.Core.Models.MailboxAddress person)
     {
