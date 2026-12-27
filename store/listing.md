@@ -109,27 +109,20 @@ Store başlığı ve düğmeleri sol alta bindirdiği için pencereler sağ üst
 **Bu sürümdeki yenilikler** (1500 karakter)
 
 > Yeni:
-> - Toplantı yanıtları ve iptalleri tanınıyor: kim kabul etti, kim reddetti bir bakışta görünür; iptal edilen
->   toplantı tek tıkla takvimden kaldırılır.
-> - Silme ve taşımada soru yok, Geri al var (Ctrl+Z da çalışır); posta, kişiler ve takvimde aynı.
-> - Renk setleri: vurgu, önem ve durum renklerini Ayarlar'dan seçin, düzenleyin, içe ve dışa aktarın.
-> - Posta listesinde gün başlıkları (Bugün, Dün, Bu hafta…); yeni iletide emoji kutusu.
-> - Kişi kartında otomatik yanıt, bugünkü müsaitlik ve dağıtım listesi üyeleri.
+> - Kişi kartında bugünün dolu saatleri bir şeritte, o kişiden gelen son üç ileti altında; "Tümünü göster" bütün
+>   klasörlerde arar.
+> - Şirket dışından biri kişilerinizdeyse kartında unvanı, şirketi ve telefonları görünür; değilse "Kişilerime ekle"
+>   ile kaydedilir.
 >
 > İyileştirmeler:
-> - Daha hızlı okuma: son okunan iletiler anında açılır, sonraki ve önceki ileti önceden getirilir.
-> - Arama tüm klasörlerde, aranan sözcükler vurgulu; konuşmada eski iletiler katlanır.
-> - Windows tasarım kılavuzlarına uyum: F6 ile bölmeler arasında geçiş, yüksek karşıtlık renkleri, Windows'un
->   animasyon ayarı.
-> - Takvimde bugün ve hafta sonu belirgin, biten etkinlikler soluk; ayrıntı bölmesi yalnızca seçimde açılır.
-> - Ağ değişince (VPN, Wi-Fi, uyku) kopan bağlantı hata göstermeden yeniden kurulur.
+> - Zamanı geçmiş toplantı davetinde "Bu toplantının zamanı geçti" yazar.
+> - Posta listesinde "Dün" başlığı altında yalnızca saat yazar; gün başlıkları klasör adıyla aynı hizada.
+> - Mini takvim, ajanda ve boş ekranlar uygulamanın geri kalanıyla aynı görünümde.
 >
 > Düzeltmeler:
-> - Parola değişince eski parolayla yapılan yeniden denemeler hesabı kilitleyebiliyordu; artık reddedilen parola bir
->   daha denenmez.
-> - Kapanan yeni ileti pencereleri bellekte kalıyordu.
-> - Bazı iletilerde yeni posta bildirimi hiç gösterilmiyordu.
-> - Bazı saat dilimlerinde katılımcı müsaitliği alınamıyordu.
+> - Bağlantı geri gelince hata çubuğu boş olarak açık kalabiliyordu.
+> - Kişiyi düzenlerken Kaydet düğmesi, bir şey yazılana kadar kapalı kalıyordu.
+> - Takvimde okunamayan bir ay sunucudan art arda yeniden isteniyordu.
 
 **Ürün özellikleri** (en fazla 20, her biri 200 karakter)
 
@@ -202,26 +195,20 @@ Exchange, e-posta, posta, takvim, EWS, Outlook alternatifi, kişiler
 **What's new in this version** (1500 characters)
 
 > New:
-> - Meeting responses and cancellations are recognized: see at a glance who accepted or declined, and remove a
->   cancelled meeting from your calendar in one click.
-> - No question when deleting or moving, but Undo (Ctrl+Z works too), alike in mail, contacts and calendar.
-> - Color sets: pick, edit, import and export the accent, importance and status colors in Settings.
-> - Day headings in the mail list (Today, Yesterday, This week…); an emoji picker in new messages.
-> - The person card shows automatic replies, today's availability and distribution list members.
+> - The person card shows today's busy hours on a strip and the last three messages from that person; "Show all"
+>   searches every folder.
+> - For someone outside the company, the card shows the job title, company and phone numbers from your contacts, or an
+>   "Add to my contacts" button if they are not saved yet.
 >
 > Improvements:
-> - Faster reading: recently read messages open instantly, and the next and previous messages are fetched ahead.
-> - Search across all folders with the searched words highlighted; older messages fold away in conversations.
-> - Follows the Windows design guidelines: F6 moves between panes, high contrast colors, Windows' animation setting.
-> - The calendar sets off today and the weekend and dims past events; the detail pane opens only on a selection.
-> - A connection dropped by a network change (VPN, Wi-Fi, sleep) is made again without an error.
+> - An invitation to a meeting that is already over now says so.
+> - Under "Yesterday" the mail list shows only the time, and day headings line up with the folder name.
+> - The mini calendar, the agenda and empty screens match the look of the rest of the app.
 >
 > Fixes:
-> - After a password change, retries with the old password could lock the account; a refused password is no longer
->   tried again.
-> - Closed new message windows stayed in memory.
-> - For some messages the new mail notification never appeared.
-> - In some time zones attendee availability could not be fetched.
+> - The error bar could stay open and empty after the connection came back.
+> - When editing a contact, Save stayed disabled until something was typed.
+> - A calendar month that could not be read was requested from the server over and over.
 
 **Product features** (up to 20, 200 characters each)
 
