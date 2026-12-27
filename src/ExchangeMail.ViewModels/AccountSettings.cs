@@ -144,6 +144,8 @@ public sealed class MailSession(EwsClient client, AccountSettings account, UserP
     private static EwsClient WithAnchor(EwsClient client, AccountSettings account)
     {
         if (!string.IsNullOrWhiteSpace(account.Email)) client.AnchorMailbox ??= account.Email;
+        // What slowed a request down, to look up after "it took long" (operation names and times only).
+        client.Trace += Diagnostics.Log;
         return client;
     }
 }

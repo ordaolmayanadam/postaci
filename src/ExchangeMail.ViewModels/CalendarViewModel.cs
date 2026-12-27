@@ -347,7 +347,8 @@ public sealed partial class CalendarViewModel : ObservableObject
             MeetingLink.Find(detail.JoinUrl, detail.Event.Location, detail.Body, MeetingLink.ParseHosts(_session.Preferences.MeetingHosts)),
             _session.Account.Email,
             // From the events already listed: the selected one is among them, and so is whatever overlaps it.
-            isSeries ? null : TimeStatus.Of(Events.Select(e => e.Event), detail.Event.Start, detail.Event.End, detail.Event));
+            isSeries ? null : TimeStatus.Of(Events.Select(e => e.Event), detail.Event.Start, detail.Event.End, detail.Event,
+                isOver: detail.Event.End <= DateTimeOffset.Now));
 
     /// <summary>Shows a meeting (from a reminder's Prepare button): goes to its day and selects it.</summary>
     public async Task ShowEventAsync(string itemId, DateTimeOffset start)

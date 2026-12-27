@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
+using Stopwatch = System.Diagnostics.Stopwatch;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ExchangeMail.Core.Ews;
@@ -206,11 +208,12 @@ public sealed partial class MainViewModel : ObservableObject
     /// open, or its meeting could not be read (an invitation's band then offers the answers alone).
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasInvitation), nameof(ShowsMeetingBand))]
+    [NotifyPropertyChangedFor(nameof(HasInvitation), nameof(IsInvitationOver), nameof(ShowsMeetingBand))]
     [NotifyCanExecuteChangedFor(nameof(RemoveFromCalendarCommand))]
     private MeetingInvitationViewModel? _invitation;
 
     public bool HasInvitation => Invitation is not null;
+    public bool IsInvitationOver => Invitation is { IsOver: true };
 
     partial void OnCurrentChanged(MessageDetailViewModel? value)
     {
@@ -779,12 +782,14 @@ public sealed partial class MainViewModel : ObservableObject
         var cts = _detailCts = new CancellationTokenSource();
         var ct = cts.Token;
         var showImages = again && Current?.AllowRemoteContent == true;
+        var steps = new OpenSteps(item.CanExpand ? "conversation" : "message", _backgroundRefreshRunning);
         try
         {
             var preferences = _session.Preferences;
             var allowImages = preferences.AlwaysShowRemoteImages || showImages;
             // Read before (or being read ahead right now): shown without asking the server, and without a loading ring.
             var kept = !again && ReadingKey(item) is { } key ? _reading.Get(key) ?? await ComingAsync(key) : null;
+            steps.Done("reading ahead");
             if (kept is null && !again) IsLoadingMessage = true;
 
             MessageDetailViewModel detail;
@@ -800,14 +805,18 @@ public sealed partial class MainViewModel : ObservableObject
             {
                 // A conversation's messages are read first, so the ones still unread show open (MailFormat.BuildThreadHtml).
                 var (id, thread) = await ResolveConversationAsync(item, ct);
+                steps.Done("conversation");
                 marking = MarkWhenSelected(item, ct);
 
                 // An invitation's meeting is read alongside the message when the row already says it is one.
                 var invitation = IsMeetingMessage(item.Summary.ItemClass) ? InvitationAsync(id, item.Summary.ItemClass, item.Summary.From, ct) : null;
                 detail = new MessageDetailViewModel(await Client.GetItemAsync(id, ct), allowImages, thread);
+                steps.Done("message");
                 await detail.LoadInlineImagesAsync(Client, ct);
+                steps.Done("images");
                 if (invitation is null && IsMeetingMessage(detail.Detail.ItemClass)) invitation = InvitationAsync(id, detail.Detail.ItemClass, detail.Detail.From, ct);
                 meeting = invitation is null ? null : await invitation;
+                steps.Done("meeting");
                 // Kept under the key it has now: marking it read may have changed it meanwhile.
                 if (invitation is null && ReadingKey(item) is { } now) _reading.Put(now, new(detail.Detail, thread, detail.InlineImages.ToList()));
             }
@@ -816,6 +825,7 @@ public sealed partial class MainViewModel : ObservableObject
             Invitation = meeting;
             Current = detail;
             IsOffline = false;
+            if (!again && steps.Took >= SlowOpenLogged) Diagnostics.Log(steps.Report("took"));
             if (!again) ReadAhead(item);
             await marking;
 
@@ -824,6 +834,8 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
+            // Another one was opened meanwhile, often because this one had not come yet.
+            if (!again && steps.Took >= SlowOpenLogged) Diagnostics.Log(steps.Report("was left after"));
         }
         catch (EwsException ex) when (again)
         {
@@ -841,6 +853,31 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (_detailCts == cts) IsLoadingMessage = false;
         }
+    }
+
+    /// <summary>Opening a message that took at least this long is written to the log, step by step.</summary>
+    public TimeSpan SlowOpenLogged { get; set; } = TimeSpan.FromSeconds(2);
+
+    /// <summary>How long each step of opening a message took, for the log: no subject or address.</summary>
+    private sealed class OpenSteps(string kind, bool checking)
+    {
+        private readonly long _started = Stopwatch.GetTimestamp();
+        private readonly List<string> _done = [];
+        private long _last = Stopwatch.GetTimestamp();
+
+        public TimeSpan Took => Stopwatch.GetElapsedTime(_started);
+
+        public void Done(string step)
+        {
+            var now = Stopwatch.GetTimestamp();
+            _done.Add($"{step} {Seconds(Stopwatch.GetElapsedTime(_last, now))}");
+            _last = now;
+        }
+
+        public string Report(string how) =>
+            $"Opening a {kind} {how} {Seconds(Took)}{(checking ? " (a check for new mail was under way)" : "")}: {string.Join(", ", _done)}";
+
+        private static string Seconds(TimeSpan time) => time.TotalSeconds.ToString("0.0 s", CultureInfo.InvariantCulture);
     }
 
     /// <summary>Messages read lately, shown again without asking the server (only in memory).</summary>

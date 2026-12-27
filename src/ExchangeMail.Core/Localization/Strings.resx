@@ -829,6 +829,9 @@
   <data name="Invite_ConflictMore" xml:space="preserve">
     <value>ve {0} etkinlik daha</value>
   </data>
+  <data name="Invite_Over" xml:space="preserve">
+    <value>Bu toplantının zamanı geçti</value>
+  </data>
   <data name="Invite_Free" xml:space="preserve">
     <value>Bu saatte takviminiz boş</value>
   </data>
@@ -1491,6 +1494,9 @@
   </data>
   <data name="Settings_InternalReply" xml:space="preserve">
     <value>Kuruluşumdaki kişilere gönderilecek yanıt</value>
+  </data>
+  <data name="Settings_ExternalReplyPlaceholder" xml:space="preserve">
+    <value>Ör. 1-5 Kasım arasında ofis dışındayım. Acil konular için info@sirket.com.tr adresine yazabilirsiniz.</value>
   </data>
   <data name="Settings_InternalReplyPlaceholder" xml:space="preserve">
     <value>Ör. 1-5 Kasım arasında izindeyim. Acil konular için Ali Veli'ye (ali.veli@sirket.com.tr) yazabilirsiniz.</value>

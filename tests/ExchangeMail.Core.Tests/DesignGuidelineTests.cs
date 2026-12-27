@@ -185,8 +185,30 @@ public class DesignGuidelineTests
     public void The_month_view_names_weekdays_as_the_week_view_does_on_the_cards_own_background()
     {
         Assert.Contains(@"DayOfWeekFormat=""{}{dayofweek.abbreviated}""", Source("Views", "CalendarPage.xaml"));
+        // The dark theme's own calendar background is near black, darker than every other card.
+        Assert.Matches(@"x:Name=""MonthView""\s+HorizontalAlignment=""Stretch""\s+Background=""\{ThemeResource CardBackgroundFillColorDefaultBrush\}""", Source("Views", "CalendarPage.xaml"));
         // The translucent dark background laid over itself made the weekday row a darker band.
         Assert.Contains(@"<Grid x:Name=""WeekDayNames"" Background=""Transparent""", Source("Views", "MonthViewStyle.xaml"));
+    }
+
+    [Fact]
+    public void The_message_lists_day_headings_start_where_the_folder_name_does()
+    {
+        Assert.Matches(@"<DataTemplate x:DataType=""vm:MessageGroup"">\s*<TextBlock\s+Margin=""12,12,12,2""", Source("Views", "MailPage.xaml"));
+    }
+
+    [Fact]
+    public void Accepting_a_meeting_that_is_over_is_not_the_suggested_answer()
+    {
+        Assert.Matches(@"CommandParameter=""Accept""\s+Style=""\{x:Bind h:Ui\.AccentUnless\(ViewModel\.IsInvitationOver\), Mode=OneWay\}""", Source("Views", "MailPage.xaml"));
+    }
+
+    [Fact]
+    public void The_reply_outside_the_organization_has_an_example_and_the_width_of_the_one_inside()
+    {
+        var page = Source("Views", "SettingsPage.xaml");
+        Assert.Contains(@"PlaceholderText=""{h:L Key=Settings_ExternalReplyPlaceholder}""", page);
+        Assert.Matches(@"<toolkit:SettingsCard\s+Padding=""58,8,16,16""\s+HorizontalContentAlignment=""Stretch""\s+ContentAlignment=""Vertical"">\s*<StackPanel Spacing=""8"">\s*<Grid>\s*<RadioButtons", page);
     }
 
     [Fact]

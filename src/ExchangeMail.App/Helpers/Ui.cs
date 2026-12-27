@@ -97,6 +97,9 @@ public static class Ui
     /// </summary>
     public static Style AppStyle(string key) => (Style)Application.Current.Resources[key];
 
+    /// <summary>The accent button, or a plain one when it is not the suggested action.</summary>
+    public static Style AccentUnless(bool plain) => AppStyle(plain ? "DefaultButtonStyle" : "AccentButtonStyle");
+
     /// <summary>The importance mark: red while on (as in the message list), the button's own color while off.</summary>
     public static Style ImportanceIconStyle(bool on) => AppStyle(on ? "ImportanceOnIconStyle" : "ImportanceOffIconStyle");
 

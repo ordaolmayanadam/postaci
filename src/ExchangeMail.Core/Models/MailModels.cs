@@ -96,7 +96,8 @@ public sealed record MeetingInvitation(
     bool IsAllDay,
     string Location,
     MailboxAddress? Organizer,
-    EwsItemId? CalendarItemId);
+    EwsItemId? CalendarItemId,
+    bool IsSeries = false);
 
 /// <summary>One message of a conversation, with only the text it added (not the quoted history).</summary>
 public sealed record ThreadMessage(

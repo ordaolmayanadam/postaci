@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Xml;
@@ -43,6 +45,16 @@ public sealed partial class EwsClient : IDisposable
     /// error; requests that change something are never sent twice.
     /// </summary>
     public IReadOnlyList<TimeSpan> ConnectionRetryDelays { get; init; } = [TimeSpan.FromSeconds(0.5), TimeSpan.FromSeconds(2)];
+
+    /// <summary>An answer that took at least this long is reported to <see cref="Trace"/>.</summary>
+    public TimeSpan SlowAnswerTraced { get; init; } = TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// What slowed a request down: an answer that came late, a request sent again after no answer or a busy server.
+    /// Only the operation's name and the times, never what was asked or the error's text (it can name the server).
+    /// Raised on the thread of the request.
+    /// </summary>
+    public event Action<string>? Trace;
 
     /// <summary>False from a request that could not reach the server (after its retries) until one that does.</summary>
     public bool IsReachable { get; private set; } = true;
@@ -652,18 +664,27 @@ public sealed partial class EwsClient : IDisposable
         var timeout = reads && !slow ? ReadTimeout : LongTimeout;
         for (int busy = 0, lost = 0; ;)
         {
+            var started = Stopwatch.GetTimestamp();
             try
             {
-                return await SendSoapAsync(operation, timeout, ct, withTimeZone);
+                var answer = await SendSoapAsync(operation, timeout, ct, withTimeZone);
+                var took = Stopwatch.GetElapsedTime(started);
+                if (took >= SlowAnswerTraced) Trace?.Invoke($"{name} answered after {Seconds(took)}");
+                return answer;
             }
             catch (EwsServerBusyException e) when (busy < MaxBusyRetries)
             {
                 busy++;
+                Trace?.Invoke($"{name}: server busy, sending again in {Seconds(e.BackOff)}");
                 await Task.Delay(e.BackOff, ct);
             }
-            catch (EwsConnectionException) when (reads && lost < ConnectionRetryDelays.Count)
+            catch (EwsConnectionException e) when (reads && lost < ConnectionRetryDelays.Count)
             {
-                await Task.Delay(ConnectionRetryDelays[lost++], ct);
+                var wait = ConnectionRetryDelays[lost++];
+                var reason = e.InnerException is OperationCanceledException ? $"time-out after {Seconds(Stopwatch.GetElapsedTime(started))}"
+                    : e.InnerException?.GetType().Name ?? e.Message; // no inner error: a gateway's "HTTP 504 ..."
+                Trace?.Invoke($"{name}: no answer ({reason}), sending again in {Seconds(wait)}");
+                await Task.Delay(wait, ct);
             }
             catch (EwsConnectionException)
             {
@@ -672,6 +693,8 @@ public sealed partial class EwsClient : IDisposable
             }
         }
     }
+
+    private static string Seconds(TimeSpan time) => time.TotalSeconds.ToString("0.0 s", CultureInfo.InvariantCulture);
 
     /// <summary>A POST of <paramref name="operation"/> wrapped in a SOAP envelope, with the routing header.</summary>
     private HttpRequestMessage BuildRequest(XElement operation, bool withTimeZone)
