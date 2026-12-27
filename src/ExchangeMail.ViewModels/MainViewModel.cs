@@ -208,11 +208,12 @@ public sealed partial class MainViewModel : ObservableObject
     /// open, or its meeting could not be read (an invitation's band then offers the answers alone).
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasInvitation), nameof(ShowsMeetingBand))]
+    [NotifyPropertyChangedFor(nameof(HasInvitation), nameof(IsInvitationOver), nameof(ShowsMeetingBand))]
     [NotifyCanExecuteChangedFor(nameof(RemoveFromCalendarCommand))]
     private MeetingInvitationViewModel? _invitation;
 
     public bool HasInvitation => Invitation is not null;
+    public bool IsInvitationOver => Invitation is { IsOver: true };
 
     partial void OnCurrentChanged(MessageDetailViewModel? value)
     {

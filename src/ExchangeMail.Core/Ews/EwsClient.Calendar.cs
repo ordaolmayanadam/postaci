@@ -281,7 +281,9 @@ public sealed partial class EwsClient
             (bool?)item.Element(TNs + "IsAllDayEvent") ?? false,
             (string?)item.Element(TNs + "Location") ?? "",
             ParseMailbox(item.Element(TNs + "Organizer")?.Element(TNs + "Mailbox")),
-            calendarItem is null ? null : ParseItemId(calendarItem));
+            calendarItem is null ? null : ParseItemId(calendarItem),
+            // Its times are the first meeting's then.
+            (string?)item.Element(TNs + "CalendarItemType") == "RecurringMaster");
     }
 
     /// <summary>A meeting message's or calendar item's times, place and organizer (the fields its type has).</summary>
@@ -291,7 +293,7 @@ public sealed partial class EwsClient
             M("ItemShape",
                 T("BaseShape", "IdOnly"),
                 T("AdditionalProperties",
-                    new[] { "calendar:Start", "calendar:End", "calendar:IsAllDayEvent", "calendar:Location", "calendar:Organizer" }
+                    new[] { "calendar:Start", "calendar:End", "calendar:IsAllDayEvent", "calendar:Location", "calendar:Organizer", "calendar:CalendarItemType" }
                         .Concat(more).Select(Field))),
             M("ItemIds", ItemIdElement(id with { ChangeKey = null })));
         return Single(await ExecuteAsync(request, ct, withTimeZone: true)).Element(MNs + "Items")?.Elements().FirstOrDefault();

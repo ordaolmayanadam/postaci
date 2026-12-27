@@ -36,13 +36,15 @@ public sealed partial class MeetingInvitationViewModel : ObservableObject
     /// <param name="calendar">The calendar's events in the meeting's time.</param>
     /// <param name="isCancellation">The message cancels the meeting: nothing to answer, its calendar item to remove.</param>
     /// <param name="reply">The message is an attendee's answer to the meeting: nothing to do but look.</param>
+    /// <param name="now">The time it is read at; now when null.</param>
     public MeetingInvitationViewModel(MeetingInvitation meeting, IReadOnlyList<CalendarEvent> calendar, bool isCancellation = false,
-        MeetingReply? reply = null)
+        MeetingReply? reply = null, DateTimeOffset? now = null)
     {
         _meeting = meeting;
         _reply = reply;
         _calendarItem = CalendarItemOf(meeting, calendar);
-        Status = TimeStatus.Of(calendar, meeting.Start, meeting.End, _calendarItem);
+        IsOver = !meeting.IsSeries && meeting.End <= (now ?? DateTimeOffset.Now);
+        Status = TimeStatus.Of(calendar, meeting.Start, meeting.End, _calendarItem, IsOver);
         IsCancellation = isCancellation;
         _isRemovedFromCalendar = isCancellation && _calendarItem is null;
     }
@@ -88,6 +90,12 @@ public sealed partial class MeetingInvitationViewModel : ObservableObject
     public bool CanRemoveFromCalendar => IsCancellation && !IsRemovedFromCalendar;
 
     public void MarkRemovedFromCalendar() => IsRemovedFromCalendar = true;
+
+    /// <summary>
+    /// The meeting has ended: whether the time was free no longer matters, and accepting is not the suggested answer.
+    /// Never for a series, whose first meeting's times are all an invitation gives.
+    /// </summary>
+    public bool IsOver { get; }
 
     /// <summary>Whether the time is free matters only for a meeting you are invited to.</summary>
     public bool ShowStatus => IsInvitation;

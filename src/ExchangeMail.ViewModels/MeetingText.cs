@@ -59,30 +59,39 @@ public static class MeetingText
 
 /// <summary>
 /// Whether a meeting's time is free in the calendar, as the invitation band and an unanswered meeting's details say it:
-/// "Bu saatte takviminiz boş", or "Çakışıyor: Bütçe toplantısı 14:00 – 15:30 ve 1 etkinlik daha".
+/// "Bu saatte takviminiz boş", or "Çakışıyor: Bütçe toplantısı 14:00 – 15:30 ve 1 etkinlik daha"; "Bu toplantının zamanı
+/// geçti" once it is over.
 /// </summary>
 public sealed class TimeStatus
 {
     private readonly IReadOnlyList<CalendarEvent> _conflicts;
 
-    private TimeStatus(IReadOnlyList<CalendarEvent> conflicts) => _conflicts = conflicts;
+    private TimeStatus(IReadOnlyList<CalendarEvent> conflicts, bool isOver)
+    {
+        _conflicts = conflicts;
+        IsOver = isOver;
+    }
 
     /// <summary>
     /// What else in <paramref name="calendar"/> takes up [<paramref name="start"/>, <paramref name="end"/>): not the meeting
     /// itself (<paramref name="self"/>), and not what leaves the time free (free, working elsewhere, cancelled, declined).
+    /// Nothing for a meeting that is over (<paramref name="isOver"/>).
     /// </summary>
-    public static TimeStatus Of(IEnumerable<CalendarEvent> calendar, DateTimeOffset start, DateTimeOffset end, CalendarEvent? self) =>
-        new(calendar
+    public static TimeStatus Of(IEnumerable<CalendarEvent> calendar, DateTimeOffset start, DateTimeOffset end, CalendarEvent? self,
+        bool isOver = false) =>
+        new(isOver ? [] : calendar
             .Where(e => e != self && (self is null || e.ItemId.Id != self.ItemId.Id) && e.Start < end && e.End > start
                         && !e.IsCancelled && e.MyResponse != ResponseType.Decline
                         && e.FreeBusy is not (FreeBusyStatus.Free or FreeBusyStatus.WorkingElsewhere or FreeBusyStatus.NoData))
             .OrderBy(e => e.Start)
-            .ToList());
+            .ToList(), isOver);
+
+    public bool IsOver { get; }
 
     public bool IsFree => _conflicts.Count == 0;
 
-    /// <summary>"Bu saatte takviminiz boş", or the start of "Çakışıyor: …".</summary>
-    public string StatusText => IsFree ? Strings.Invite_Free : Strings.Invite_Conflict;
+    /// <summary>"Bu toplantının zamanı geçti", "Bu saatte takviminiz boş", or the start of "Çakışıyor: …".</summary>
+    public string StatusText => IsOver ? Strings.Invite_Over : IsFree ? Strings.Invite_Free : Strings.Invite_Conflict;
 
     /// <summary>The first conflicting event's subject (shown in bold), empty when free.</summary>
     public string ConflictSubject => IsFree ? "" : string.IsNullOrWhiteSpace(_conflicts[0].Subject) ? Strings.Common_NoSubject : _conflicts[0].Subject;
@@ -102,8 +111,8 @@ public sealed class TimeStatus
         }
     }
 
-    /// <summary>The App.xaml style of the dot before the status: green when free, amber on a conflict.</summary>
-    public string StatusDotStyle => IsFree ? "AttendanceAcceptedDotStyle" : "AttendanceTentativeDotStyle";
+    /// <summary>The App.xaml style of the dot before the status: green when free, amber on a conflict, gray when over.</summary>
+    public string StatusDotStyle => IsOver ? "AttendanceNoResponseDotStyle" : IsFree ? "AttendanceAcceptedDotStyle" : "AttendanceTentativeDotStyle";
 
     public override string ToString() => IsFree ? StatusText : $"{StatusText} {ConflictSubject}{ConflictDetail}";
 }

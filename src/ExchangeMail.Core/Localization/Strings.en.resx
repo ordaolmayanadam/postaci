@@ -829,6 +829,9 @@
   <data name="Invite_ConflictMore" xml:space="preserve">
     <value>and {0} more</value>
   </data>
+  <data name="Invite_Over" xml:space="preserve">
+    <value>This meeting is over</value>
+  </data>
   <data name="Invite_Free" xml:space="preserve">
     <value>You're free at this time</value>
   </data>
@@ -1491,6 +1494,9 @@
   </data>
   <data name="Settings_InternalReply" xml:space="preserve">
     <value>Reply to people in my organization</value>
+  </data>
+  <data name="Settings_ExternalReplyPlaceholder" xml:space="preserve">
+    <value>E.g. I'm out of the office from 1 to 5 November. For urgent matters, please write to info@company.com.</value>
   </data>
   <data name="Settings_InternalReplyPlaceholder" xml:space="preserve">
     <value>E.g. I'm on leave from 1 to 5 November. For urgent matters, please contact Jane Doe (jane.doe@company.com).</value>

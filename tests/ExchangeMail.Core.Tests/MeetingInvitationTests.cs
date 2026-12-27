@@ -70,8 +70,9 @@ public class MeetingInvitationTests
             Event("E4", "Öncesi", At(29, 13), At(29, 14)), // ends as it starts
         };
 
-        var band = new MeetingInvitationViewModel(Meeting(), calendar);
+        var band = new MeetingInvitationViewModel(Meeting(), calendar, now: Now);
 
+        Assert.False(band.IsOver);
         Assert.True(band.Status.IsFree);
         Assert.Equal("Bu saatte takviminiz boş", band.Status.StatusText);
         Assert.Equal("AttendanceAcceptedDotStyle", band.Status.StatusDotStyle);
@@ -86,13 +87,58 @@ public class MeetingInvitationTests
             Event("E2", "Bütçe toplantısı", At(29, 13.5), At(29, 14.5)),
         };
 
-        var band = new MeetingInvitationViewModel(Meeting(), calendar);
+        var band = new MeetingInvitationViewModel(Meeting(), calendar, now: Now);
 
         Assert.False(band.Status.IsFree);
         Assert.Equal("Çakışıyor:", band.Status.StatusText);
         Assert.Equal("Bütçe toplantısı", band.Status.ConflictSubject);
         Assert.Equal(" 13:30 – 14:30 ve 1 etkinlik daha", InTurkish(() => band.Status.ConflictDetail).Replace(' ', ' '));
         Assert.Equal("AttendanceTentativeDotStyle", band.Status.StatusDotStyle);
+    }
+
+    [Fact]
+    public void A_meeting_that_is_over_says_so_instead_of_whether_the_time_is_free()
+    {
+        var other = Event("E2", "Bütçe toplantısı", At(29, 13.5), At(29, 14.5));
+
+        var band = new MeetingInvitationViewModel(Meeting(), [other], now: At(29, 15));
+
+        Assert.True(band.IsOver);
+        Assert.Equal("Bu toplantının zamanı geçti", band.Status.StatusText);
+        Assert.Equal(("", ""), (band.Status.ConflictSubject, band.Status.ConflictDetail)); // what it clashed with no longer matters
+        Assert.Equal("AttendanceNoResponseDotStyle", band.Status.StatusDotStyle);
+        Assert.Contains("Bu toplantının zamanı geçti", band.AccessibleName);
+        Assert.True(band.ShowButtons); // it can still be answered
+        Assert.False(new MeetingInvitationViewModel(Meeting(), [other], now: At(29, 14.5)).IsOver); // under way
+    }
+
+    [Fact]
+    public void A_series_is_not_over_when_its_first_meeting_is()
+    {
+        var band = new MeetingInvitationViewModel(Meeting() with { IsSeries = true }, [], now: At(30, 9));
+
+        Assert.False(band.IsOver);
+        Assert.Equal("Bu saatte takviminiz boş", band.Status.StatusText);
+    }
+
+    [Theory]
+    [InlineData("RecurringMaster", true)]
+    [InlineData("Occurrence", false)]
+    [InlineData("Single", false)]
+    public async Task An_invitation_to_a_series_is_told_from_one_to_a_single_meeting(string type, bool series)
+    {
+        var server = new FakeEwsServer().On("GetItem", $"""
+            <m:GetItemResponse><m:ResponseMessages><m:GetItemResponseMessage ResponseClass="Success"><m:ResponseCode>NoError</m:ResponseCode>
+              <m:Items><t:MeetingRequest><t:ItemId Id="MR" ChangeKey="k" /><t:Start>2026-10-29T11:00:00Z</t:Start><t:End>2026-10-29T12:00:00Z</t:End>
+                <t:CalendarItemType>{type}</t:CalendarItemType></t:MeetingRequest></m:Items>
+            </m:GetItemResponseMessage></m:ResponseMessages></m:GetItemResponse>
+            """);
+        using var client = server.CreateClient();
+
+        var meeting = await client.GetMeetingInvitationAsync(new EwsItemId("MR", "k"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(series, meeting!.IsSeries);
+        Assert.Contains("calendar:CalendarItemType", server.Request("GetItem").ToString());
     }
 
     [Fact]

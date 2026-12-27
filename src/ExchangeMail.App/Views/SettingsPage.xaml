@@ -521,7 +521,11 @@
                         OffContent="{h:L Key=Common_Off}"
                         OnContent="{h:L Key=Common_On}" />
                     <toolkit:SettingsExpander.Items>
-                        <toolkit:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
+                        <!--  Less on the right than the expander's default, so the box is as wide as the one inside the organization.  -->
+                        <toolkit:SettingsCard
+                            Padding="58,8,16,16"
+                            HorizontalContentAlignment="Stretch"
+                            ContentAlignment="Vertical">
                             <StackPanel Spacing="8">
                                 <Grid>
                                     <RadioButtons MaxColumns="2" SelectedIndex="{x:Bind ViewModel.AutoReply.ExternalAudienceIndex, Mode=TwoWay}">
@@ -539,6 +543,7 @@
                                     MinHeight="90"
                                     AcceptsReturn="True"
                                     AutomationProperties.Name="{h:L Key=Settings_ExternalReply}"
+                                    PlaceholderText="{h:L Key=Settings_ExternalReplyPlaceholder}"
                                     Text="{x:Bind ViewModel.AutoReply.ExternalMessage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                     TextWrapping="Wrap" />
                             </StackPanel>
