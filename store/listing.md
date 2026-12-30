@@ -109,6 +109,9 @@ Store başlığı ve düğmeleri sol alta bindirdiği için pencereler sağ üst
 **Bu sürümdeki yenilikler** (1500 karakter)
 
 > Yeni:
+> - Posta listesinde gönderen öne çıkıyor, altında konu ve iletinin ilk iki satırı var; okunmamış ileti mavi noktayla
+>   belli olur.
+> - Önizleme Ayarlar > Görünüm'den 1 ya da 2 satır yapılabilir.
 > - Kişi kartında bugünün dolu saatleri bir şeritte, o kişiden gelen son üç ileti altında; "Tümünü göster" bütün
 >   klasörlerde arar.
 > - Şirket dışından biri kişilerinizdeyse kartında unvanı, şirketi ve telefonları görünür; değilse "Kişilerime ekle"
@@ -195,6 +198,9 @@ Exchange, e-posta, posta, takvim, EWS, Outlook alternatifi, kişiler
 **What's new in this version** (1500 characters)
 
 > New:
+> - The mail list puts the sender first, followed by the subject and the first two lines of the message; a blue dot
+>   marks unread mail.
+> - The preview can be set to 1 or 2 lines in Settings > Appearance.
 > - The person card shows today's busy hours on a strip and the last three messages from that person; "Show all"
 >   searches every folder.
 > - For someone outside the company, the card shows the job title, company and phone numbers from your contacts, or an
