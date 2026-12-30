@@ -415,7 +415,8 @@
                                 Fill="{ThemeResource ControlAltFillColorTertiaryBrush}" />
                             <StackPanel Grid.Column="1" Spacing="8">
                                 <Rectangle Width="140" Height="12" HorizontalAlignment="Left" Fill="{ThemeResource ControlAltFillColorTertiaryBrush}" RadiusX="4" RadiusY="4" />
-                                <Rectangle Width="220" Height="12" HorizontalAlignment="Left" Fill="{ThemeResource ControlAltFillColorTertiaryBrush}" RadiusX="4" RadiusY="4" />
+                                <Rectangle Width="200" Height="10" HorizontalAlignment="Left" Fill="{ThemeResource ControlAltFillColorTertiaryBrush}" RadiusX="4" RadiusY="4" />
+                                <Rectangle Width="240" Height="10" HorizontalAlignment="Left" Fill="{ThemeResource ControlAltFillColorSecondaryBrush}" RadiusX="4" RadiusY="4" />
                                 <Rectangle Width="180" Height="10" HorizontalAlignment="Left" Fill="{ThemeResource ControlAltFillColorSecondaryBrush}" RadiusX="4" RadiusY="4" />
                             </StackPanel>
                         </Grid>
@@ -532,6 +533,8 @@
                             instead of ColumnSpacing: a hidden chevron column then leaves no gap, and the unread dot no shift.
                             Unread is a dot by the sender's line, not a bar at the edge, which the selection indicator already uses;
                             it is in the unread count's blue (the accent, gray-blue in the dark theme, made it faint).
+                            As in Apple Mail the sender leads, semibold read or not; the subject is smaller, the preview gray on two
+                            lines. With sender and subject both bold when unread and both regular when read, neither stood out.
                         -->
                         <Grid x:Name="RowContent" Margin="{x:Bind h:Ui.LeftMargin(IndentWidth)}" Padding="0,8">
                             <Grid.ColumnDefinitions>
@@ -600,6 +603,8 @@
                             <StackPanel Grid.Column="3" Padding="0,4,0,0" Spacing="8" Visibility="{x:Bind IsPlaceholder}">
                                 <Rectangle Width="120" Height="11" HorizontalAlignment="Left" Fill="{ThemeResource ControlAltFillColorTertiaryBrush}" RadiusX="4" RadiusY="4" />
                                 <Rectangle Width="200" Height="9" HorizontalAlignment="Left" Fill="{ThemeResource ControlAltFillColorSecondaryBrush}" RadiusX="4" RadiusY="4" />
+                                <!--  The preview's second line; not in the compact list, which has no preview (ShowMessageRowAsync).  -->
+                                <Rectangle x:Name="PlaceholderPreview" Width="160" Height="9" HorizontalAlignment="Left" Fill="{ThemeResource ControlAltFillColorSecondaryBrush}" RadiusX="4" RadiusY="4" />
                             </StackPanel>
                             <!--
                                 The icons sit at the right end of the row's second line, under the time, so they line up from row
@@ -628,7 +633,7 @@
                                     <TextBlock
                                         x:Name="SenderText"
                                         Text="{x:Bind Sender, Mode=OneWay}"
-                                        FontWeight="{x:Bind h:Ui.BoldIf(IsUnread), Mode=OneWay}"
+                                        FontWeight="SemiBold"
                                         TextTrimming="CharacterEllipsis" />
                                     <ContentPresenter
                                         x:Name="SenderLineIcons"
@@ -661,8 +666,9 @@
                                     Grid.Row="1"
                                     Margin="0,2,0,0"
                                     Text="{x:Bind Subject, Mode=OneWay}"
-                                    FontWeight="{x:Bind h:Ui.BoldIf(IsUnread), Mode=OneWay}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
                                     TextTrimming="CharacterEllipsis"
+                                    TextWrapping="NoWrap"
                                     Visibility="{x:Bind ShowSubject}" />
                                 <!--
                                     The area is shown in OnMessageContainerContentChanging: not in the compact list (except for a
@@ -682,7 +688,7 @@
                                     <Border
                                         Margin="0,0,6,0"
                                         Padding="6,0,7,1"
-                                        VerticalAlignment="Center"
+                                        VerticalAlignment="Top"
                                         Background="{ThemeResource ControlAltFillColorTertiaryBrush}"
                                         CornerRadius="8"
                                         Visibility="{x:Bind HasResultFolder}">
@@ -695,11 +701,11 @@
                                         x:Name="PreviewText"
                                         Grid.Column="1"
                                         Text="{x:Bind Preview, Mode=OneWay}"
-                                        MaxLines="1"
+                                        MaxLines="2"
                                         Style="{StaticResource CaptionTextBlockStyle}"
                                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                         TextTrimming="CharacterEllipsis"
-                                        TextWrapping="NoWrap"
+                                        TextWrapping="Wrap"
                                         Visibility="{x:Bind h:Ui.VisibleIfNot(IsExpanded), Mode=OneWay}" />
                                 </Grid>
                                 <ContentPresenter

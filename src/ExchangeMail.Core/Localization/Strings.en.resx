@@ -1538,7 +1538,7 @@
     <value>Message list</value>
   </data>
   <data name="Settings_MessageDensityHint" xml:space="preserve">
-    <value>The compact list leaves out the preview line.</value>
+    <value>The compact list leaves out the preview.</value>
   </data>
   <data name="Settings_MinimizeToTray" xml:space="preserve">
     <value>Minimize to the system tray when closed</value>
