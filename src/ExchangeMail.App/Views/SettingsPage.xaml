@@ -687,6 +687,19 @@
                     </ComboBox>
                 </toolkit:SettingsCard>
 
+                <toolkit:SettingsCard
+                    Header="{h:L Key=Settings_PreviewLines}"
+                    Description="{h:L Key=Settings_PreviewLinesHint}"
+                    IsEnabled="{x:Bind ViewModel.CanChoosePreviewLines, Mode=OneWay}">
+                    <toolkit:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE8E4;" />
+                    </toolkit:SettingsCard.HeaderIcon>
+                    <ComboBox MinWidth="200" SelectedIndex="{x:Bind ViewModel.PreviewLinesIndex, Mode=TwoWay}">
+                        <ComboBoxItem Content="{h:L Key=Settings_PreviewOneLine}" />
+                        <ComboBoxItem Content="{h:L Key=Settings_PreviewTwoLines}" />
+                    </ComboBox>
+                </toolkit:SettingsCard>
+
                 <toolkit:SettingsCard Header="{h:L Key=Settings_SenderPhotos}" Description="{h:L Key=Settings_SenderPhotosHint}">
                     <toolkit:SettingsCard.HeaderIcon>
                         <FontIcon Glyph="&#xE77B;" />

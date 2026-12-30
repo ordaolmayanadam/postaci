@@ -1582,6 +1582,18 @@
   <data name="Settings_PasswordSavedHint" xml:space="preserve">
     <value>Bu bilgisayarda Windows Kimlik Bilgileri Yöneticisi'nde saklanıyor. Oturumu kapatınca da silinir.</value>
   </data>
+  <data name="Settings_PreviewLines" xml:space="preserve">
+    <value>Önizleme</value>
+  </data>
+  <data name="Settings_PreviewLinesHint" xml:space="preserve">
+    <value>İletinin başından listede kaç satır gösterileceği.</value>
+  </data>
+  <data name="Settings_PreviewOneLine" xml:space="preserve">
+    <value>1 satır</value>
+  </data>
+  <data name="Settings_PreviewTwoLines" xml:space="preserve">
+    <value>2 satır</value>
+  </data>
   <data name="Settings_Privacy" xml:space="preserve">
     <value>Gizlilik</value>
   </data>
