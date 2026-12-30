@@ -209,7 +209,7 @@ denetlemeye devam eder. Tamamen kapatmak için tepsi simgesine sağ tıklayıp *
 | Takvim | Etkinlik anımsatıcıları, kurumun toplantı adresleri |
 | Otomatik yanıtlar | Açık/kapalı, zaman aralığı, iç ve dış yanıt metinleri, dış alıcı kapsamı |
 | Uygulama | Kapatınca tepsiye küçült, Windows açılışında başlat |
-| Görünüm | Tema (Windows / açık / koyu; koyu tema yumuşak lacivert-gri tonlu), dil (Windows / Türkçe / English; yeniden başlatınca uygulanır), klasör listesi (kompakt / rahat) |
+| Görünüm | Tema (Windows / açık / koyu; koyu tema yumuşak lacivert-gri tonlu), dil (Windows / Türkçe / English; yeniden başlatınca uygulanır), ileti listesi (kompakt / rahat; önizleme 1 ya da 2 satır), klasör listesi (kompakt / rahat) |
 | Yazı tipleri | Arayüz yazı tipi ve boyutu (yeniden başlatınca uygulanır), okuma yazı tipi ve yakınlaştırma, yazma yazı tipi ve boyutu |
 | Hesap | E-posta, sunucu, oturum açma yöntemi; kayıtlı parolayı silme, oturumu kapatma |
 

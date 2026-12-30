@@ -314,6 +314,16 @@ public sealed partial class SettingsViewModel : ObservableObject
         set => Preferences.CompactMessageList = value == 0;
     }
 
+    /// <summary>0 = one line of preview, 1 = two.</summary>
+    public int PreviewLinesIndex
+    {
+        get => Preferences.PreviewLines == 1 ? 0 : 1;
+        set => Preferences.PreviewLines = value == 0 ? 1 : 2;
+    }
+
+    /// <summary>The compact list has no preview.</summary>
+    public bool CanChoosePreviewLines => !Preferences.CompactMessageList;
+
     public bool ShowSenderPhotos
     {
         get => Preferences.ShowSenderPhotos;
@@ -466,7 +476,11 @@ public sealed partial class SettingsViewModel : ObservableObject
             case nameof(UserPreferences.ComposeFontSize): OnPropertyChanged(nameof(ComposeFontSizeIndex)); OnPropertyChanged(nameof(ComposeSummary)); break;
             case nameof(UserPreferences.Theme): OnPropertyChanged(nameof(ThemeIndex)); break;
             case nameof(UserPreferences.CompactFolderList): OnPropertyChanged(nameof(FolderDensityIndex)); break;
-            case nameof(UserPreferences.CompactMessageList): OnPropertyChanged(nameof(MessageDensityIndex)); break;
+            case nameof(UserPreferences.CompactMessageList):
+                OnPropertyChanged(nameof(MessageDensityIndex));
+                OnPropertyChanged(nameof(CanChoosePreviewLines));
+                break;
+            case nameof(UserPreferences.PreviewLines): OnPropertyChanged(nameof(PreviewLinesIndex)); break;
             case nameof(UserPreferences.ShowSenderPhotos): OnPropertyChanged(nameof(ShowSenderPhotos)); break;
             case nameof(UserPreferences.Language):
                 OnPropertyChanged(nameof(LanguageIndex));

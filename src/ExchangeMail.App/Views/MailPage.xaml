@@ -534,7 +534,8 @@
                             Unread is a dot by the sender's line, not a bar at the edge, which the selection indicator already uses;
                             it is in the unread count's blue (the accent, gray-blue in the dark theme, made it faint).
                             As in Apple Mail the sender leads, semibold read or not; the subject is smaller, the preview gray on two
-                            lines. With sender and subject both bold when unread and both regular when read, neither stood out.
+                            lines (one if set so, ShowMessageRowAsync). With sender and subject both bold when unread and both
+                            regular when read, neither stood out.
                         -->
                         <Grid x:Name="RowContent" Margin="{x:Bind h:Ui.LeftMargin(IndentWidth)}" Padding="0,8">
                             <Grid.ColumnDefinitions>
@@ -603,7 +604,7 @@
                             <StackPanel Grid.Column="3" Padding="0,4,0,0" Spacing="8" Visibility="{x:Bind IsPlaceholder}">
                                 <Rectangle Width="120" Height="11" HorizontalAlignment="Left" Fill="{ThemeResource ControlAltFillColorTertiaryBrush}" RadiusX="4" RadiusY="4" />
                                 <Rectangle Width="200" Height="9" HorizontalAlignment="Left" Fill="{ThemeResource ControlAltFillColorSecondaryBrush}" RadiusX="4" RadiusY="4" />
-                                <!--  The preview's second line; not in the compact list, which has no preview (ShowMessageRowAsync).  -->
+                                <!--  The preview's second line; only with two lines of preview (ShowMessageRowAsync).  -->
                                 <Rectangle x:Name="PlaceholderPreview" Width="160" Height="9" HorizontalAlignment="Left" Fill="{ThemeResource ControlAltFillColorSecondaryBrush}" RadiusX="4" RadiusY="4" />
                             </StackPanel>
                             <!--

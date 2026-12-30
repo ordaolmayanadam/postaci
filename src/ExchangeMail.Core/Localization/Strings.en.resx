@@ -1582,6 +1582,18 @@
   <data name="Settings_PasswordSavedHint" xml:space="preserve">
     <value>Saved on this computer in Windows Credential Manager. Signing out deletes it too.</value>
   </data>
+  <data name="Settings_PreviewLines" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="Settings_PreviewLinesHint" xml:space="preserve">
+    <value>How many lines from the start of a message the list shows.</value>
+  </data>
+  <data name="Settings_PreviewOneLine" xml:space="preserve">
+    <value>1 line</value>
+  </data>
+  <data name="Settings_PreviewTwoLines" xml:space="preserve">
+    <value>2 lines</value>
+  </data>
   <data name="Settings_Privacy" xml:space="preserve">
     <value>Privacy</value>
   </data>

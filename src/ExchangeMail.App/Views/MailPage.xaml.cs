@@ -50,7 +50,8 @@ public sealed partial class MailPage : Page
         preferences.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(UserPreferences.CompactFolderList)) ApplyFolderDensity(preferences.CompactFolderList);
-            if (e.PropertyName is nameof(UserPreferences.CompactMessageList) or nameof(UserPreferences.ShowSenderPhotos))
+            if (e.PropertyName is nameof(UserPreferences.CompactMessageList) or nameof(UserPreferences.PreviewLines)
+                or nameof(UserPreferences.ShowSenderPhotos))
                 RefreshMessageRows();
         };
     }
@@ -82,12 +83,15 @@ public sealed partial class MailPage : Page
         if (row.FindName("PreviewArea") is FrameworkElement preview)
             preview.Visibility = showPreview || item.HasResultFolder ? Visibility.Visible : Visibility.Collapsed;
         // A search result's folder shows also in the compact list, without the preview.
-        if (row.FindName("PreviewText") is FrameworkElement previewText && item.HasResultFolder)
-            previewText.Visibility = showPreview ? Visibility.Visible : Visibility.Collapsed;
+        if (row.FindName("PreviewText") is TextBlock previewText)
+        {
+            previewText.MaxLines = preferences.PreviewLines == 1 ? 1 : 2;
+            if (item.HasResultFolder) previewText.Visibility = showPreview ? Visibility.Visible : Visibility.Collapsed;
+        }
         PlaceRowIcons(row, item, showPreview || item.HasResultFolder);
         MarkSearchedWords(row, item);
         if (row.FindName("PlaceholderPreview") is FrameworkElement previewShape)
-            previewShape.Visibility = preferences.CompactMessageList ? Visibility.Collapsed : Visibility.Visible;
+            previewShape.Visibility = preferences.CompactMessageList || preferences.PreviewLines == 1 ? Visibility.Collapsed : Visibility.Visible;
         if (row.FindName("PlaceholderAvatar") is FrameworkElement circle)
             circle.Visibility = preferences.ShowSenderPhotos && item.IsPlaceholder ? Visibility.Visible : Visibility.Collapsed;
         if (row.FindName("Avatar") is not PersonPicture avatar) return;
