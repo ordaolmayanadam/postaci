@@ -37,7 +37,7 @@ public sealed partial class CurrentColorSetTests : IDisposable
         var after = DarkMessageColors.Apply("<div style=\"background:#ffffff\">x</div>");
         Assert.NotEqual(before, after);
         // White becomes the page itself: a dark blue now, not the default gray.
-        var color = HexColor().Match(after).Value;
+        var color = HexColor().Matches(after)[^1].Value; // the second of the pair: the screen's
         Assert.True(int.Parse(color[5..7], System.Globalization.NumberStyles.HexNumber) > int.Parse(color[1..3], System.Globalization.NumberStyles.HexNumber), after);
     }
 
