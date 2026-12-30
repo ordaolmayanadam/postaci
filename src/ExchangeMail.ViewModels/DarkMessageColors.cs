@@ -9,6 +9,9 @@ namespace ExchangeMail.ViewModels;
 /// dark text and links turn light, keeping their hue. Colors that already suit a dark page (a dark banner, white
 /// text on it) stay as they are, so contrast within the message is kept. Lightness is changed in OKLab, where equal
 /// steps look equal, so a dark blue and a black end up equally readable.
+/// Each adapted color stays paired with the message's own, <c>light-dark(own, adapted)</c>: the page offers both schemes
+/// (see <see cref="MailFormat.ApplyReadingPreferences"/>), the screen shows the dark one, and printing, which is always
+/// light, gets the message as it was written.
 /// </summary>
 /// <remarks>
 /// Works on the HTML text: colors in style attributes, &lt;style&gt; blocks and the legacy color attributes (bgcolor,
@@ -56,25 +59,44 @@ public static partial class DarkMessageColors
     {
         if (html.Contains("prefers-color-scheme", StringComparison.OrdinalIgnoreCase)) return html;
         html = StyleBlock().Replace(html, m => m.Groups["open"].Value + Declarations(m.Groups["css"].Value) + m.Groups["close"].Value);
-        return Tag().Replace(html, m => m.Groups["name"].Value + Attribute().Replace(m.Groups["attrs"].Value, a => Attr(a, m.Groups["name"].Value)));
+        var rules = new List<string>();
+        html = Tag().Replace(html, m => m.Groups["name"].Value + Attribute().Replace(m.Groups["attrs"].Value, a => Attr(a, m.Groups["name"].Value, rules)));
+        if (rules.Count == 0) return html;
+        // Before the message's own styles, which won over its attributes and still do.
+        var index = Math.Max(0, html.IndexOf("<style", StringComparison.OrdinalIgnoreCase));
+        return html.Insert(index, "<style>" + string.Concat(rules.Distinct()) + "</style>");
     }
 
-    private static string Attr(Match a, string tag)
+    /// <summary>
+    /// A style attribute with its colors adapted. A color attribute (bgcolor, font color, …) can hold only one color, so it
+    /// stays as it is and a rule for its value, added to <paramref name="rules"/>, gives the pair. The rule has no weight
+    /// of its own (:where), as the attribute has none.
+    /// </summary>
+    private static string Attr(Match a, string tag, List<string> rules)
     {
         var name = a.Groups["n"].Value.ToLowerInvariant();
         var value = a.Groups["v"];
         if (!value.Success) return a.Value;
-        string? changed = name switch
+        if (name == "style")
+            return a.Value[..(value.Index - a.Index)] + Declarations(value.Value) + a.Value[(value.Index - a.Index + value.Length)..];
+
+        var match = $"[{name}=\"{value.Value}\"]";
+        var body = tag.Equals("<body", StringComparison.OrdinalIgnoreCase);
+        (string Selector, string[] Properties)? rule = name switch
         {
-            "style" => Declarations(value.Value),
-            "bgcolor" => Convert(value.Value, Role.Background, legacy: true),
-            "color" => Convert(value.Value, Role.Foreground, legacy: true),
-            "text" or "link" or "vlink" or "alink" when tag.Equals("<body", StringComparison.OrdinalIgnoreCase)
-                => Convert(value.Value, Role.Foreground, legacy: true),
+            "bgcolor" => ($":where(body,table,thead,tbody,tfoot,tr,td,th):where({match})", ["background-color"]),
+            "color" when tag.Equals("<hr", StringComparison.OrdinalIgnoreCase) => ($":where(hr{match})", ["border-color", "background-color"]),
+            "color" => ($":where(font{match})", ["color"]),
+            "text" when body => ($":where(body{match})", ["color"]),
+            "link" when body => ($":where(body{match} a:link)", ["color"]),
+            "vlink" when body => ($":where(body{match} a:visited)", ["color"]),
+            "alink" when body => ($":where(body{match} a:active)", ["color"]),
             _ => null,
         };
-        if (changed is null || changed == value.Value) return a.Value;
-        return a.Value[..(value.Index - a.Index)] + changed + a.Value[(value.Index - a.Index + value.Length)..];
+        if (rule is { } r && !value.Value.Any(char.IsControl)
+            && Convert(value.Value, name == "bgcolor" ? Role.Background : Role.Foreground, legacy: true) is { } pair && pair != value.Value)
+            rules.Add($"{r.Selector}{{{string.Join(';', r.Properties.Select(p => $"{p}:{pair}"))}}}");
+        return a.Value;
     }
 
     /// <summary>Changes the colors of the declarations in CSS text (a style attribute or a style block).</summary>
@@ -88,7 +110,10 @@ public static partial class DarkMessageColors
         return m.Value[..(m.Groups["v"].Index - m.Index)] + value;
     });
 
-    /// <summary>The color for a dark page, or null when <paramref name="text"/> is not a color this class understands.</summary>
+    /// <summary>
+    /// The color paired with the one for a dark page; <paramref name="text"/> itself when it suits both, or null when it is
+    /// not a color this class understands.
+    /// </summary>
     private static string? Convert(string text, Role role, bool legacy)
     {
         var color = Parse(text.Trim(), legacy);
@@ -108,7 +133,10 @@ public static partial class DarkMessageColors
             if (lab.L >= DarkText) return text;
             result = lab with { L = TextLightest - lab.L * (TextLightest - DarkText) / DarkText };
         }
-        return Format(ToRgb(result), alpha);
+        // A bare hex value (bgcolor="FFFFFF") is a color only in an attribute.
+        var own = text.Trim();
+        if (legacy && own.All(char.IsAsciiHexDigit) && !Named.ContainsKey(own)) own = "#" + own;
+        return $"light-dark({own},{Format(ToRgb(result), alpha)})";
     }
 
     private static ((double R, double G, double B) Rgb, double Alpha)? Parse(string text, bool legacy)

@@ -149,14 +149,19 @@ public static partial class MailFormat
     }
 
     /// <summary>
-    /// Styles of the conversation document. Its header text takes the text color, dimmed, not a fixed gray, so it reads
-    /// in the dark scheme too. The class names are prefixed so a message's own styles don't reach them. Printing
-    /// leaves out the folded messages.
+    /// Styles of the conversation document: each message a card on a page a shade darker (--pc-card and --pc-page, which
+    /// <see cref="ApplyReadingPreferences"/> sets for the dark scheme). Its header text takes the text color, dimmed, not
+    /// a fixed gray, so it reads in the dark scheme too. The class names are prefixed so a message's own styles don't
+    /// reach them. Printing leaves out the folded messages, and the cards: a rule between the messages, as wide as the
+    /// paper allows.
     /// </summary>
     private const string ThreadStyle =
         "<style>" +
-        ".pc-msg+.pc-msg{border-top:1px solid rgba(128,128,128,.35)}" +
-        ".pc-msg>summary{list-style:none;display:flex;align-items:flex-start;gap:10px;margin:4px -6px;padding:6px;border-radius:4px;font-family:'Segoe UI',sans-serif;font-size:12px;cursor:default}" +
+        "html{background:var(--pc-page,#f1f2f5)}" +
+        "body{margin:10px}" +
+        ".pc-msg{background:var(--pc-card,#fff);border:1px solid rgba(128,128,128,.2);border-radius:8px;overflow:hidden}" +
+        ".pc-msg+.pc-msg{margin-top:8px}" +
+        ".pc-msg>summary{list-style:none;display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-radius:7px;font-family:'Segoe UI',sans-serif;font-size:12px;cursor:default}" +
         ".pc-msg>summary::-webkit-details-marker{display:none}" +
         ".pc-msg>summary:hover{background:rgba(128,128,128,.12)}" +
         ".pc-msg>summary:focus-visible{outline:2px solid;outline-offset:-2px}" +
@@ -167,9 +172,12 @@ public static partial class MailFormat
         ".pc-date{flex:none;margin-left:auto;opacity:.7}" +
         ".pc-to{display:block;opacity:.7}" +
         ".pc-msg[open] .pc-preview,.pc-msg:not([open]) .pc-to{display:none}" +
-        ".pc-body{padding:2px 0 14px}" +
+        ".pc-body{padding:0 14px 8px;overflow-x:auto}" +
         "@media screen{.pc-print{display:none}}" +
-        "@media print{.pc-msg:not([open]){display:none}.pc-msg+.pc-msg{border-top:none}.pc-msg[open]~.pc-msg[open]{border-top:1px solid rgba(128,128,128,.35)}}" +
+        "@media print{html{background:none}.pc-msg:not([open]){display:none}" +
+        ".pc-msg,.pc-msg+.pc-msg{margin:0;background:none;border:none;border-radius:0;overflow:visible}" +
+        ".pc-msg[open]~.pc-msg[open]{border-top:1px solid rgba(128,128,128,.35)}" +
+        ".pc-msg>summary{padding-left:0;padding-right:0}.pc-body{padding-left:0;padding-right:0;overflow:visible}}" +
         "</style>";
 
     /// <summary>Whether a conversation's message is shown open: the newest, the unread ones, or all when asked.</summary>
@@ -177,10 +185,10 @@ public static partial class MailFormat
         expandAll || index == 0 || !message.IsRead;
 
     /// <summary>
-    /// One HTML document for a conversation, newest first: the newest and unread messages open, each under a header
-    /// like the single message's (sender, short date at the right, recipients); the older ones folded to a line with
-    /// sender, first line and date, which opens in place (HTML details, no script). Header values are encoded; the
-    /// bodies go through the same display policy (CSP, no scripts) as a single message.
+    /// One HTML document for a conversation, a card for each message, newest first: the newest and unread messages
+    /// open, each under a header like the single message's (sender, short date at the right, recipients); the older
+    /// ones folded to a line with sender, first line and date, which opens in place (HTML details, no script). Header
+    /// values are encoded; the bodies go through the same display policy (CSP, no scripts) as a single message.
     /// </summary>
     public static string BuildThreadHtml(IReadOnlyList<Core.Models.ThreadMessage> messages, bool expandAll = false, DateTimeOffset? now = null)
     {
@@ -305,8 +313,12 @@ public static partial class MailFormat
         css.Append(scheme switch
         {
             // :where() keeps the background below any the message gives html itself; a body background of its own
-            // still shows over it.
-            PageColorScheme.Dark => $":root{{color-scheme:light dark}}:where(html){{background:{DarkPageBackground}}}",
+            // still shows over it. A conversation's cards take that background, on a darker page (see ThreadStyle).
+            // Every color is a pair, so a printout, which is always light, has the light one. The scheme holds for every
+            // element, or one that asks for light only would mix the two.
+            PageColorScheme.Dark => ":root,:root *{color-scheme:light dark!important}" +
+                $":root{{--pc-card:light-dark(#fff,{DarkPageBackground});--pc-page:light-dark(#f1f2f5,color-mix(in srgb,{DarkPageBackground} 75%,#000))}}" +
+                $":where(html){{background:light-dark(#fff,{DarkPageBackground})}}",
             // :where() keeps this below any background the message gives html itself.
             PageColorScheme.Light => ":root{color-scheme:light}:where(html){background:#fff}",
             _ => "",

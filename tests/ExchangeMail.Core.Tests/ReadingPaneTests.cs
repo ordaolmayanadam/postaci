@@ -78,6 +78,28 @@ public class ReadingPaneTests
     }
 
     [Fact]
+    public void Each_message_of_a_conversation_is_a_card_on_a_toned_page()
+    {
+        var html = MailFormat.PrepareForDisplay(MailFormat.BuildThreadHtml([Message("2", "Elif", "Yeni"), Message("1", "Deniz", "Eski")]), true, false);
+
+        // White cards on a light gray page. The dark scheme gives both from the color set's message background, so a set
+        // of the user's own colors the cards too.
+        Assert.Contains("html{background:var(--pc-page,#f1f2f5)}", html);
+        Assert.Contains(".pc-msg{background:var(--pc-card,#fff);", html);
+        var dark = MailFormat.ApplyReadingPreferences(html, null, false, 100, MailFormat.PageColorScheme.Dark);
+        Assert.Contains($"--pc-card:light-dark(#fff,{MailFormat.DarkPageBackground});", dark);
+        Assert.Contains($"--pc-page:light-dark(#f1f2f5,color-mix(in srgb,{MailFormat.DarkPageBackground} 75%,#000))", dark);
+        // "Light background" in the dark theme: the light cards again.
+        Assert.DoesNotContain("--pc-card:", MailFormat.ApplyReadingPreferences(html, null, false, 100, MailFormat.PageColorScheme.Light));
+
+        // A table wider than its card scrolls inside it; on paper there are no cards, and nothing is cut off.
+        Assert.Contains(".pc-body{padding:0 14px 8px;overflow-x:auto}", html);
+        var print = html[html.IndexOf("@media print{", StringComparison.Ordinal)..];
+        Assert.Contains("html{background:none}", print);
+        Assert.Contains("overflow:visible", print);
+    }
+
+    [Fact]
     public void Several_attachments_are_counted_and_summed()
     {
         var detail = new MailDetail(new EwsItemId("1", null), "Ekler", null, [], [], [], Now, Now, "", false, true, Importance.Normal,

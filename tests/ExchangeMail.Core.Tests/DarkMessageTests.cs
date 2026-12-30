@@ -6,6 +6,18 @@ namespace ExchangeMail.Core.Tests;
 
 public class DarkMessageTests
 {
+    // An adapted color is a pair, light-dark(the message's own, the one for the dark page): the screen shows the second,
+    // paper the first.
+    private const string Pair = @"light-dark\((?<paper>(?:rgba?\([^)]*\)|[^(),])+),(?<screen>(?:rgba?\([^)]*\)|[^(),])+)\)";
+
+    private static string Paper(string html) => Regex.Replace(html, Pair, "${paper}");
+
+    private static string Screen(string html) => Regex.Replace(html, Pair, "${screen}");
+
+    /// <summary>The color the dark page shows in place of <paramref name="own"/>.</summary>
+    private static string ScreenColor(string html, string own) =>
+        Regex.Matches(html, Pair).First(m => m.Groups["paper"].Value.Equals(own, StringComparison.OrdinalIgnoreCase)).Groups["screen"].Value;
+
     [Fact]
     public void Dark_scheme_is_offered_only_when_asked()
     {
@@ -36,9 +48,10 @@ public class DarkMessageTests
     {
         var html = DarkMessageColors.Apply("<body bgcolor=white><table style=\"background-color:#FFFFFF\"><tr><td bgcolor=\"FFFFFF\">x</td></tr></table></body>");
 
-        Assert.DoesNotContain("white", html);
-        Assert.DoesNotContain("FFFFFF", html, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(3, Regex.Matches(html, MailFormat.DarkPageBackground, RegexOptions.IgnoreCase).Count);
+        // The two attributes and the style: each white on paper, the page's color on the screen.
+        var pairs = Regex.Matches(html, Pair);
+        Assert.Equal(["white", "#FFFFFF", "#FFFFFF"], pairs.Select(m => m.Groups["paper"].Value));
+        Assert.All(pairs, m => Assert.Equal(MailFormat.DarkPageBackground, m.Groups["screen"].Value, ignoreCase: true));
     }
 
     [Fact]
@@ -46,8 +59,7 @@ public class DarkMessageTests
     {
         var html = DarkMessageColors.Apply("<p><span style='color:black'>a</span><span style='color:#1F497D'>b</span><font color=\"#C00000\">c</font></p>");
 
-        var colors = Regex.Matches(html, "#[0-9a-f]{6}").Select(m => Rgb(m.Value)).ToList();
-        Assert.Equal(3, colors.Count);
+        var colors = new[] { "black", "#1F497D", "#C00000" }.Select(own => Rgb(ScreenColor(html, own))).ToList();
         Assert.All(colors, c => Assert.True(Luminance(c) > 0.35, $"{c} is still dark"));
         Assert.True(colors[1].B > colors[1].R, "the signature blue is still blue");
         Assert.True(colors[2].R > colors[2].G, "the red is still red");
@@ -70,11 +82,13 @@ public class DarkMessageTests
 
         var result = DarkMessageColors.Apply(html);
 
-        Assert.DoesNotContain("#0563C1", result);
-        Assert.DoesNotContain("#1F497D", result);
-        Assert.DoesNotContain("#954F72", result);
+        var link = ScreenColor(result, "#0563C1");
+        Assert.Contains($"a:link{{color:light-dark(#0563C1,{link});", result);
+        Assert.Contains($":where(body[link=\"#0563C1\"] a:link){{color:light-dark(#0563C1,{link})}}", result);
+        Assert.Contains(":where(body[vlink=\"#954F72\"] a:visited){color:light-dark(#954F72,", result);
+        Assert.Contains("color:light-dark(#1F497D,", result);
         Assert.Contains("mso-style-type:personal", result);
-        Assert.DoesNotContain("#E1E1E1", result); // a light rule would shine on the dark page; it stays a faint line
+        Assert.Contains("border-top:solid light-dark(#E1E1E1,", result); // a light rule would shine on the dark page; it stays a faint line
         Assert.Contains("font-family:\"Calibri\"", result);
     }
 
@@ -97,10 +111,34 @@ public class DarkMessageTests
     [Fact]
     public void Transparency_is_kept()
     {
-        var html = DarkMessageColors.Apply("<div style=\"background-color:rgba(255,255,255,0.5)\">x</div>");
+        var html = Screen(DarkMessageColors.Apply("<div style=\"background-color:rgba(255,255,255,0.5)\">x</div>"));
 
         Assert.Matches(@"rgba\(\d+,\d+,\d+,0\.5\)", html);
         Assert.DoesNotContain("255,255,255", html);
+    }
+
+    [Fact]
+    public void Paper_gets_the_colors_the_message_was_written_with()
+    {
+        const string message = "<head><style>p{color:#1F497D;border:1px solid #E1E1E1}</style></head><body><table bgcolor=\"FFFF99\"><tr><td style=\"background:#ffffff;color:rgb(0, 0, 0)\">x</td></tr></table>" +
+            "<font color=\"#C00000\">y</font><hr color=\"black\"><div bgcolor=\"FFFF99\">z</div></body>";
+
+        var html = DarkMessageColors.Apply(message);
+
+        // Styles carry both colors. A color attribute can hold only one: it stays as written, and rules that weigh as little
+        // as the attribute did give the pair, only on the elements that take the attribute, before the message's own styles.
+        var rules = Regex.Match(html, "<style>:where.*?</style>").Value;
+        Assert.Contains(":where(body,table,thead,tbody,tfoot,tr,td,th):where([bgcolor=\"FFFF99\"]){background-color:light-dark(#FFFF99,", rules);
+        Assert.Contains(":where(font[color=\"#C00000\"]){color:light-dark(#C00000,", rules);
+        Assert.Matches(":where\\(hr\\[color=\"black\"\\]\\)\\{border-color:light-dark\\(black,[^)]+\\);background-color:light-dark\\(black,", rules);
+        Assert.Single(Regex.Matches(rules, "FFFF99\"\\]"));
+        Assert.True(html.IndexOf(rules, StringComparison.Ordinal) < html.IndexOf("<style>p{", StringComparison.Ordinal));
+        Assert.Equal(message, Paper(html.Replace(rules, "")));
+
+        // The page is white on paper too, and a part that asks for light only does not get half of each.
+        var page = MailFormat.ApplyReadingPreferences(MailFormat.PrepareForDisplay(message, true, false), null, false, 100, MailFormat.PageColorScheme.Dark);
+        Assert.Contains($":where(html){{background:light-dark(#fff,{MailFormat.DarkPageBackground})}}", page);
+        Assert.Contains(":root,:root *{color-scheme:light dark!important}", page);
     }
 
     [Fact]

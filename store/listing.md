@@ -112,6 +112,7 @@ Store başlığı ve düğmeleri sol alta bindirdiği için pencereler sağ üst
 > - Posta listesinde gönderen öne çıkıyor, altında konu ve iletinin ilk iki satırı var; okunmamış ileti mavi noktayla
 >   belli olur.
 > - Önizleme Ayarlar > Görünüm'den 1 ya da 2 satır yapılabilir.
+> - Konuşmadaki her ileti kendi kartında, yeniden eskiye alt alta.
 > - Kişi kartında bugünün dolu saatleri bir şeritte, o kişiden gelen son üç ileti altında; "Tümünü göster" bütün
 >   klasörlerde arar.
 > - Şirket dışından biri kişilerinizdeyse kartında unvanı, şirketi ve telefonları görünür; değilse "Kişilerime ekle"
@@ -126,6 +127,7 @@ Store başlığı ve düğmeleri sol alta bindirdiği için pencereler sağ üst
 > - Bağlantı geri gelince hata çubuğu boş olarak açık kalabiliyordu.
 > - Kişiyi düzenlerken Kaydet düğmesi, bir şey yazılana kadar kapalı kalıyordu.
 > - Takvimde okunamayan bir ay sunucudan art arda yeniden isteniyordu.
+> - Koyu temadan yazdırınca iletinin renkleri kâğıda koyu temadaki hâliyle çıkıyordu.
 
 **Ürün özellikleri** (en fazla 20, her biri 200 karakter)
 
@@ -201,6 +203,7 @@ Exchange, e-posta, posta, takvim, EWS, Outlook alternatifi, kişiler
 > - The mail list puts the sender first, followed by the subject and the first two lines of the message; a blue dot
 >   marks unread mail.
 > - The preview can be set to 1 or 2 lines in Settings > Appearance.
+> - In a conversation each message has its own card, newest first.
 > - The person card shows today's busy hours on a strip and the last three messages from that person; "Show all"
 >   searches every folder.
 > - For someone outside the company, the card shows the job title, company and phone numbers from your contacts, or an
@@ -215,6 +218,7 @@ Exchange, e-posta, posta, takvim, EWS, Outlook alternatifi, kişiler
 > - The error bar could stay open and empty after the connection came back.
 > - When editing a contact, Save stayed disabled until something was typed.
 > - A calendar month that could not be read was requested from the server over and over.
+> - Printing from the dark theme put the message's dark theme colors on paper.
 
 **Product features** (up to 20, 200 characters each)
 
