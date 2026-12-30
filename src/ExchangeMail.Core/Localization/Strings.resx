@@ -1538,7 +1538,7 @@
     <value>İleti listesi</value>
   </data>
   <data name="Settings_MessageDensityHint" xml:space="preserve">
-    <value>Sıkı görünümde önizleme satırı gösterilmez.</value>
+    <value>Kompakt görünümde önizleme gösterilmez.</value>
   </data>
   <data name="Settings_MinimizeToTray" xml:space="preserve">
     <value>Kapatınca sistem tepsisine küçült</value>

@@ -198,6 +198,19 @@ public class DesignGuidelineTests
     }
 
     [Fact]
+    public void A_message_row_leads_with_the_sender_and_marks_unread_with_the_dot_alone()
+    {
+        var xaml = Source("Views", "MailPage.xaml");
+
+        // Sender semibold read or not, then a smaller subject, then two gray lines of preview.
+        Assert.Matches(@"x:Name=""SenderText""\s+Text=""\{x:Bind Sender, Mode=OneWay\}""\s+FontWeight=""SemiBold""", xaml);
+        Assert.Matches(@"x:Name=""SubjectText""[^>]*Style=""\{StaticResource CaptionTextBlockStyle\}""[^>]*TextWrapping=""NoWrap""", xaml);
+        Assert.DoesNotMatch(@"x:Name=""SubjectText""[^>]*FontWeight", xaml);
+        Assert.Matches(@"x:Name=""PreviewText""[^>]*MaxLines=""2""[^>]*TextWrapping=""Wrap""", xaml);
+        Assert.Matches(@"<Ellipse[^>]*Fill=""\{ThemeResource UnreadCountSolidBrush\}""[^>]*Visibility=""\{x:Bind IsUnread, Mode=OneWay\}""", xaml);
+    }
+
+    [Fact]
     public void Accepting_a_meeting_that_is_over_is_not_the_suggested_answer()
     {
         Assert.Matches(@"CommandParameter=""Accept""\s+Style=""\{x:Bind h:Ui\.AccentUnless\(ViewModel\.IsInvitationOver\), Mode=OneWay\}""", Source("Views", "MailPage.xaml"));

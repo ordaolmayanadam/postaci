@@ -86,6 +86,8 @@ public sealed partial class MailPage : Page
             previewText.Visibility = showPreview ? Visibility.Visible : Visibility.Collapsed;
         PlaceRowIcons(row, item, showPreview || item.HasResultFolder);
         MarkSearchedWords(row, item);
+        if (row.FindName("PlaceholderPreview") is FrameworkElement previewShape)
+            previewShape.Visibility = preferences.CompactMessageList ? Visibility.Collapsed : Visibility.Visible;
         if (row.FindName("PlaceholderAvatar") is FrameworkElement circle)
             circle.Visibility = preferences.ShowSenderPhotos && item.IsPlaceholder ? Visibility.Visible : Visibility.Collapsed;
         if (row.FindName("Avatar") is not PersonPicture avatar) return;
@@ -120,6 +122,8 @@ public sealed partial class MailPage : Page
         second.Visibility = onSecondLine ? Visibility.Visible : Visibility.Collapsed;
         sender.Visibility = onSecondLine ? Visibility.Collapsed : Visibility.Visible;
         Grid.SetRow(second, item.ShowSubject ? 1 : 2);
+        // By the preview's first line rather than between its two.
+        second.VerticalAlignment = item.ShowSubject ? VerticalAlignment.Center : VerticalAlignment.Top;
         Grid.SetColumnSpan(preview, item.ShowSubject ? 2 : 1);
     }
 
