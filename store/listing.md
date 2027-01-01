@@ -128,6 +128,7 @@ Store başlığı ve düğmeleri sol alta bindirdiği için pencereler sağ üst
 > - Kişiyi düzenlerken Kaydet düğmesi, bir şey yazılana kadar kapalı kalıyordu.
 > - Takvimde okunamayan bir ay sunucudan art arda yeniden isteniyordu.
 > - Koyu temadan yazdırınca iletinin renkleri kâğıda koyu temadaki hâliyle çıkıyordu.
+> - Aynı logonun birkaç kez geçtiği yazışmalara yanıt gönderilemeyebiliyordu.
 
 **Ürün özellikleri** (en fazla 20, her biri 200 karakter)
 
@@ -219,6 +220,7 @@ Exchange, e-posta, posta, takvim, EWS, Outlook alternatifi, kişiler
 > - When editing a contact, Save stayed disabled until something was typed.
 > - A calendar month that could not be read was requested from the server over and over.
 > - Printing from the dark theme put the message's dark theme colors on paper.
+> - A reply to a thread with the same logo more than once could fail to send.
 
 **Product features** (up to 20, 200 characters each)
 

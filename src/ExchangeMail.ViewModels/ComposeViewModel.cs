@@ -33,7 +33,11 @@ public sealed partial class ComposeViewModel : ObservableObject
     /// <summary>&lt;head&gt; of the draft's HTML (the original's styles), put back around the editor's body when saving.</summary>
     private string? _bodyHead;
 
-    /// <summary>Inline images shown in the editor as data: URIs, by content id; turned back into cid: when saving.</summary>
+    /// <summary>
+    /// Inline images shown in the editor as data: URIs, by content id; turned back into cid: when saving. The URI of a
+    /// quoted image names its content id (<see cref="MailFormat.InlineImageUri"/>), so each is told apart from another
+    /// with the same content, such as the logo in every signature of a thread.
+    /// </summary>
     private readonly Dictionary<string, string> _inlineImages = [];
 
     /// <summary>The draft's attachments behind <see cref="_inlineImages"/>, by content id; removed with their picture.</summary>
@@ -592,7 +596,7 @@ public sealed partial class ComposeViewModel : ObservableObject
                 continue; // stays a cid: reference: broken in the editor, intact in the message
             }
             loaded += content.Content.Length;
-            var data = $"data:{content.ContentType ?? a.ContentType ?? "image/png"};base64,{Convert.ToBase64String(content.Content)}";
+            var data = MailFormat.InlineImageUri(content.ContentType ?? a.ContentType ?? "image/png", a.ContentId!, content.Content);
             _inlineImages[a.ContentId!.Trim('<', '>')] = data;
             html = MailFormat.ReplaceContentId(html, a.ContentId!, data);
         }
@@ -661,6 +665,7 @@ public sealed partial class ComposeViewModel : ObservableObject
         catch (Exception ex) when (ex is EwsException or ArgumentException)
         {
             ErrorMessage = ex.Message;
+            Diagnostics.Log($"Sending or saving a message ({(ex as EwsException)?.ResponseCode ?? "no code"})", ex);
         }
         finally
         {
