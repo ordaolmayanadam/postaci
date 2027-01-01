@@ -158,7 +158,7 @@ public class PersonAndForwardTests
         Assert.False(vm.IsResponse); // the quote is in the editor now
         var html = Assert.Single(bodies);
         Assert.Contains("Özgün ileti", html);
-        Assert.Contains("src=\"data:image/png;base64,AQID\"", html);
+        Assert.Contains("src=\"data:image/png;cid=logo%40x;base64,AQID\"", html);
         Assert.DoesNotContain("<style>", html); // the head is kept aside
         Assert.Equal(["teklif.pdf"], vm.ExistingAttachments.Select(a => a.Name));
         Assert.True(vm.HasAnyAttachments);

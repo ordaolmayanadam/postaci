@@ -31,9 +31,10 @@ public class FeatureTests
     public async Task Saving_an_existing_draft_overwrites_it_and_removes_attachments()
     {
         var server = new FakeEwsServer()
-            .On("UpdateItem", ItemIdResponse("UpdateItem", "D1", "k2"))
+            .On("GetItem", DraftDetail("D1", "", """<t:FileAttachment><t:AttachmentId Id="ATT1" /><t:Name>a.pdf</t:Name></t:FileAttachment><t:FileAttachment><t:AttachmentId Id="ATT2" /><t:Name>b.pdf</t:Name></t:FileAttachment>"""))
             .On("DeleteAttachment", Ok("DeleteAttachment", """<m:RootItemId RootItemId="D1" RootItemChangeKey="k3" />"""))
-            .On("GetItem", ItemIdResponse("GetItem", "D1", "k4"));
+            .On("GetItem", ItemIdResponse("GetItem", "D1", "k3"))
+            .On("UpdateItem", ItemIdResponse("UpdateItem", "D1", "k4"));
         using var client = server.CreateClient();
 
         var id = await client.SaveDraftAsync(new OutgoingMessage
@@ -42,10 +43,13 @@ public class FeatureTests
             To = ["a@sirket.com"],
             Subject = "Güncel",
             HtmlBody = "<p>yeni</p>",
-            RemovedAttachmentIds = ["ATT1"],
+            // GONE: taken off by an earlier save that failed after it. Exchange calls such an id invalid, so it is not sent.
+            RemovedAttachmentIds = ["ATT1", "GONE"],
         }, TestContext.Current.CancellationToken);
 
-        Assert.Equal(["UpdateItem", "DeleteAttachment", "GetItem"], server.Operations);
+        Assert.Equal(["GetItem", "DeleteAttachment", "GetItem", "UpdateItem"], server.Operations);
+        Assert.Equal("ATT1", (string?)server.Request("DeleteAttachment").Descendants(T + "AttachmentId").Single().Attribute("Id"));
+        Assert.Equal("k3", (string?)server.Request("UpdateItem").Descendants(T + "ItemId").Single().Attribute("ChangeKey"));
         Assert.Equal(new EwsItemId("D1", "k4"), id);
         var updates = server.Request("UpdateItem").Descendants(T + "Updates").Single().Elements().ToList();
         Assert.Contains(updates, u => u.Descendants(T + "Body").Any(b => b.Value == "<p>yeni</p>"));
@@ -205,9 +209,10 @@ public class FeatureTests
             .OnRaw("GetItem", () => FakeEwsServer.Xml(System.Net.HttpStatusCode.OK, FakeEwsServer.Envelope(Saved(withPicture: true))))
             .On("UpdateItem", ItemIdResponse("UpdateItem", "D1", "k3"))
             .OnRaw("GetItem", () => FakeEwsServer.Xml(System.Net.HttpStatusCode.OK, FakeEwsServer.Envelope(Saved(withPicture: true))))
-            .On("UpdateItem", ItemIdResponse("UpdateItem", "D1", "k4"))
-            .On("DeleteAttachment", Ok("DeleteAttachment", """<m:RootItemId RootItemId="D1" RootItemChangeKey="k5" />"""))
-            .On("GetItem", ItemIdResponse("GetItem", "D1", "k5"))
+            .OnRaw("GetItem", () => FakeEwsServer.Xml(System.Net.HttpStatusCode.OK, FakeEwsServer.Envelope(Saved(withPicture: true))))
+            .On("DeleteAttachment", Ok("DeleteAttachment", """<m:RootItemId RootItemId="D1" RootItemChangeKey="k4" />"""))
+            .On("GetItem", ItemIdResponse("GetItem", "D1", "k4"))
+            .On("UpdateItem", ItemIdResponse("UpdateItem", "D1", "k5"))
             .OnRaw("GetItem", () => FakeEwsServer.Xml(System.Net.HttpStatusCode.OK, FakeEwsServer.Envelope(Saved(withPicture: false))));
         var vm = new ComposeViewModel(Session(server), ComposeMode.New, null) { To = "a@sirket.com" };
         var body = "<p>Bak</p>" + picture;
@@ -231,6 +236,60 @@ public class FeatureTests
         await vm.SaveDraftCommand.ExecuteAsync(null);
         Assert.Null(vm.ErrorMessage);
         Assert.Equal("P1", (string?)server.Request("DeleteAttachment").Descendants(T + "AttachmentId").Single().Attribute("Id"));
+    }
+
+    /// <summary>
+    /// A thread quotes the same logo once per signature, each with its own attachment. Sending the reply must keep them
+    /// all: they were once taken for one picture, and the others' attachments for deleted ones.
+    /// </summary>
+    [Fact]
+    public async Task Replying_to_a_thread_with_the_same_logo_twice_keeps_both()
+    {
+        static string Logo(string id, string cid) =>
+            $"""<t:FileAttachment><t:AttachmentId Id="{id}" /><t:Name>image001.png</t:Name><t:ContentType>image/png</t:ContentType><t:ContentId>{cid}</t:ContentId><t:Size>3</t:Size><t:IsInline>true</t:IsInline></t:FileAttachment>""";
+        static string Content(string id) => Ok("GetAttachment",
+            $"""<m:Attachments><t:FileAttachment><t:AttachmentId Id="{id}" /><t:Name>image001.png</t:Name><t:ContentType>image/png</t:ContentType><t:Content>AQID</t:Content></t:FileAttachment></m:Attachments>""");
+        const string quote = """<p>Bir</p><img src="cid:image001.png@01DB"><hr><p>İki</p><img src="cid:image001.png@02DC">""";
+        var server = new FakeEwsServer()
+            .On("GetItem", ItemIdResponse("GetItem", "O", "o2"))
+            .On("CreateItem", ItemIdResponse("CreateItem", "D1", "k1"))
+            .On("UpdateItem", ItemIdResponse("UpdateItem", "D1", "k2"))
+            .On("GetItem", DraftDetail("D1", $"<html><body>{quote}</body></html>", Logo("L1", "image001.png@01DB") + Logo("L2", "image001.png@02DC")))
+            .On("GetAttachment", Content("L1"))
+            .On("GetAttachment", Content("L2"))
+            .On("UpdateItem", ItemIdResponse("UpdateItem", "D1", "k3"))
+            .On("SendItem", Ok("SendItem", ""));
+        var original = new MailDetail(new EwsItemId("O", "o1"), "Konu", new MailboxAddress("Ali", "ali@sirket.com"), [], [], [],
+            null, DateTimeOffset.Now, quote, true, true, Importance.Normal, []);
+        var vm = new ComposeViewModel(Session(server), ComposeMode.ReplyAll, original);
+        var body = vm.InitialHtml;
+        vm.BodyReplaced += (_, html) => body = html;
+        vm.ReadBodyHtmlAsync = () => Task.FromResult("<p>Tamam.</p>" + body);
+        await vm.PrepareAsync();
+
+        await vm.SendCommand.ExecuteAsync(null);
+
+        Assert.Null(vm.ErrorMessage);
+        Assert.DoesNotContain("DeleteAttachment", server.Operations);
+        Assert.DoesNotContain("CreateAttachment", server.Operations);
+        Assert.Equal("SendItem", server.Operations.Last());
+        var sent = server.Requests.Last(r => r.Name.LocalName == "UpdateItem").Descendants(T + "Body").Single().Value;
+        Assert.Contains("<p>Tamam.</p>" + quote, sent);
+    }
+
+    [Fact]
+    public void The_same_new_picture_twice_is_attached_once()
+    {
+        var pictures = new List<(string DataUri, OutgoingAttachment Attachment)>();
+
+        // The second one was copied from a quote, whose pictures carry their content id.
+        var html = MailFormat.ExtractInlineImages(
+            """<img src="data:image/png;base64,AAEC"><img src="data:image/png;base64,AAEC"><img src="data:image/png;cid=logo%40x;base64,AwQ=">""", pictures);
+
+        Assert.Equal(2, pictures.Count);
+        var (first, copied) = (pictures[0].Attachment, pictures[1].Attachment);
+        Assert.Equal([3, 4], copied.Content);
+        Assert.Equal($"""<img src="cid:{first.ContentId}"><img src="cid:{first.ContentId}"><img src="cid:{copied.ContentId}">""", html);
     }
 
     // ---- Automatic replies ----

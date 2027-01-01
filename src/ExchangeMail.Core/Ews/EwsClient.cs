@@ -473,12 +473,20 @@ public sealed partial class EwsClient : IDisposable
         if (message.ExistingDraftId is { } existing)
         {
             // Re-saving or sending a draft that already exists: overwrite it instead of creating a copy.
-            id = await UpdateDraftHeadersAsync(existing, message, ct, includeBody: true);
+            id = existing;
             if (message.RemovedAttachmentIds.Count > 0)
             {
-                await DeleteAttachmentsAsync(message.RemovedAttachmentIds, ct);
-                id = await GetCurrentItemIdAsync(id, ct);
+                // Only those still there: an earlier try may have removed them before it failed, and Exchange refuses
+                // the whole save for an attachment that is gone.
+                var present = await GetAttachmentIdsAsync(id, ct);
+                var removed = message.RemovedAttachmentIds.Where(present.Contains).ToList();
+                if (removed.Count > 0)
+                {
+                    await DeleteAttachmentsAsync(removed, ct);
+                    id = await GetCurrentItemIdAsync(id, ct);
+                }
             }
+            id = await UpdateDraftHeadersAsync(id, message, ct, includeBody: true);
         }
         else if (message.Mode == ComposeMode.New)
         {
@@ -575,6 +583,14 @@ public sealed partial class EwsClient : IDisposable
         return ParseItemId(result.Element(MNs + "Items")?.Elements().FirstOrDefault()?.Element(TNs + "ItemId"));
 
         static XElement SetField(string uri, XElement value) => T("SetItemField", Field(uri), T("Message", value));
+    }
+
+    private async Task<HashSet<string>> GetAttachmentIdsAsync(EwsItemId item, CancellationToken ct)
+    {
+        var request = M("GetItem",
+            M("ItemShape", T("BaseShape", "IdOnly"), T("AdditionalProperties", Field("item:Attachments"))),
+            M("ItemIds", ItemIdElement(item with { ChangeKey = null })));
+        return Single(await ExecuteAsync(request, ct)).Descendants(TNs + "AttachmentId").Select(a => (string)a.Attribute("Id")!).ToHashSet();
     }
 
     private async Task DeleteAttachmentsAsync(IEnumerable<string> attachmentIds, CancellationToken ct)

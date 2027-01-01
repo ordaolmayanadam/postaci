@@ -377,14 +377,24 @@ public static partial class MailFormat
         !string.IsNullOrEmpty(contentId) && html.Contains("cid:" + contentId.Trim('<', '>'), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
+    /// The data: URI that shows an inline image in the editor. The content id is added as a parameter, which browsers
+    /// ignore, so that no two images share a URI.
+    /// </summary>
+    public static string InlineImageUri(string contentType, string contentId, byte[] content) =>
+        $"data:{contentType};cid={Uri.EscapeDataString(contentId.Trim('<', '>'))};base64,{Convert.ToBase64String(content)}";
+
+    /// <summary>
     /// Pictures pasted or inserted in the editor are data: URIs, which Outlook and many other mail programs do not
     /// show. Each one becomes an inline attachment and its src a cid: reference to it; the attachments are returned
-    /// with the data: URI they replace.
+    /// with the data: URI they replace. A picture that is there more than once is attached once.
     /// </summary>
     public static string ExtractInlineImages(string html, List<(string DataUri, Core.Models.OutgoingAttachment Attachment)> pictures)
     {
         return DataImageSource().Replace(html, m =>
         {
+            var uri = m.Groups["uri"].Value;
+            if (pictures.Find(p => p.DataUri == uri).Attachment is { } same)
+                return m.Groups["prefix"].Value + "cid:" + same.ContentId + m.Groups["quote"].Value;
             byte[] content;
             try
             {
@@ -397,12 +407,12 @@ public static partial class MailFormat
             var type = m.Groups["type"].Value.ToLowerInvariant();
             var contentId = $"{Guid.NewGuid():N}@postaci";
             var extension = type switch { "image/jpeg" => ".jpg", "image/svg+xml" => ".svg", _ => "." + type["image/".Length..] };
-            pictures.Add((m.Groups["uri"].Value, new Core.Models.OutgoingAttachment($"image{pictures.Count + 1:000}{extension}", type, content, contentId)));
+            pictures.Add((uri, new Core.Models.OutgoingAttachment($"image{pictures.Count + 1:000}{extension}", type, content, contentId)));
             return m.Groups["prefix"].Value + "cid:" + contentId + m.Groups["quote"].Value;
         });
     }
 
-    [GeneratedRegex(@"(?<prefix>\bsrc\s*=\s*(?<quote>[""']))(?<uri>data:(?<type>image/[a-z0-9.+-]+);base64,(?<data>[a-z0-9+/=\s]+))\k<quote>", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?<prefix>\bsrc\s*=\s*(?<quote>[""']))(?<uri>data:(?<type>image/[a-z0-9.+-]+)(?:;cid=[^;,""']*)?;base64,(?<data>[a-z0-9+/=\s]+))\k<quote>", RegexOptions.IgnoreCase)]
     private static partial Regex DataImageSource();
 
     public static string GuessContentType(string fileName) => Path.GetExtension(fileName).ToLowerInvariant() switch
