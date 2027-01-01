@@ -326,7 +326,6 @@ public sealed class AttachmentViewModel(AttachmentInfo info)
 /// <summary>The message shown in the reading pane.</summary>
 public sealed partial class MessageDetailViewModel : ObservableObject
 {
-    private const long MaxInlineImageBytes = 15 * 1024 * 1024;
     private string _body;
 
     /// <summary>The conversation's messages (newest first), or null for a single message.</summary>
@@ -443,22 +442,7 @@ public sealed partial class MessageDetailViewModel : ObservableObject
     public async Task LoadInlineImagesAsync(EwsClient client, CancellationToken ct)
     {
         if (!Detail.IsHtml) return;
-        long loaded = 0;
-        foreach (var attachment in Detail.Attachments.Where(a => !a.IsItemAttachment && MailFormat.ReferencesContentId(_body, a.ContentId)))
-        {
-            if (loaded + attachment.Size > MaxInlineImageBytes) break;
-            try
-            {
-                var content = await client.GetAttachmentAsync(attachment, ct);
-                loaded += content.Content.Length;
-                var type = content.ContentType ?? attachment.ContentType ?? "image/png";
-                AddInlineImage(attachment.ContentId!, $"data:{type};base64,{Convert.ToBase64String(content.Content)}");
-            }
-            catch (EwsException)
-            {
-                // A missing inline image should not prevent the message from showing.
-            }
-        }
+        foreach (var (contentId, data) in await InlinePictures.LoadAsync(client, _body, Detail.Attachments, ct)) AddInlineImage(contentId, data);
         OnPropertyChanged(nameof(DisplayHtml));
     }
 

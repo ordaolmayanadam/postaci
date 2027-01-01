@@ -557,12 +557,6 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 </toolkit:WrapPanel>
-                                <TextBlock
-                                    Text="{x:Bind ViewModel.Detail.PendingText, Mode=OneWay, FallbackValue=''}"
-                                    Style="{StaticResource CaptionTextBlockStyle}"
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    TextWrapping="Wrap"
-                                    Visibility="{x:Bind ViewModel.Detail.HasPending, Mode=OneWay, FallbackValue=Collapsed}" />
                                 <!--
                                     Each attendee after a dot in the color of their answer (the pills' colors), the organizer
                                     first; the names wrap.

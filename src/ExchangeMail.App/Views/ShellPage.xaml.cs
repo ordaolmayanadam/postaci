@@ -232,7 +232,7 @@ public sealed partial class ShellPage : Page
         try
         {
             var detail = await session.Client.GetAppointmentAsync(due.Reminder.ItemId, timeout.Token);
-            return MeetingPrep.AttendanceText(detail.RequiredAttendees.Concat(detail.OptionalAttendees));
+            return MeetingPrep.AttendanceText(detail);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

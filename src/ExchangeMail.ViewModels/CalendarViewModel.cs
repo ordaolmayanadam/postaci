@@ -323,7 +323,11 @@ public sealed partial class CalendarViewModel : ObservableObject
         try
         {
             var detail = await _session.Client.GetAppointmentAsync(entry.Event.ItemId, cts.Token);
-            if (!cts.IsCancellationRequested) Detail = DetailOf(detail);
+            if (cts.IsCancellationRequested) return;
+            var shown = DetailOf(detail);
+            Detail = shown;
+            IsLoadingDetail = false; // the pictures follow
+            await shown.LoadPicturesAsync(_session.Client, cts.Token);
         }
         catch (OperationCanceledException)
         {
@@ -777,8 +781,7 @@ public sealed partial class CalendarDetailViewModel(CalendarEventDetail detail, 
     public bool HasAttendees => AttendeeMarks.Count > 0;
     public bool HasOptionalAttendees => OptionalAttendeeMarks.Count > 0;
 
-    private bool IsTheOrganizer(Attendee a) => Event.Organizer is { } o && (a.Response == ResponseType.Organizer
-        || !string.IsNullOrEmpty(o.Address) && string.Equals(a.Mailbox.Address, o.Address, StringComparison.OrdinalIgnoreCase));
+    private bool IsTheOrganizer(Attendee a) => MeetingPrep.IsOrganizer(Event, a);
 
     /// <summary>Attendees can accept/decline; organizers cannot.</summary>
     public bool CanRespond => Event.IsMeeting && !IsOrganizer && !Event.IsCancelled;
@@ -786,23 +789,37 @@ public sealed partial class CalendarDetailViewModel(CalendarEventDetail detail, 
     /// <summary>Organizers cancel, attendees remove cancelled meetings; attendees decline instead of deleting.</summary>
     public bool CanDelete => IsOrganizer || Event.IsCancelled;
 
-    public string DisplayHtml => MailFormat.PrepareForDisplay(detail.Body, detail.IsHtml, allowRemoteContent);
+    /// <summary>The description, with the pictures loaded so far in place of their cid: references.</summary>
+    private string _body = detail.Body;
+
+    public string DisplayHtml => MailFormat.PrepareForDisplay(_body, detail.IsHtml, allowRemoteContent);
+
+    /// <summary>Loads the pictures in the description, which then show (<see cref="DisplayHtml"/> changes once).</summary>
+    public async Task LoadPicturesAsync(EwsClient client, CancellationToken ct)
+    {
+        if (!detail.IsHtml) return;
+        var pictures = await InlinePictures.LoadAsync(client, detail.Body, detail.Attachments ?? [], ct);
+        foreach (var (contentId, data) in pictures) _body = MailFormat.ReplaceContentId(_body, contentId, data);
+        if (_body.Contains("\"cid:", StringComparison.OrdinalIgnoreCase))
+            Diagnostics.Log($"Event description: a picture is missing ({pictures.Count} loaded, {detail.Attachments?.Count ?? 0} attachments, {detail.Attachments?.Count(a => a.ContentId is not null) ?? 0} with a content id)");
+        if (pictures.Count == 0) return;
+        OnPropertyChanged(nameof(DisplayHtml));
+    }
 
     /// <summary>The event has a description; without one its frame is left out instead of standing empty.</summary>
     public bool HasBody => !string.IsNullOrWhiteSpace(detail.IsHtml ? MailFormat.HtmlToPlainText(detail.Body) : detail.Body)
         || (detail.IsHtml && detail.Body.Contains("<img", StringComparison.OrdinalIgnoreCase));
 
-    private IEnumerable<Attendee> AllAttendees => detail.RequiredAttendees.Concat(detail.OptionalAttendees);
+    private IEnumerable<Attendee> AllAttendees => MeetingPrep.Invited(detail);
 
     /// <summary>Getting ready: how the attendees answered ("5 kabul, 1 reddetti"), null without attendees.</summary>
     public string? AttendanceText => MeetingPrep.AttendanceText(AllAttendees);
     public IReadOnlyList<AttendancePill> AttendancePills => MeetingPrep.AttendancePills(AllAttendees);
-    public string PendingText => MeetingPrep.PendingText(AllAttendees) ?? "";
     public bool HasAttendance => AttendanceText is not null;
-    public bool HasPending => PendingText.Length > 0;
 
-    /// <summary>The files attached to the invitation.</summary>
-    public IReadOnlyList<AttachmentInfo> Attachments => detail.Attachments ?? [];
+    /// <summary>The files attached to the invitation, without the pictures in its description.</summary>
+    public IReadOnlyList<AttachmentInfo> Attachments { get; } = (detail.Attachments ?? [])
+        .Where(a => !a.IsInline && !MailFormat.ReferencesContentId(detail.Body, a.ContentId)).ToList();
     public bool HasAttachments => Attachments.Count > 0;
 
     // The card under the event's header: who is coming and the invitation's files, with a line between them when

@@ -48,8 +48,6 @@ public sealed record AttendeeMark(string Name, AttendanceKind Kind, string Answe
 /// <summary>Getting ready for a meeting: how the attendees answered.</summary>
 public static class MeetingPrep
 {
-    private const int MaxNames = 6;
-
     /// <summary>"5 kabul, 1 belirsiz, 2 yanıt yok, 1 reddetti" (the organizer and zeros left out), or null without attendees.</summary>
     public static string? AttendanceText(IEnumerable<Attendee> attendees)
     {
@@ -73,25 +71,18 @@ public static class MeetingPrep
         return pills;
     }
 
-    /// <summary>"Reddeden: Burak · Yanıt yok: Mert, Deniz" (at most six names, then "+N"), or null when nobody declined or is silent.</summary>
-    public static string? PendingText(IEnumerable<Attendee> attendees)
-    {
-        var list = attendees.ToList();
-        var declined = list.Where(a => a.Response == ResponseType.Decline).Select(a => a.Mailbox.Display).ToList();
-        var unanswered = list.Where(a => IsUnanswered(a.Response)).Select(a => a.Mailbox.Display).ToList();
-        var budget = MaxNames;
-        string Names(List<string> names)
-        {
-            var shown = names.Take(budget).ToList();
-            budget -= shown.Count;
-            var text = string.Join(", ", shown);
-            return names.Count > shown.Count ? $"{text} +{names.Count - shown.Count}" : text;
-        }
-        var parts = new List<string>();
-        if (declined.Count > 0) parts.Add(Loc.Format(Strings.Prep_DeclinedBy, Names(declined)));
-        if (unanswered.Count > 0) parts.Add(Loc.Format(Strings.Prep_NoResponseFrom, Names(unanswered)));
-        return parts.Count == 0 ? null : string.Join(" · ", parts);
-    }
+    /// <summary>
+    /// Everyone invited, without the organizer: in an attendee's calendar Exchange lists them among the attendees too,
+    /// with an unknown answer.
+    /// </summary>
+    public static IEnumerable<Attendee> Invited(CalendarEventDetail detail) =>
+        detail.RequiredAttendees.Concat(detail.OptionalAttendees).Where(a => !IsOrganizer(detail.Event, a));
+
+    /// <summary>The counts of a meeting as text, for its reminder; null without attendees.</summary>
+    public static string? AttendanceText(CalendarEventDetail detail) => AttendanceText(Invited(detail));
+
+    public static bool IsOrganizer(CalendarEvent meeting, Attendee a) => meeting.Organizer is { } o && (a.Response == ResponseType.Organizer
+        || !string.IsNullOrEmpty(o.Address) && string.Equals(a.Mailbox.Address, o.Address, StringComparison.OrdinalIgnoreCase));
 
     private static bool IsUnanswered(ResponseType r) => r is ResponseType.NoResponseReceived or ResponseType.Unknown;
 }
