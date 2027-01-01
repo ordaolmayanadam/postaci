@@ -2017,12 +2017,6 @@
   <data name="Prep_Declined" xml:space="preserve">
     <value>{0} declined</value>
   </data>
-  <data name="Prep_DeclinedBy" xml:space="preserve">
-    <value>Declined: {0}</value>
-  </data>
-  <data name="Prep_NoResponseFrom" xml:space="preserve">
-    <value>No response: {0}</value>
-  </data>
   <data name="Prep_Attendance" xml:space="preserve">
     <value>Attendance</value>
   </data>

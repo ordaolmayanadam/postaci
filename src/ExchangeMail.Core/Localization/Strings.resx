@@ -2017,12 +2017,6 @@
   <data name="Prep_Declined" xml:space="preserve">
     <value>{0} reddetti</value>
   </data>
-  <data name="Prep_DeclinedBy" xml:space="preserve">
-    <value>Reddeden: {0}</value>
-  </data>
-  <data name="Prep_NoResponseFrom" xml:space="preserve">
-    <value>Yanıt yok: {0}</value>
-  </data>
   <data name="Prep_Attendance" xml:space="preserve">
     <value>Katılım</value>
   </data>

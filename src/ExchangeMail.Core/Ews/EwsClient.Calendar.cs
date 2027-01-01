@@ -67,7 +67,7 @@ public sealed partial class EwsClient
             ParseAttendees(item.Element(TNs + "OptionalAttendees")),
             (bool?)item.Element(TNs + "ReminderIsSet") == true ? (int?)item.Element(TNs + "ReminderMinutesBeforeStart") ?? 15 : null,
             (string?)item.Element(TNs + "JoinOnlineMeetingUrl") is { Length: > 0 } join ? join : null,
-            ParseAttachments(item).Where(a => !a.IsInline).ToList());
+            ParseAttachments(item));
     }
 
     /// <summary>

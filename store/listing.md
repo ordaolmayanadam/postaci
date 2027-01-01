@@ -129,6 +129,7 @@ Store başlığı ve düğmeleri sol alta bindirdiği için pencereler sağ üst
 > - Takvimde okunamayan bir ay sunucudan art arda yeniden isteniyordu.
 > - Koyu temadan yazdırınca iletinin renkleri kâğıda koyu temadaki hâliyle çıkıyordu.
 > - Aynı logonun birkaç kez geçtiği yazışmalara yanıt gönderilemeyebiliyordu.
+> - Takvimde etkinlik açıklamasındaki resimler görünmüyordu.
 
 **Ürün özellikleri** (en fazla 20, her biri 200 karakter)
 
@@ -221,6 +222,7 @@ Exchange, e-posta, posta, takvim, EWS, Outlook alternatifi, kişiler
 > - A calendar month that could not be read was requested from the server over and over.
 > - Printing from the dark theme put the message's dark theme colors on paper.
 > - A reply to a thread with the same logo more than once could fail to send.
+> - Pictures in an event's description did not show in the calendar.
 
 **Product features** (up to 20, 200 characters each)
 

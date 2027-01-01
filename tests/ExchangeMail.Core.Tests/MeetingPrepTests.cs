@@ -29,17 +29,6 @@ public class MeetingPrepTests
         Assert.Equal(["1 kabul", "1 belirsiz", "1 yanıt yok"], pills.Select(p => p.Text));
         Assert.Empty(MeetingPrep.AttendancePills([A("Can", ResponseType.Organizer)]));
     }
-
-    [Fact]
-    public void Who_declined_and_who_has_not_answered()
-    {
-        Attendee[] attendees = [A("Burak", ResponseType.Decline), A("Mert", ResponseType.NoResponseReceived), A("Deniz", ResponseType.Unknown), A("Elif", ResponseType.Accept)];
-        Assert.Equal("Reddeden: Burak · Yanıt yok: Mert, Deniz", MeetingPrep.PendingText(attendees));
-        Assert.Null(MeetingPrep.PendingText([A("Elif", ResponseType.Accept)]));
-
-        var many = Enumerable.Range(1, 9).Select(i => A("Kişi" + i, ResponseType.NoResponseReceived)).ToList();
-        Assert.Equal("Yanıt yok: Kişi1, Kişi2, Kişi3, Kişi4, Kişi5, Kişi6 +3", MeetingPrep.PendingText(many));
-    }
 }
 
 /// <summary>The attendance pills name their styles in code; App.xaml must define every one.</summary>

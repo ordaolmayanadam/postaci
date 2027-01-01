@@ -65,6 +65,64 @@ public class EventDetailCardTests
     }
 
     [Fact]
+    public void The_organizer_is_not_counted_as_silent()
+    {
+        // In an attendee's calendar Exchange lists the organizer among the attendees with an unknown answer.
+        var detail = Detail(meeting: true,
+        [
+            new(new MailboxAddress("Selin", "selin@sirket.com"), ResponseType.Unknown),
+            new(new MailboxAddress("Can", "can@sirket.com"), ResponseType.Unknown),
+            new(new MailboxAddress("Ben", "ben@sirket.com"), ResponseType.Accept),
+        ]);
+
+        Assert.Equal(["1 kabul", "1 yanıt yok"], detail.AttendancePills.Select(p => p.Text));
+        Assert.Equal("1 kabul, 1 yanıt yok", MeetingPrep.AttendanceText(detail.Source)); // the reminder's line
+        Assert.Equal(3, detail.AttendeeMarks.Count);
+    }
+
+    [Fact]
+    public async Task Pictures_in_the_description_are_loaded()
+    {
+        static string Ok(string operation, string inner) =>
+            $"""<m:{operation}Response><m:ResponseMessages><m:{operation}ResponseMessage ResponseClass="Success"><m:ResponseCode>NoError</m:ResponseCode>{inner}</m:{operation}ResponseMessage></m:ResponseMessages></m:{operation}Response>""";
+        static string Event(string more) => $"""
+            <t:CalendarItem><t:ItemId Id="E1" ChangeKey="1" /><t:Subject>Planlama</t:Subject>{more}
+              <t:Start>{DateTime.UtcNow:s}Z</t:Start><t:End>{DateTime.UtcNow.AddHours(1):s}Z</t:End></t:CalendarItem>
+            """;
+        static string File(string id, string name, string? cid, bool inline) =>
+            $"""<t:FileAttachment><t:AttachmentId Id="{id}" /><t:Name>{name}</t:Name><t:ContentType>image/png</t:ContentType>{(cid is null ? "" : $"<t:ContentId>{cid}</t:ContentId>")}<t:Size>3</t:Size><t:IsInline>{(inline ? "true" : "false")}</t:IsInline></t:FileAttachment>""";
+        var server = new FakeEwsServer()
+            .On("FindItem", Ok("FindItem", $"""<m:RootFolder TotalItemsInView="1" IncludesLastItemInRange="true"><t:Items>{Event("")}</t:Items></m:RootFolder>"""))
+            .On("GetItem", Ok("GetItem", $"""
+                <m:Items>{Event("""<t:Body BodyType="HTML">&lt;p&gt;Gündem&lt;/p&gt;&lt;img src="cid:image003.png@01DD"&gt;&lt;img src="cid:plan@01DD"&gt;</t:Body>"""
+                    + "<t:Attachments>" + File("P1", "image003.png", "image003.png@01DD", inline: true) + File("P2", "plan.png", "plan@01DD", inline: false)
+                    + File("F1", "Sunum.png", null, inline: false) + "</t:Attachments>")}</m:Items>
+                """))
+            .On("GetAttachment", Ok("GetAttachment", """<m:Attachments><t:FileAttachment><t:AttachmentId Id="P1" /><t:Name>image003.png</t:Name><t:ContentType>image/png</t:ContentType><t:Content>AQID</t:Content></t:FileAttachment></m:Attachments>"""))
+            .On("GetAttachment", Ok("GetAttachment", """<m:Attachments><t:FileAttachment><t:AttachmentId Id="P2" /><t:Name>plan.png</t:Name><t:ContentType>image/png</t:ContentType><t:Content>BAUG</t:Content></t:FileAttachment></m:Attachments>"""));
+        var vm = new CalendarViewModel(new MailSession(server.CreateClient(), new AccountSettings { Email = "ben@sirket.com" }));
+        await vm.InitializeAsync();
+        vm.SelectedEvent = null;
+        var shown = 0;
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(vm.Detail) || vm.Detail is not { } opened) return;
+            Assert.Contains("Gündem", opened.DisplayHtml); // the text does not wait for the pictures
+            opened.PropertyChanged += (_, d) => shown += d.PropertyName == nameof(opened.DisplayHtml) ? 1 : 0;
+        };
+
+        vm.SelectedEvent = Assert.Single(vm.Events);
+        for (var i = 0; i < 100 && shown == 0; i++) await Task.Delay(20, TestContext.Current.CancellationToken);
+
+        var html = vm.Detail!.DisplayHtml;
+        Assert.Contains("data:image/png;base64,AQID", html);
+        Assert.Contains("data:image/png;base64,BAUG", html);
+        Assert.DoesNotContain("cid:", html);
+        Assert.Equal(["Sunum.png"], vm.Detail.Attachments.Select(a => a.Name)); // pictures in the text are not files too
+        Assert.Equal(1, shown);
+    }
+
+    [Fact]
     public void Your_own_meeting_says_you_organize_it_and_offers_no_answers()
     {
         var source = Detail(meeting: false).Source; // MyResponse is Organizer

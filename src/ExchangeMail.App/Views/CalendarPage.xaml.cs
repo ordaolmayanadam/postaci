@@ -12,6 +12,7 @@ namespace ExchangeMail.App.Views;
 public sealed partial class CalendarPage : Page
 {
     private readonly HtmlViewer _body;
+    private CalendarDetailViewModel? _shownDetail;
     private bool _syncingMonthView;
     private GridLength _detailWidth;
 
@@ -82,7 +83,10 @@ public sealed partial class CalendarPage : Page
         switch (e.PropertyName)
         {
             case nameof(CalendarViewModel.Detail):
-                _body.Show(ViewModel.Detail?.DisplayHtml);
+                if (_shownDetail is not null) _shownDetail.PropertyChanged -= OnDetailPropertyChanged;
+                _shownDetail = ViewModel.Detail;
+                if (_shownDetail is not null) _shownDetail.PropertyChanged += OnDetailPropertyChanged;
+                _body.Show(_shownDetail?.DisplayHtml);
                 break;
             case nameof(CalendarViewModel.AnchorDate):
                 SyncMonthView();
@@ -92,6 +96,12 @@ public sealed partial class CalendarPage : Page
                 ShowDetailPane(ViewModel.SelectedEvent is not null);
                 break;
         }
+    }
+
+    /// <summary>The description's pictures arrive after its text.</summary>
+    private void OnDetailPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(CalendarDetailViewModel.DisplayHtml)) _body.Show(_shownDetail?.DisplayHtml);
     }
 
     /// <summary>
